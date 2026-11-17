@@ -174,6 +174,31 @@ does not.
 Directors and organization admins hold aggregate visibility, so they are never
 blinded. Ordinary reviewers are blinded until they have submitted.
 
+`review` carries `application_id` and `reviewer_id` as well as `team_id` —
+copies of its assignment's, tied to it by one composite foreign key — so this
+rule and "your own review" (`reviewerId = caller`) compile against `review`
+itself. See [ADR 0006](adr/0006-team-scope-compiles-from-a-denormalized-column.md).
+
+### The same technique, for candidate profiles
+
+A `candidate_profile` is a person's whole participation in a cycle and spans
+every committee they applied to, so it has no single team to denormalize. Its
+rule is the same move as unblinding: one per-request set, compiled as an
+ordinary `$in`.
+
+```text
+visibleCandidateProfileIds = profiles, in this cycle, behind any application
+                             the caller's compiled `Application` rule admits
+
+allow("read", "CandidateProfile", { id: { $in: visibleCandidateProfileIds } })
+```
+
+The set is **derived by compiling the `Application` rule**, not restated as a
+second query about teams and assignments, so the two cannot drift. Labrador's
+director reads the profile of somebody who applied to Labrador, and learns
+nothing about somebody who applied only to Design. See
+[ADR 0007](adr/0007-candidate-profile-visibility-is-derived-from-application-visibility.md).
+
 ---
 
 ## 5. Grants

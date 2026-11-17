@@ -12,6 +12,9 @@
  * 2. **Assignment.** A reviewer's standing is not content.
  * 3. **Unblinding.** Only the caller's own *submitted* review unblinds, and
  *    only for the application it is about.
+ * 4. **Profile visibility.** A candidate profile is visible exactly when an
+ *    application the caller can read belongs to it — derived from the compiled
+ *    `Application` rule rather than restated. ADR 0007.
  */
 import {
   application,
@@ -38,7 +41,9 @@ const yesterday = new Date(Date.now() - 24 * 60 * 60 * 1000);
 let cycleId: string;
 let labradorId: string;
 let labradorOpening: string;
+let profileId: string;
 let applicationId: string;
+let designId: string;
 
 beforeEach(async () => {
   await testDb.insert(user).values([
@@ -95,6 +100,7 @@ beforeEach(async () => {
     ])
     .returning({ id: team.id, slug: team.slug });
   labradorId = teams.find((row) => row.slug === "labrador")!.id;
+  designId = teams.find((row) => row.slug === "design")!.id;
 
   const [opening] = await testDb
     .insert(recruitmentOpening)
@@ -113,6 +119,7 @@ beforeEach(async () => {
     .insert(candidateProfile)
     .values({ userId: "aquinn", cycleId, createdAt: now, updatedAt: now })
     .returning({ id: candidateProfile.id });
+  profileId = profile!.id;
   const [app] = await testDb
     .insert(application)
     .values({
@@ -259,6 +266,7 @@ describe("assignments", () => {
     await grantTo("lhaddad");
     await testDb.insert(reviewAssignment).values({
       applicationId,
+      teamId: labradorId,
       reviewerId: "lhaddad",
       assignedBy: "dchen",
       status: "assigned",
@@ -274,6 +282,7 @@ describe("assignments", () => {
     await grantTo("lhaddad");
     await testDb.insert(reviewAssignment).values({
       applicationId,
+      teamId: labradorId,
       reviewerId: "lhaddad",
       assignedBy: "dchen",
       status: "cancelled",
@@ -290,6 +299,7 @@ describe("assignments", () => {
     await grantTo("lhaddad");
     await testDb.insert(reviewAssignment).values({
       applicationId,
+      teamId: labradorId,
       reviewerId: "osorensen",
       assignedBy: "dchen",
       status: "assigned",
@@ -308,6 +318,7 @@ describe("unblinding", () => {
       .insert(reviewAssignment)
       .values({
         applicationId,
+        teamId: labradorId,
         reviewerId,
         assignedBy: "dchen",
         status: "assigned",
@@ -319,6 +330,7 @@ describe("unblinding", () => {
       .insert(rubric)
       .values({
         openingId: labradorOpening,
+        teamId: labradorId,
         version: 1,
         status: "active",
         createdBy: "dchen",
@@ -329,6 +341,9 @@ describe("unblinding", () => {
 
     await testDb.insert(review).values({
       assignmentId: assignment!.id,
+      applicationId,
+      reviewerId,
+      teamId: labradorId,
       rubricId: rubricRow!.id,
       status,
       // `review_submitted_at_ck` requires the timestamp and the status to
@@ -377,6 +392,194 @@ describe("unblinding", () => {
   });
 });
 
+describe("candidate profiles", () => {
+  /**
+   * Another applicant, applying to one committee in this cycle (or another).
+   *
+   * Returns the profile id, which is what the set under test is made of.
+   */
+  async function applicant(
+    userId: string,
+    teamId: string,
+    opts: { cycle?: string; opening?: string } = {},
+  ): Promise<{ profileId: string; applicationId: string }> {
+    await testDb.insert(user).values({
+      id: userId,
+      name: userId,
+      email: `${userId}@andrew.cmu.edu`,
+      createdAt: now,
+      updatedAt: now,
+    });
+    const cycle = opts.cycle ?? cycleId;
+    const opening = opts.opening ?? (await openingFor(teamId, cycle));
+    const [profile] = await testDb
+      .insert(candidateProfile)
+      .values({ userId, cycleId: cycle, createdAt: now, updatedAt: now })
+      .returning({ id: candidateProfile.id });
+    const [app] = await testDb
+      .insert(application)
+      .values({
+        candidateProfileId: profile!.id,
+        openingId: opening,
+        teamId,
+        status: "submitted",
+        createdAt: now,
+        updatedAt: now,
+      })
+      .returning({ id: application.id });
+    return { profileId: profile!.id, applicationId: app!.id };
+  }
+
+  async function openingFor(teamId: string, cycle: string): Promise<string> {
+    if (teamId === labradorId && cycle === cycleId) {
+      return labradorOpening;
+    }
+    const [row] = await testDb
+      .insert(recruitmentOpening)
+      .values({ cycleId: cycle, teamId, status: "open", createdAt: now, updatedAt: now })
+      .returning({ id: recruitmentOpening.id });
+    return row!.id;
+  }
+
+  it("gives a director the profile behind every application to their committee", async () => {
+    await grantTo("dchen", { role: "committee_director" });
+    const other = await applicant("bpark", labradorId);
+
+    const scoped = await resolveScopedUser({ id: "dchen", role: "user" }, cycleId);
+
+    expect([...scoped.visibleCandidateProfileIds].sort()).toEqual(
+      [profileId, other.profileId].sort(),
+    );
+  });
+
+  it("never gives a director the profile of somebody who applied only elsewhere", async () => {
+    await grantTo("dchen", { role: "committee_director" });
+    await applicant("bpark", designId);
+
+    const scoped = await resolveScopedUser({ id: "dchen", role: "user" }, cycleId);
+
+    /*
+     * The row this decision exists for. One profile spans every committee a
+     * person applied to, so there is no single team to denormalize onto it —
+     * and Labrador's director learning that somebody applied to Design, let
+     * alone reading their common answers, is the cross-committee leak.
+     */
+    expect(scoped.visibleCandidateProfileIds).toEqual([profileId]);
+  });
+
+  it("lists a profile once, however many readable applications it has", async () => {
+    await grantTo("dchen", { role: "committee_director" });
+    await grantTo("dchen", { role: "committee_director", teamId: designId });
+    const designOpening = await openingFor(designId, cycleId);
+    await testDb.insert(application).values({
+      candidateProfileId: profileId,
+      openingId: designOpening,
+      teamId: designId,
+      status: "submitted",
+      createdAt: now,
+      updatedAt: now,
+    });
+
+    const scoped = await resolveScopedUser({ id: "dchen", role: "user" }, cycleId);
+
+    expect(scoped.visibleCandidateProfileIds).toEqual([profileId]);
+  });
+
+  it("gives a reviewer only the profiles behind their own assignments", async () => {
+    await grantTo("lhaddad");
+    await applicant("bpark", labradorId);
+    await testDb.insert(reviewAssignment).values({
+      applicationId,
+      teamId: labradorId,
+      reviewerId: "lhaddad",
+      assignedBy: "dchen",
+      status: "assigned",
+      assignedAt: now,
+    });
+
+    const scoped = await resolveScopedUser({ id: "lhaddad", role: "user" }, cycleId);
+
+    // `bpark` applied to the same committee, and being on the committee is
+    // not being assigned. Standing is not content, for profiles too.
+    expect(scoped.visibleCandidateProfileIds).toEqual([profileId]);
+  });
+
+  it("gives a reviewer with no assignment no profile at all", async () => {
+    await grantTo("lhaddad");
+
+    const scoped = await resolveScopedUser({ id: "lhaddad", role: "user" }, cycleId);
+
+    expect(scoped.visibleCandidateProfileIds).toEqual([]);
+  });
+
+  it("takes the profile away with a cancelled assignment", async () => {
+    await grantTo("lhaddad");
+    await testDb.insert(reviewAssignment).values({
+      applicationId,
+      teamId: labradorId,
+      reviewerId: "lhaddad",
+      assignedBy: "dchen",
+      status: "cancelled",
+      assignedAt: now,
+    });
+
+    const scoped = await resolveScopedUser({ id: "lhaddad", role: "user" }, cycleId);
+
+    expect(scoped.visibleCandidateProfileIds).toEqual([]);
+  });
+
+  it("gives a question editor no profile", async () => {
+    await grantTo("lhaddad", { role: "question_editor" });
+
+    const scoped = await resolveScopedUser({ id: "lhaddad", role: "user" }, cycleId);
+
+    // Somebody who writes the questions has no business reading the answers.
+    expect(scoped.visibleCandidateProfileIds).toEqual([]);
+  });
+
+  it("gives the Keycloak admin group, without a grant, no profile", async () => {
+    const scoped = await resolveScopedUser({ id: "lhaddad", role: "admin" }, cycleId);
+
+    // Bootstrap authority is not applicant access — `authorization.md` §7.
+    expect(scoped.visibleCandidateProfileIds).toEqual([]);
+  });
+
+  it("never reaches into another cycle, even on a cycle-independent grant", async () => {
+    /*
+     * A cycle-independent director grant matches the `Application` rule on
+     * team alone, and `application` carries no cycle — so the rule by itself
+     * would also match last season's Labrador applications. The set is
+     * narrowed to profiles of the cycle being acted in, which is the only
+     * cycle a profile can belong to.
+     */
+    await grantTo("dchen", { role: "committee_director", cycleId: null });
+    const [fall] = await testDb
+      .insert(recruitmentCycle)
+      .values({
+        slug: "fall-2026",
+        name: "Fall 2026",
+        status: "archived",
+        createdBy: "dchen",
+        createdAt: now,
+        updatedAt: now,
+      })
+      .returning({ id: recruitmentCycle.id });
+    await applicant("bpark", labradorId, { cycle: fall!.id });
+
+    const scoped = await resolveScopedUser({ id: "dchen", role: "user" }, cycleId);
+
+    expect(scoped.visibleCandidateProfileIds).toEqual([profileId]);
+  });
+
+  it("is empty outside any cycle", async () => {
+    await grantTo("dchen", { role: "committee_director", cycleId: null });
+
+    const scoped = await resolveScopedUser({ id: "dchen", role: "user" }, null);
+
+    expect(scoped.visibleCandidateProfileIds).toEqual([]);
+  });
+});
+
 describe("the resolved identity", () => {
   it("carries the caller and the cycle through unchanged", async () => {
     const scoped = await resolveScopedUser({ id: "lhaddad", role: "admin" }, cycleId);
@@ -395,5 +598,6 @@ describe("the resolved identity", () => {
     expect(scoped.grants).toEqual([]);
     expect(scoped.assignedApplicationIds).toEqual([]);
     expect(scoped.unblindedApplicationIds).toEqual([]);
+    expect(scoped.visibleCandidateProfileIds).toEqual([]);
   });
 });

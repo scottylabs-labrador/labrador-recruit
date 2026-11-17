@@ -37,9 +37,17 @@ export const rubric = pgTable(
   "rubric",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    openingId: uuid("opening_id")
-      .notNull()
-      .references(() => recruitmentOpening.id, { onDelete: "cascade" }),
+    openingId: uuid("opening_id").notNull(),
+
+    /**
+     * The committee this rubric scores for, denormalized from its opening.
+     *
+     * Carried so the `Rubric` rules compile against this table — see ADR 0006 —
+     * and guaranteed by `rubric_opening_team_fk` rather than by whichever
+     * service writes the row.
+     */
+    teamId: uuid("team_id").notNull(),
+
     version: integer("version").notNull(),
     status: rubricStatus("status").notNull().default("draft"),
     createdBy: text("created_by")
@@ -51,6 +59,18 @@ export const rubric = pgTable(
       .notNull(),
   },
   (table) => [
+    /*
+     * The pair must exist in `recruitment_opening`, so `team_id` cannot name a
+     * committee other than the opening's. Replaces the single-column reference
+     * on `opening_id`, which this covers. Same shape as
+     * `application_opening_team_fk`.
+     */
+    foreignKey({
+      name: "rubric_opening_team_fk",
+      columns: [table.openingId, table.teamId],
+      foreignColumns: [recruitmentOpening.id, recruitmentOpening.teamId],
+    }).onDelete("cascade"),
+
     uniqueIndex("rubric_opening_version_key").on(table.openingId, table.version),
 
     // Which rubric a new review is scored against must never be ambiguous.
@@ -60,6 +80,9 @@ export const rubric = pgTable(
 
     check("rubric_version_ck", sql`${table.version} > 0`),
     index("rubric_openingId_idx").on(table.openingId),
+
+    // Every authorization predicate on this table filters by it.
+    index("rubric_teamId_idx").on(table.teamId),
   ],
 );
 
@@ -111,9 +134,17 @@ export const reviewAssignment = pgTable(
   "review_assignment",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    applicationId: uuid("application_id")
-      .notNull()
-      .references(() => application.id, { onDelete: "cascade" }),
+    applicationId: uuid("application_id").notNull(),
+
+    /**
+     * The committee of the application under review, denormalized from it.
+     *
+     * Guaranteed by `review_assignment_application_team_fk`. ADR 0006: the
+     * `ReviewAssignment` rules are about a team, and a rule compiles against
+     * one table's columns.
+     */
+    teamId: uuid("team_id").notNull(),
+
     reviewerId: text("reviewer_id")
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
@@ -125,6 +156,33 @@ export const reviewAssignment = pgTable(
     dueAt: timestamp("due_at", { withTimezone: true }),
   },
   (table) => [
+    /*
+     * `(application_id, team_id)` must be a real pair in `application`, so an
+     * assignment cannot carry a committee other than its application's — and,
+     * from the other side, an application with review work against it cannot
+     * be moved to another committee while that work still names this one.
+     */
+    foreignKey({
+      name: "review_assignment_application_team_fk",
+      columns: [table.applicationId, table.teamId],
+      foreignColumns: [application.id, application.teamId],
+    }).onDelete("cascade"),
+
+    /*
+     * The parent side of `review_assignment_scope_fk` on `review`.
+     *
+     * `id` is the primary key, so this is trivially satisfied; it exists so
+     * `review` can reference the four columns together and inherit all three
+     * copies with a guarantee. A UNIQUE constraint rather than an index,
+     * because drizzle emits every foreign key before any index — ADR 0006.
+     */
+    unique("review_assignment_scope_key").on(
+      table.id,
+      table.applicationId,
+      table.reviewerId,
+      table.teamId,
+    ),
+
     /**
      * One live assignment per reviewer per application.
      *
@@ -139,6 +197,7 @@ export const reviewAssignment = pgTable(
 
     index("review_assignment_applicationId_idx").on(table.applicationId),
     index("review_assignment_reviewerId_idx").on(table.reviewerId),
+    index("review_assignment_teamId_idx").on(table.teamId),
   ],
 );
 
@@ -154,9 +213,22 @@ export const review = pgTable(
   "review",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    assignmentId: uuid("assignment_id")
-      .notNull()
-      .references(() => reviewAssignment.id, { onDelete: "cascade" }),
+    assignmentId: uuid("assignment_id").notNull(),
+
+    /*
+     * Three copies of the assignment's columns, because the `Review` rules are
+     * about all three: the committee (`teamId`), whose review it is
+     * (`reviewerId = caller`), and which application a submitted review
+     * unblinds (`applicationId IN unblinded`). A rule compiles against one
+     * table, and without these the rules could not compile at all.
+     *
+     * None is a free value. `review_assignment_scope_fk` ties all four columns
+     * to one real assignment, so a review cannot claim another application,
+     * another reviewer, or another committee. ADR 0006.
+     */
+    applicationId: uuid("application_id").notNull(),
+    reviewerId: text("reviewer_id").notNull(),
+    teamId: uuid("team_id").notNull(),
 
     /** The rubric version this was scored against. */
     rubricId: uuid("rubric_id")
@@ -177,6 +249,17 @@ export const review = pgTable(
       .notNull(),
   },
   (table) => [
+    foreignKey({
+      name: "review_assignment_scope_fk",
+      columns: [table.assignmentId, table.applicationId, table.reviewerId, table.teamId],
+      foreignColumns: [
+        reviewAssignment.id,
+        reviewAssignment.applicationId,
+        reviewAssignment.reviewerId,
+        reviewAssignment.teamId,
+      ],
+    }).onDelete("cascade"),
+
     uniqueIndex("review_assignment_key").on(table.assignmentId),
 
     // The parent side of `review_score`'s composite foreign key, so the
@@ -192,6 +275,12 @@ export const review = pgTable(
     ),
 
     index("review_rubricId_idx").on(table.rubricId),
+
+    // One per rule shape: every rule filters by team; a reviewer's own review
+    // by reviewer; a peer's, once unblinded, by application.
+    index("review_teamId_idx").on(table.teamId),
+    index("review_reviewerId_idx").on(table.reviewerId),
+    index("review_applicationId_idx").on(table.applicationId),
   ],
 );
 

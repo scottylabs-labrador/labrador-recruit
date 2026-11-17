@@ -169,6 +169,14 @@ export const application = pgTable(
       foreignColumns: [recruitmentOpening.id, recruitmentOpening.teamId],
     }).onDelete("cascade"),
 
+    /*
+     * The parent key for `review_assignment_application_team_fk`, so review
+     * work inherits this row's committee with the same guarantee this row has
+     * from its opening. `id` is the primary key, so it is trivially satisfied.
+     * A UNIQUE constraint, not an index, for the ordering reason in ADR 0006.
+     */
+    unique("application_id_team_key").on(table.id, table.teamId),
+
     uniqueIndex("application_profile_opening_key").on(table.candidateProfileId, table.openingId),
 
     // Every authorization predicate on this table filters by it.

@@ -29,6 +29,7 @@ function scoped(over: Partial<ScopedUser> = {}): ScopedUser {
     grants: [],
     assignedApplicationIds: [],
     unblindedApplicationIds: [],
+    visibleCandidateProfileIds: [],
     ...over,
   };
 }
@@ -375,6 +376,74 @@ describe("independent review, the cross-row rule", () => {
         }),
       ),
     ).toBe(false);
+  });
+});
+
+describe("candidate profiles", () => {
+  /*
+   * A profile spans every committee somebody applied to, so it has no single
+   * team to compile a rule from. The resolver supplies the profiles behind
+   * applications this caller can read — derived from the `Application` rule,
+   * not restated — and the rule here is an ordinary `$in`. ADR 0007.
+   */
+  const profiles = ["profile-1", "profile-2"];
+
+  it("lets a director read a profile in their resolved set, and no other", () => {
+    const ability = defineAbilityFor(
+      scoped({ grants: [grant("committee_director")], visibleCandidateProfileIds: profiles }),
+    );
+
+    expect(ability.can("read", on("CandidateProfile", { id: "profile-1" }))).toBe(true);
+    expect(ability.can("read", on("CandidateProfile", { id: "profile-9" }))).toBe(false);
+  });
+
+  it("lets a reviewer read a profile in their resolved set, and no other", () => {
+    const ability = defineAbilityFor(
+      scoped({ grants: [grant("reviewer")], visibleCandidateProfileIds: profiles }),
+    );
+
+    expect(ability.can("read", on("CandidateProfile", { id: "profile-2" }))).toBe(true);
+    expect(ability.can("read", on("CandidateProfile", { id: "profile-9" }))).toBe(false);
+  });
+
+  it("gives a reviewer with an empty set no profile at all", () => {
+    // Standing is not content: the resolver gives an unassigned reviewer an
+    // empty set, and an empty `$in` matches nothing.
+    const ability = defineAbilityFor(scoped({ grants: [grant("reviewer")] }));
+
+    expect(ability.can("read", on("CandidateProfile", { id: "profile-1" }))).toBe(false);
+  });
+
+  it("never lets a question editor read a profile, whatever the set says", () => {
+    /*
+     * The resolver would never hand a question editor a non-empty set, because
+     * they cannot read an application. The role gate is here anyway, so that a
+     * resolver bug widens nothing for the narrowest grant in the model.
+     */
+    const ability = defineAbilityFor(
+      scoped({ grants: [grant("question_editor")], visibleCandidateProfileIds: profiles }),
+    );
+
+    expect(ability.can("read", on("CandidateProfile", { id: "profile-1" }))).toBe(false);
+  });
+
+  it("never lets the Keycloak admin group read a profile on the strength of a set", () => {
+    const ability = defineAbilityFor(
+      scoped({ role: "admin", visibleCandidateProfileIds: profiles }),
+    );
+
+    expect(ability.can("read", on("CandidateProfile", { id: "profile-1" }))).toBe(false);
+  });
+
+  it("allows reading a profile and nothing more", () => {
+    const ability = defineAbilityFor(
+      scoped({ grants: [grant("committee_director")], visibleCandidateProfileIds: profiles }),
+    );
+
+    // The common answers are the applicant's own. Staff read them; changing
+    // them is the audited correction flow, which is not a grant.
+    expect(ability.can("update", on("CandidateProfile", { id: "profile-1" }))).toBe(false);
+    expect(ability.can("delete", on("CandidateProfile", { id: "profile-1" }))).toBe(false);
   });
 });
 

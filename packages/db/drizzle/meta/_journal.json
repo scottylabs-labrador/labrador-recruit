@@ -15,6 +15,13 @@
       "when": 1794281315668,
       "tag": "0001_amused_leo",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1794895493361,
+      "tag": "0002_review_team_scope",
+      "breakpoints": true
     }
   ]
 }

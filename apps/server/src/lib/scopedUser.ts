@@ -1,13 +1,20 @@
 import type { Grant, ScopedUser, User } from "@recruit/access-control";
-import { permissionGrant, review, reviewAssignment } from "@recruit/db/schema";
-import { and, eq, gt, isNull, ne, or } from "drizzle-orm";
+import { defineAbilityFor, drizzleWhere, NotPermittedError } from "@recruit/access-control";
+import {
+  application,
+  candidateProfile,
+  permissionGrant,
+  review,
+  reviewAssignment,
+} from "@recruit/db/schema";
+import { and, eq, gt, isNull, ne, or, type SQL } from "drizzle-orm";
 
 import { db } from "./db.ts";
 
 /**
- * The caller's live grants and the two sets no rule can express.
+ * The caller's live grants and the sets no rule can express.
  *
- * Three queries, run per request and **never cached**. That is a stated
+ * Up to four queries, run per request and **never cached**. That is a stated
  * requirement rather than an optimisation nobody got round to: revocation has
  * to take effect on the next request, so there is no cached permission state
  * and no role list embedded in a session. Do not add a cache here without an
@@ -32,6 +39,7 @@ export async function resolveScopedUser(user: User, cycleId: string | null): Pro
       grants: [],
       assignedApplicationIds: [],
       unblindedApplicationIds: [],
+      visibleCandidateProfileIds: [],
     };
   }
 
@@ -107,26 +115,68 @@ export async function resolveScopedUser(user: User, cycleId: string | null): Pro
    *   which is exactly the influence the rule exists to prevent.
    */
   const unblinded = await db
-    .select({ applicationId: reviewAssignment.applicationId })
-    .from(review)
     /*
-     * Joined, because `review` carries neither the application nor the
-     * reviewer: it reaches both through its assignment.
-     *
-     * That is also why the `Review` **rules** cannot compile yet — ADR 0006
-     * requires a scoped table to carry the columns its rules are about, and
-     * `review` and `review_assignment` do not have theirs. Resolving the set
-     * here needs no migration, so this is correct today; the rules it feeds
-     * are unit-tested as pure logic and land against SQL with #26 and #28.
+     * Read straight off `review`, which carries its application and reviewer
+     * as copies of its assignment's — `review_assignment_scope_fk` guarantees
+     * they agree, so no join is needed to trust them. ADR 0006.
      */
-    .innerJoin(reviewAssignment, eq(review.assignmentId, reviewAssignment.id))
-    .where(and(eq(reviewAssignment.reviewerId, user.id), eq(review.status, "submitted")));
+    .select({ applicationId: review.applicationId })
+    .from(review)
+    .where(and(eq(review.reviewerId, user.id), eq(review.status, "submitted")));
 
-  return {
+  const resolved: ScopedUser = {
     ...user,
     cycleId,
     grants,
     assignedApplicationIds: [...new Set(assignments.map((row) => row.applicationId))],
     unblindedApplicationIds: [...new Set(unblinded.map((row) => row.applicationId))],
+    visibleCandidateProfileIds: [],
   };
+
+  return { ...resolved, visibleCandidateProfileIds: await visibleProfiles(resolved) };
+}
+
+/**
+ * The profiles, in this cycle, behind applications the caller may read.
+ *
+ * A profile spans every committee somebody applied to, so it has no team of
+ * its own to compile a rule from (ADR 0007). The rule for profiles is
+ * therefore *derived*: compile the caller's `Application` read rule — the one
+ * place that says which applications they see — and collect the profiles
+ * behind the rows it admits. Restating "a director's teams, a reviewer's
+ * assignments" here instead would be a second copy of the rule that decides
+ * who reads an applicant's essays, and the copies would drift.
+ *
+ * `visibleCandidateProfileIds` is left empty in the ability compiled here. The
+ * `Application` rules do not read it, so this is not circular, and an empty
+ * set cannot widen anything.
+ *
+ * Narrowed to the cycle being acted in. A profile belongs to exactly one
+ * cycle, and the `Application` rule is about teams, not cycles: on its own it
+ * would also admit last season's applications to the same committee.
+ */
+async function visibleProfiles(resolved: ScopedUser): Promise<string[]> {
+  if (resolved.cycleId === null) {
+    return [];
+  }
+
+  let readable: SQL | undefined;
+  try {
+    readable = drizzleWhere(defineAbilityFor(resolved), "read", "Application", application);
+  } catch (error) {
+    // No `Application` rule at all — a question editor, the bootstrap admin,
+    // an applicant. Nothing to read, so no profile, and no query.
+    if (error instanceof NotPermittedError) {
+      return [];
+    }
+    throw error;
+  }
+
+  const rows = await db
+    .selectDistinct({ id: application.candidateProfileId })
+    .from(application)
+    .innerJoin(candidateProfile, eq(candidateProfile.id, application.candidateProfileId))
+    .where(and(readable, eq(candidateProfile.cycleId, resolved.cycleId)));
+
+  return rows.map((row) => row.id);
 }

@@ -53,21 +53,21 @@ record.
 
 ## Index
 
-| #                                                                | Decision                                                               | Status   |
-| ---------------------------------------------------------------- | ---------------------------------------------------------------------- | -------- |
-| [0001](0001-keep-express-tsoa-over-fastify-ts-rest.md)           | Keep Express 5 + tsoa rather than adopting Fastify + ts-rest           | Accepted |
-| [0002](0002-keycloak-for-everyone-and-grants-in-the-database.md) | Keycloak for everyone, with authorization in the database              | Accepted |
-| [0003](0003-carry-over-the-product-rules.md)                     | Carry over the no-AI-evaluation product rules, add committee isolation | Accepted |
-| [0004](0004-railway-and-cloudflare-r2.md)                        | Deploy on Railway, store applicant files in Cloudflare R2              | Accepted |
+| #                                                                                   | Decision                                                                            | Status   |
+| ----------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- | -------- |
+| [0001](0001-keep-express-tsoa-over-fastify-ts-rest.md)                              | Keep Express 5 + tsoa rather than adopting Fastify + ts-rest                        | Accepted |
+| [0002](0002-keycloak-for-everyone-and-grants-in-the-database.md)                    | Keycloak for everyone, with authorization in the database                           | Accepted |
+| [0003](0003-carry-over-the-product-rules.md)                                        | Carry over the no-AI-evaluation product rules, add committee isolation              | Accepted |
+| [0004](0004-railway-and-cloudflare-r2.md)                                           | Deploy on Railway, store applicant files in Cloudflare R2                           | Accepted |
+| [0005](0005-conditional-rule-format.md)                                             | A small closed vocabulary for conditional visibility rules                          | Accepted |
+| [0006](0006-team-scope-compiles-from-a-denormalized-column.md)                      | Team scope compiles from a denormalized column, guaranteed by a composite key       | Accepted |
+| [0007](0007-candidate-profile-visibility-is-derived-from-application-visibility.md) | Candidate-profile visibility is a resolved set, derived from application visibility | Proposed |
 
 Decisions each workstream still owes an ADR for, from
 [`workstreams.md`](../workstreams.md):
 
 - **C** — whether password sign-in survives for local development, or is
   replaced by a seeded-session script.
-- **B** — how a committee-scoped rule is compiled, given that a CASL condition
-  targets one table and an application reaches its team through
-  `recruitment_opening`.
 - **L** — the email provider, and the retry and backoff policy.
 - **M** — the origin layout: one public origin with Caddy proxying the API, or
   two hosts under `scottylabs.org`.

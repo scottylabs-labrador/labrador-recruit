@@ -411,6 +411,7 @@ export async function seedDevelopmentData(db: SeedDatabase): Promise<void> {
       .insert(rubric)
       .values({
         openingId: opening.id,
+        teamId: opening.teamId,
         version: 1,
         status: "active",
         createdBy: opening.teamSlug === "labrador" ? "mokafor" : "jtanaka",
@@ -436,7 +437,7 @@ export async function seedDevelopmentData(db: SeedDatabase): Promise<void> {
   }
 
   // Applicants: a profile, a common response, and one or two applications each.
-  const reviewableApplications: { id: string; teamSlug: string }[] = [];
+  const reviewableApplications: { id: string; teamSlug: string; teamId: string }[] = [];
 
   for (const [index, applicant] of APPLICANTS.entries()) {
     const status = APPLICATION_STATUSES[index % APPLICATION_STATUSES.length]!;
@@ -547,7 +548,7 @@ export async function seedDevelopmentData(db: SeedDatabase): Promise<void> {
         });
       }
       if (status === "under_review" || status === "shortlisted") {
-        reviewableApplications.push({ id: app!.id, teamSlug });
+        reviewableApplications.push({ id: app!.id, teamSlug, teamId: opening.teamId });
       }
     }
   }
@@ -571,6 +572,7 @@ export async function seedDevelopmentData(db: SeedDatabase): Promise<void> {
         .insert(reviewAssignment)
         .values({
           applicationId: target.id,
+          teamId: target.teamId,
           reviewerId,
           assignedBy: target.teamSlug === "labrador" ? "mokafor" : "jtanaka",
           status: (index + offset) % 2 === 0 ? "submitted" : "in_progress",
@@ -583,7 +585,12 @@ export async function seedDevelopmentData(db: SeedDatabase): Promise<void> {
       const [reviewRow] = await db
         .insert(review)
         .values({
+          // Copies of the assignment's own columns; `review_assignment_scope_fk`
+          // refuses anything else.
           assignmentId: assignment!.id,
+          applicationId: target.id,
+          reviewerId,
+          teamId: target.teamId,
           rubricId,
           status: isSubmitted ? "submitted" : "draft",
           recommendation: isSubmitted ? "yes" : null,

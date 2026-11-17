@@ -38,10 +38,9 @@ export interface Grant {
 }
 
 /**
- * The caller, their live grants, and the two sets no column comparison can
- * express.
+ * The caller, their live grants, and the sets no column comparison can express.
  *
- * Resolved per request. The two id sets are the technique that turns cross-row
+ * Resolved per request. The id sets are the technique that turns cross-row
  * rules into ordinary conditions the compiler can handle:
  *
  * - `assignedApplicationIds` — a team-scoped reviewer grant conveys **standing,
@@ -51,6 +50,11 @@ export interface Grant {
  *   `submitted`. A draft does not unblind. Whether somebody may read a peer's
  *   scores depends on the state of a different row, which is why it cannot be a
  *   column comparison.
+ * - `visibleCandidateProfileIds` — profiles, in this cycle, behind at least one
+ *   application this caller may read. A profile spans every committee somebody
+ *   applied to, so there is no single team to denormalize onto it; the set is
+ *   **derived from the compiled `Application` rule**, so "which applications"
+ *   is stated once. See ADR 0007.
  */
 export interface ScopedUser extends User {
   /** The cycle these grants were resolved for. Null outside any cycle. */
@@ -58,6 +62,7 @@ export interface ScopedUser extends User {
   grants: readonly Grant[];
   assignedApplicationIds: readonly string[];
   unblindedApplicationIds: readonly string[];
+  visibleCandidateProfileIds: readonly string[];
 }
 
 /**

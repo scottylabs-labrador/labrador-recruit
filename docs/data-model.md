@@ -271,21 +271,26 @@ Invariants:
 One application to one opening. **This is the unit of review**, the unit of
 decision, and the unit of committee scoping.
 
-| Column                          | Notes                                                                                                |
-| ------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| `id`                            | uuid                                                                                                 |
-| `candidate_profile_id`          | references `candidate_profile`                                                                       |
-| `opening_id`                    | references `recruitment_opening`                                                                     |
-| `status`                        | `draft` \| `submitted` \| `under_review` \| `shortlisted` \| `interview` \| `decided` \| `withdrawn` |
-| `preference_rank`               | nullable integer, the applicant's own ranking of this committee                                      |
-| `submitted_at` / `withdrawn_at` | nullable                                                                                             |
-| `idempotency_key`               | nullable, unique; guards duplicate submission                                                        |
-| `created_at` / `updated_at`     |                                                                                                      |
+| Column                          | Notes                                                                                                    |
+| ------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `id`                            | uuid                                                                                                     |
+| `candidate_profile_id`          | references `candidate_profile`                                                                           |
+| `opening_id`                    | references `recruitment_opening`                                                                         |
+| `team_id`                       | the opening's team, denormalized; `(opening_id, team_id)` references `recruitment_opening (id, team_id)` |
+| `status`                        | `draft` \| `submitted` \| `under_review` \| `shortlisted` \| `interview` \| `decided` \| `withdrawn`     |
+| `preference_rank`               | nullable integer, the applicant's own ranking of this committee                                          |
+| `submitted_at` / `withdrawn_at` | nullable                                                                                                 |
+| `idempotency_key`               | nullable, unique; guards duplicate submission                                                            |
+| `created_at` / `updated_at`     |                                                                                                          |
 
 Invariants:
 
 - **Unique on `(candidate_profile_id, opening_id)`.** No duplicate applications
   to the same opening.
+- `team_id` is derived and **guaranteed**, never maintained: a composite foreign
+  key makes a mismatched `(opening_id, team_id)` a row Postgres refuses. Unique
+  on `(id, team_id)` is the parent key review work inherits it through. See
+  [ADR 0006](adr/0006-team-scope-compiles-from-a-denormalized-column.md).
 - Unique on `idempotency_key` where not null.
 - `submitted_at IS NOT NULL` whenever status is past `draft`, except
   `withdrawn` from a draft.
@@ -362,6 +367,7 @@ to a `file` row. See section 7.
 | --------------------------- | -------------------------------- |
 | `id`                        | uuid                             |
 | `opening_id`                | references `recruitment_opening` |
+| `team_id`                   | the opening's team, denormalized |
 | `version`                   | integer, monotonic per opening   |
 | `status`                    | `draft` \| `active` \| `locked`  |
 | `created_by` / `created_at` |                                  |
@@ -378,6 +384,8 @@ to a `file` row. See section 7.
 Invariants:
 
 - Unique on `(opening_id, version)`; partial unique on `(opening_id) WHERE status = 'active'`.
+- `(opening_id, team_id)` references `recruitment_opening (id, team_id)`, so the
+  team the `Rubric` rules compile from cannot disagree with the opening.
 - `maximum_score > minimum_score`.
 - **A rubric locks once the first review against it is submitted.** A locked
   rubric and its criteria are immutable, for the same reason a published form
@@ -392,6 +400,7 @@ Invariants:
 | ---------------- | ------------------------------------------------------------------------- |
 | `id`             | uuid                                                                      |
 | `application_id` | references `application`                                                  |
+| `team_id`        | the application's team, denormalized                                      |
 | `reviewer_id`    | references `user.id`                                                      |
 | `assigned_by`    | references `user.id`                                                      |
 | `status`         | `assigned` \| `in_progress` \| `submitted` \| `conflicted` \| `cancelled` |
@@ -410,6 +419,11 @@ Invariants:
 - The reviewer must hold a live `reviewer` (or director) grant for the opening's
   team and cycle. The assignment does not substitute for the grant; both are
   required.
+- `(application_id, team_id)` references `application (id, team_id)`. Besides
+  guaranteeing the copy, it means an application with review work against it
+  cannot be moved to another committee: the update is refused.
+- Unique on `(id, application_id, reviewer_id, team_id)`, the parent key for
+  `review`.
 
 ### `review`, `review_score`
 
@@ -417,6 +431,9 @@ Invariants:
 | ---------------- | -------------------------------------------------------- |
 | `id`             | uuid                                                     |
 | `assignment_id`  | references `review_assignment`, unique                   |
+| `application_id` | the assignment's, denormalized                           |
+| `reviewer_id`    | the assignment's, denormalized                           |
+| `team_id`        | the assignment's, denormalized                           |
 | `rubric_id`      | references `rubric` — the version scored against         |
 | `status`         | `draft` \| `submitted`                                   |
 | `recommendation` | `strong_yes` \| `yes` \| `unsure` \| `no` \| `strong_no` |
@@ -434,6 +451,10 @@ Invariants:
 Invariants:
 
 - Unique on `assignment_id` — one review per assignment.
+- `(assignment_id, application_id, reviewer_id, team_id)` references the same
+  four columns on `review_assignment`, so none of the three copies can disagree
+  with the assignment. The `Review` rules read all three: the committee, whose
+  review it is, and which application a submitted review unblinds.
 - Unique on `(review_id, criterion_id)`.
 - `score` within the criterion's `minimum_score`..`maximum_score`, checked
   against the criterion row rather than a hardcoded range.

@@ -91,8 +91,9 @@ function hasOrgRole(user: ScopedUser, role: GrantRole): boolean {
  * and 7.
  *
  * Team scope is expressed as a condition on `teamId`, which every scoped table
- * carries as a denormalized column guaranteed by a composite foreign key. That
- * decision and its reasoning are [ADR
+ * carries as a denormalized column guaranteed by a composite foreign key —
+ * every one except those `test/compile.test.ts` lists as known not to compile,
+ * which fail loudly rather than open. That decision and its reasoning are [ADR
  * 0006](../../../docs/adr/0006-team-scope-compiles-from-a-denormalized-column.md);
  * the short version is that a rule which only half-compiles moves team scope
  * back into call-site discipline, and the call site that forgets it returns
@@ -150,7 +151,6 @@ export function defineAbilityFor(user: ScopedUser): AppAbility {
     can(["read", "create", "update", "publish"], "Form", { teamId: { $in: directs } });
     can(["read", "create", "update", "publish"], "FormVersion", { teamId: { $in: directs } });
     can(["read", "update"], "Application", { teamId: { $in: directs } });
-    can("read", "CandidateProfile", { teamId: { $in: directs } });
     can(["read", "create", "update"], "Rubric", { teamId: { $in: directs } });
     can(["read", "create", "update", "assign", "delete"], "ReviewAssignment", {
       teamId: { $in: directs },
@@ -222,10 +222,6 @@ export function defineAbilityFor(user: ScopedUser): AppAbility {
       teamId: { $in: reviews },
       id: { $in: [...user.assignedApplicationIds] },
     });
-    can("read", "CandidateProfile", {
-      teamId: { $in: reviews },
-      applicationId: { $in: [...user.assignedApplicationIds] },
-    });
     can("read", "File", {
       teamId: { $in: reviews },
       applicationId: { $in: [...user.assignedApplicationIds] },
@@ -252,6 +248,28 @@ export function defineAbilityFor(user: ScopedUser): AppAbility {
       teamId: { $in: reviews },
       applicationId: { $in: [...user.unblindedApplicationIds] },
     });
+  }
+
+  /*
+   * A candidate profile, through an application the caller can read.
+   *
+   * The one scoped subject ADR 0006 cannot reach: a profile is a person's
+   * whole participation in a cycle and spans every committee they applied
+   * to, so there is no single `team_id` to carry on it. Labrador's director
+   * reads the profile of somebody who applied to Labrador — and must learn
+   * nothing about somebody who applied only to Design.
+   *
+   * So the set is resolved per request, like `unblindedApplicationIds`, and
+   * resolved **from the compiled `Application` rule** rather than from a
+   * second statement of who reads which applications. Whatever widens or
+   * narrows application visibility moves this set with it. ADR 0007.
+   *
+   * Gated on the two roles that read applications at all, so that a resolver
+   * bug cannot widen the narrowest grants — a question editor, or the
+   * bootstrap admin — on the strength of a set alone.
+   */
+  if (directs.length > 0 || reviews.length > 0) {
+    can("read", "CandidateProfile", { id: { $in: [...user.visibleCandidateProfileIds] } });
   }
 
   return build();

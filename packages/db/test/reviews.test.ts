@@ -31,8 +31,14 @@ import { db, expectRejection, resetDb } from "./harness.ts";
 
 const now = new Date();
 
+let teamId: string;
 let openingId: string;
 let applicationId: string;
+
+// A second committee, for the drift cases: a row that names one committee's
+// parent and another committee's team is the exact row ADR 0006 has to refuse.
+let otherTeamId: string;
+let otherOpeningId: string;
 
 beforeEach(async () => {
   await resetDb();
@@ -63,7 +69,20 @@ beforeEach(async () => {
     .insert(recruitmentOpening)
     .values({ cycleId: cycle!.id, teamId: t!.id, createdAt: now, updatedAt: now })
     .returning({ id: recruitmentOpening.id });
+  teamId = t!.id;
   openingId = opening!.id;
+
+  const [other] = await db
+    .insert(team)
+    .values({ slug: "design", name: "Design", createdAt: now, updatedAt: now })
+    .returning({ id: team.id });
+  const [otherOpening] = await db
+    .insert(recruitmentOpening)
+    .values({ cycleId: cycle!.id, teamId: other!.id, createdAt: now, updatedAt: now })
+    .returning({ id: recruitmentOpening.id });
+  otherTeamId = other!.id;
+  otherOpeningId = otherOpening!.id;
+
   const [profile] = await db
     .insert(candidateProfile)
     .values({ userId: "rjones", cycleId: cycle!.id, createdAt: now, updatedAt: now })
@@ -85,7 +104,15 @@ beforeEach(async () => {
 async function insertRubric(version = 1, status: "draft" | "active" | "locked" = "active") {
   const [row] = await db
     .insert(rubric)
-    .values({ openingId, version, status, createdBy: "rjones", createdAt: now, updatedAt: now })
+    .values({
+      openingId,
+      teamId,
+      version,
+      status,
+      createdBy: "rjones",
+      createdAt: now,
+      updatedAt: now,
+    })
     .returning({ id: rubric.id });
   return row!.id;
 }
@@ -104,9 +131,28 @@ async function insertAssignment(
 ) {
   const [row] = await db
     .insert(reviewAssignment)
-    .values({ applicationId, reviewerId, assignedBy: "rjones", status, assignedAt: now })
+    .values({ applicationId, teamId, reviewerId, assignedBy: "rjones", status, assignedAt: now })
     .returning({ id: reviewAssignment.id });
   return row!.id;
+}
+
+/**
+ * A review whose denormalized columns agree with its assignment.
+ *
+ * `applicationId`, `reviewerId` and `teamId` are copies of the assignment's, and
+ * `review_assignment_scope_fk` refuses any other values — so the honest insert
+ * passes the assignment's own.
+ */
+function reviewValues(assignmentId: string, rubricId: string, reviewerId = "reviewer-a") {
+  return {
+    assignmentId,
+    applicationId,
+    reviewerId,
+    teamId,
+    rubricId,
+    createdAt: now,
+    updatedAt: now,
+  };
 }
 
 describe("rubric", () => {
@@ -189,10 +235,10 @@ describe("review", () => {
   it("rejects two reviews for one assignment", async () => {
     const rubricId = await insertRubric();
     const assignmentId = await insertAssignment("reviewer-a");
-    await db.insert(review).values({ assignmentId, rubricId, createdAt: now, updatedAt: now });
+    await db.insert(review).values(reviewValues(assignmentId, rubricId));
 
     await expectRejection(
-      () => db.insert(review).values({ assignmentId, rubricId, createdAt: now, updatedAt: now }),
+      () => db.insert(review).values(reviewValues(assignmentId, rubricId)),
       "23505",
     );
   });
@@ -205,13 +251,7 @@ describe("review", () => {
     // submitted review without one would be invisible to the rule that matters.
     await expectRejection(
       () =>
-        db.insert(review).values({
-          assignmentId,
-          rubricId,
-          status: "submitted",
-          createdAt: now,
-          updatedAt: now,
-        }),
+        db.insert(review).values({ ...reviewValues(assignmentId, rubricId), status: "submitted" }),
       "23514",
     );
   });
@@ -222,7 +262,7 @@ describe("review_score", () => {
     const assignmentId = await insertAssignment(reviewerId);
     const [row] = await db
       .insert(review)
-      .values({ assignmentId, rubricId, createdAt: now, updatedAt: now })
+      .values(reviewValues(assignmentId, rubricId, reviewerId))
       .returning({ id: review.id });
     return row!.id;
   }
@@ -268,6 +308,126 @@ describe("review_score", () => {
       () => db.insert(reviewScore).values({ reviewId, rubricId, criterionId, score: 2 }),
       "23505",
     );
+  });
+});
+
+/*
+ * ADR 0006 on the review side: every column a rule reads is carried on the row,
+ * and a composite foreign key makes it impossible for that copy to disagree
+ * with its source.
+ *
+ * Each test here inserts the one row that would leak — a correct parent beside
+ * the wrong committee — and proves Postgres refuses it. The rules in
+ * `@recruit/access-control` authorize from these columns, so a mismatch that
+ * got in would make a Labrador review readable by Design's director, silently
+ * and permanently.
+ */
+describe("team scope on the review tables", () => {
+  it("rejects a rubric whose team is not its opening's", async () => {
+    await expectRejection(
+      () =>
+        db.insert(rubric).values({
+          openingId,
+          teamId: otherTeamId,
+          version: 1,
+          createdBy: "rjones",
+          createdAt: now,
+          updatedAt: now,
+        }),
+      "23503",
+    );
+  });
+
+  it("rejects an assignment whose team is not its application's", async () => {
+    await expectRejection(
+      () =>
+        db.insert(reviewAssignment).values({
+          applicationId,
+          teamId: otherTeamId,
+          reviewerId: "reviewer-a",
+          assignedBy: "rjones",
+          assignedAt: now,
+        }),
+      "23503",
+    );
+  });
+
+  it("rejects a review whose team is not its assignment's", async () => {
+    const rubricId = await insertRubric();
+    const assignmentId = await insertAssignment("reviewer-a");
+
+    await expectRejection(
+      () =>
+        db.insert(review).values({ ...reviewValues(assignmentId, rubricId), teamId: otherTeamId }),
+      "23503",
+    );
+  });
+
+  it("rejects a review that names a different application than its assignment", async () => {
+    const rubricId = await insertRubric();
+    const assignmentId = await insertAssignment("reviewer-a");
+    const [profile] = await db.select({ id: candidateProfile.id }).from(candidateProfile);
+    const [otherApplication] = await db
+      .insert(application)
+      .values({
+        candidateProfileId: profile!.id,
+        openingId: otherOpeningId,
+        teamId: otherTeamId,
+        createdAt: now,
+        updatedAt: now,
+      })
+      .returning({ id: application.id });
+
+    // The unblinding set and the peer-review rule both key on this column, so
+    // a review that claimed another application would unblind the wrong one.
+    await expectRejection(
+      () =>
+        db.insert(review).values({
+          ...reviewValues(assignmentId, rubricId),
+          applicationId: otherApplication!.id,
+        }),
+      "23503",
+    );
+  });
+
+  it("rejects a review that names a different reviewer than its assignment", async () => {
+    const rubricId = await insertRubric();
+    const assignmentId = await insertAssignment("reviewer-a");
+
+    // "Your own review" is `reviewerId = caller`. A review attributed to
+    // somebody other than the assigned reviewer would be writable by them.
+    await expectRejection(
+      () => db.insert(review).values(reviewValues(assignmentId, rubricId, "reviewer-b")),
+      "23503",
+    );
+  });
+
+  it("refuses to move a reviewed application to another committee", async () => {
+    await insertAssignment("reviewer-a");
+
+    /*
+     * The other direction of drift. The application's own foreign key is
+     * satisfied by Design's opening and team, but the assignment still holds
+     * `(application_id, labrador)` — so the move would strand Labrador's
+     * review work on a Design application. Postgres refuses the update.
+     */
+    await expectRejection(
+      () =>
+        db
+          .update(application)
+          .set({ openingId: otherOpeningId, teamId: otherTeamId })
+          .where(eq(application.id, applicationId)),
+      "23503",
+    );
+  });
+
+  it("accepts rows whose copies agree with their parents", async () => {
+    const rubricId = await insertRubric();
+    const assignmentId = await insertAssignment("reviewer-a");
+    await db.insert(review).values(reviewValues(assignmentId, rubricId));
+
+    const [row] = await db.select().from(review);
+    expect(row).toMatchObject({ applicationId, reviewerId: "reviewer-a", teamId });
   });
 });
 
@@ -324,7 +484,7 @@ describe("deletion safety", () => {
     const assignmentId = await insertAssignment("reviewer-a");
     const [reviewRow] = await db
       .insert(review)
-      .values({ assignmentId, rubricId, createdAt: now, updatedAt: now })
+      .values(reviewValues(assignmentId, rubricId))
       .returning({ id: review.id });
     await db
       .insert(reviewScore)
