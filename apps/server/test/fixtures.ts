@@ -95,3 +95,75 @@ export async function seedStaff(
 
   return seeded;
 }
+
+/**
+ * Every adversary in `docs/authorization.md` section 9, against one committee
+ * in one cycle — plus the one caller who should succeed.
+ *
+ * One builder so every suite exercises the same set, rather than each
+ * inventing the cases it happened to think of. The ids are fixed and
+ * prefixed, so a suite that also seeds its own staff cannot collide with them.
+ *
+ * - `unauthenticated` carries no headers at all.
+ * - `applicant` is a CMU account with no grant: gate 1 and nothing else.
+ * - `keycloakAdmin` holds the identity provider's admin group and no grant —
+ *   bootstrap authority, which is deliberately not applicant access.
+ * - `otherTeam` directs a *different* committee in the same cycle.
+ * - `otherCycle` directs the *same* committee, in a different cycle.
+ * - `reviewer` reviews for the same committee and holds no assignment.
+ * - `revoked` and `expired` held the right grant, and no longer do.
+ * - `director` holds the right grant, live. The only one that succeeds.
+ */
+export async function seedAdversaries(scope: {
+  teamId: string;
+  otherTeamId: string;
+  cycleId: string;
+  otherCycleId: string;
+}): Promise<Record<Adversary, Record<string, string>>> {
+  const past = new Date(Date.now() - 24 * 60 * 60 * 1000);
+  const director = { role: "committee_director" as const, teamId: scope.teamId };
+
+  const keycloakAdmin = await seedApplicant("adv-kcadmin");
+  return {
+    unauthenticated: {},
+    applicant: (await seedApplicant("adv-applicant")).headers,
+    keycloakAdmin: authHeader({
+      sub: `${keycloakAdmin.andrewId}-sub`,
+      groups: [process.env["ADMIN_GROUP"] as string],
+    }),
+    otherTeam: (
+      await seedStaff("adv-otherteam", {
+        ...director,
+        teamId: scope.otherTeamId,
+        cycleId: scope.cycleId,
+      })
+    ).headers,
+    otherCycle: (await seedStaff("adv-othercycle", { ...director, cycleId: scope.otherCycleId }))
+      .headers,
+    reviewer: (
+      await seedStaff("adv-reviewer", {
+        role: "reviewer",
+        teamId: scope.teamId,
+        cycleId: scope.cycleId,
+      })
+    ).headers,
+    revoked: (
+      await seedStaff("adv-revoked", { ...director, cycleId: scope.cycleId, revokedAt: past })
+    ).headers,
+    expired: (
+      await seedStaff("adv-expired", { ...director, cycleId: scope.cycleId, expiresAt: past })
+    ).headers,
+    director: (await seedStaff("adv-director", { ...director, cycleId: scope.cycleId })).headers,
+  };
+}
+
+export type Adversary =
+  | "unauthenticated"
+  | "applicant"
+  | "keycloakAdmin"
+  | "otherTeam"
+  | "otherCycle"
+  | "reviewer"
+  | "revoked"
+  | "expired"
+  | "director";
