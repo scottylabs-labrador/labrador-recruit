@@ -93,7 +93,8 @@ local to profiles. The `Application`, `Rubric`, `ReviewAssignment` and `Review`
 rules compile from `team_id` alone, so a route that takes its cycle from the
 client rather than from the row it is about reaches every cycle's rows for
 that committee. That is ADR 0006's own open question, recorded here because
-this ADR had to work round it.
+this ADR had to work round it; [ADR 0008](0008-cycle-scope-compiles-from-a-denormalized-column.md)
+proposes the fix.
 
 ### Rejected
 

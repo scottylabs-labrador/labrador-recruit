@@ -62,6 +62,7 @@ record.
 | [0005](0005-conditional-rule-format.md)                                             | A small closed vocabulary for conditional visibility rules                          | Accepted |
 | [0006](0006-team-scope-compiles-from-a-denormalized-column.md)                      | Team scope compiles from a denormalized column, guaranteed by a composite key       | Accepted |
 | [0007](0007-candidate-profile-visibility-is-derived-from-application-visibility.md) | Candidate-profile visibility is a resolved set, derived from application visibility | Proposed |
+| [0008](0008-cycle-scope-compiles-from-a-denormalized-column.md)                     | Cycle scope compiles from a denormalized column, the same way team scope does       | Proposed |
 
 Decisions each workstream still owes an ADR for, from
 [`workstreams.md`](../workstreams.md):
