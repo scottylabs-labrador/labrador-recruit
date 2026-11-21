@@ -11,10 +11,10 @@
  * The one to read first is "a reviewer with a grant and no assignments sees
  * nothing". A team-scoped reviewer grant conveys standing, not content.
  */
-import { subject } from "@casl/ability";
+import { AbilityBuilder, createMongoAbility, type MongoAbility, subject } from "@casl/ability";
 import { describe, expect, it } from "vitest";
 
-import { defineAbilityFor } from "../src/abilities.ts";
+import { defineAbilityFor, requirePresentFields } from "../src/abilities.ts";
 import type { Grant, ScopedUser, Subject } from "../src/types.ts";
 
 const CYCLE = "cycle-1";
@@ -506,6 +506,53 @@ describe("a grant from another cycle", () => {
     );
 
     expect(ability.can("read", on("Application", { teamId: LABRADOR }))).toBe(true);
+  });
+});
+
+describe("a condition never matches a subject that omits its field", () => {
+  /*
+   * CASL evaluates conditions with MongoDB semantics, where `{ field: null }`
+   * matches an object whose field is null **or absent**. The organization
+   * admin's common-form rule is `{ teamId: null }`, so before this
+   * `forSubject("Form", {})` — a row passed without its team — satisfied it,
+   * and with it any committee's form. `$ne` and `$nin` have the same shape: an
+   * absent field is "not equal" to everything. Every one of those is a rule
+   * failing *open* because a caller forgot an attribute.
+   *
+   * The rule this enforces: a condition that names a field matches only a
+   * subject that carries that field. Forgetting an attribute now denies.
+   */
+  const orgAdmin = defineAbilityFor(scoped({ grants: [grant("org_admin", null)] }));
+
+  it("does not let an org admin's common-form rule match a form passed without its team", () => {
+    expect(orgAdmin.can("update", on("Form", {}))).toBe(false);
+    expect(orgAdmin.can("publish", on("FormVersion", {}))).toBe(false);
+  });
+
+  it("still lets the org admin edit the common form when the team is given as null", () => {
+    expect(orgAdmin.can("update", on("Form", { teamId: null }))).toBe(true);
+  });
+
+  it("still refuses the org admin a committee's form", () => {
+    expect(orgAdmin.can("update", on("Form", { teamId: LABRADOR }))).toBe(false);
+  });
+
+  it("denies a director whose subject omits the team, rather than guessing", () => {
+    const director = defineAbilityFor(scoped({ grants: [grant("committee_director")] }));
+
+    expect(director.can("read", on("Application", {}))).toBe(false);
+  });
+
+  it("closes the same hole for $ne and $nin, which absence would otherwise satisfy", () => {
+    type Probe = MongoAbility<["read", "Thing" | { status?: string }]>;
+    const { can, build } = new AbilityBuilder<Probe>(createMongoAbility);
+    can("read", "Thing", { status: { $ne: "locked" } });
+    can("read", "Thing", { status: { $nin: ["locked"] } });
+    const ability = build({ conditionsMatcher: requirePresentFields });
+
+    expect(ability.can("read", subject("Thing", {} as never))).toBe(false);
+    expect(ability.can("read", subject("Thing", { status: "draft" } as never))).toBe(true);
+    expect(ability.can("read", subject("Thing", { status: "locked" } as never))).toBe(false);
   });
 });
 

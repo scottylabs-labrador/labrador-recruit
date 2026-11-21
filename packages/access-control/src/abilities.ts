@@ -1,5 +1,6 @@
-import type { MongoAbility } from "@casl/ability";
-import { AbilityBuilder, createMongoAbility, subject } from "@casl/ability";
+import type { ConditionsMatcher, MongoAbility, MongoQuery } from "@casl/ability";
+import { AbilityBuilder, createMongoAbility, mongoQueryMatcher, subject } from "@casl/ability";
+import { CompoundCondition, type Condition, FieldCondition } from "@ucast/core";
 
 import type { Action, Grant, GrantRole, ScopedUser, Subject } from "./types.ts";
 
@@ -42,6 +43,66 @@ export type AppAbility = MongoAbility<[Action, Subject | SubjectAttributes]>;
 export function forSubject(type: Subject, attributes: SubjectAttributes): unknown {
   return subject(type, attributes as never);
 }
+
+/** Every field a condition names, through `and` / `or` / `not`. */
+function fieldsOf(condition: Condition | undefined, into: Set<string> = new Set()): Set<string> {
+  if (condition instanceof FieldCondition) {
+    // A dotted path is only as present as its first segment.
+    into.add(condition.field.split(".")[0]!);
+  } else if (condition instanceof CompoundCondition) {
+    for (const child of condition.value) {
+      fieldsOf(child, into);
+    }
+  }
+  return into;
+}
+
+/**
+ * CASL's MongoDB matcher, except that a condition never matches a subject that
+ * omits a field it names.
+ *
+ * MongoDB semantics treat an absent field as matching `{ field: null }`, and as
+ * satisfying `$ne` and `$nin`. Here that is a rule failing **open** whenever a
+ * caller forgets an attribute: the organization admin's common-form rule is
+ * `{ teamId: null }`, so `forSubject("Form", {})` — any form passed without
+ * its team — satisfied it. Requiring presence turns every such slip into a
+ * denial, and it is decided here, once, rather than by every call site
+ * remembering every field.
+ *
+ * Only the JavaScript evaluation changes. The AST is the inner matcher's, so
+ * `drizzleWhere` compiles exactly what it did; SQL has no "absent" — a column
+ * either exists, or the compiler throws.
+ */
+export const requirePresentFields: ConditionsMatcher<MongoQuery> = (conditions) => {
+  const matches = mongoQueryMatcher(conditions);
+  const fields = [...fieldsOf(matches.ast as Condition | undefined)];
+
+  function matchesWhenPresent(object: Record<string, unknown>): boolean {
+    return (
+      typeof object === "object" &&
+      object !== null &&
+      fields.every((field) => Object.hasOwn(object, field)) &&
+      matches(object)
+    );
+  }
+
+  /*
+   * CASL compiles rules from the `ast` it reads off the matcher, so the
+   * wrapper must carry it. It is a non-enumerable own property — `Object.assign`
+   * silently drops it, and every conditional rule then fails to compile — so
+   * the descriptors are copied, not the values.
+   */
+  for (const key of Object.getOwnPropertyNames(matches)) {
+    if (key !== "length" && key !== "name" && key !== "prototype") {
+      Object.defineProperty(
+        matchesWhenPresent,
+        key,
+        Object.getOwnPropertyDescriptor(matches, key) as PropertyDescriptor,
+      );
+    }
+  }
+  return matchesWhenPresent as ReturnType<ConditionsMatcher<MongoQuery>>;
+};
 
 /**
  * Whether a grant applies in the cycle being acted in.
@@ -105,7 +166,7 @@ export function defineAbilityFor(user: ScopedUser): AppAbility {
   if (user.role === "guest") {
     // Nothing. An unknown token subject resolves to a guest rather than
     // throwing, so this is a reachable state.
-    return build();
+    return build({ conditionsMatcher: requirePresentFields });
   }
 
   /*
@@ -272,5 +333,5 @@ export function defineAbilityFor(user: ScopedUser): AppAbility {
     can("read", "CandidateProfile", { id: { $in: [...user.visibleCandidateProfileIds] } });
   }
 
-  return build();
+  return build({ conditionsMatcher: requirePresentFields });
 }
