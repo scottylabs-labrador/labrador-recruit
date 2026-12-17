@@ -1,9 +1,11 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { toast } from "react-toastify";
 
 import { Badge } from "@/components/ui/badge.tsx";
 import { Button, buttonVariants } from "@/components/ui/button.tsx";
 import { Skeleton } from "@/components/ui/skeleton.tsx";
 import { $api } from "@/lib/apiClient";
+import { absenceIsNormal } from "@/lib/queryClient";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/admin/cycles/$cycleId/forms")({
@@ -12,8 +14,22 @@ export const Route = createFileRoute("/admin/cycles/$cycleId/forms")({
 
 function CycleFormsPage() {
   const { cycleId } = Route.useParams();
+  const navigate = useNavigate();
   const forms = $api.useQuery("get", "/cycles/{cycleId}/forms", {
     params: { path: { cycleId } },
+  });
+  const openings = $api.useQuery(
+    "get",
+    "/admin/cycles/{cycleId}/openings",
+    { params: { path: { cycleId } } },
+    absenceIsNormal,
+  );
+  const createForm = $api.useMutation("post", "/cycles/{cycleId}/forms", {
+    onSuccess: (created) => {
+      toast.success("Form created as a draft.");
+      void navigate({ to: "/admin/forms/$formId", params: { formId: created.formId } });
+    },
+    onError: () => toast.error("Could not create the form. Check your team access and try again."),
   });
 
   if (forms.isPending) {
@@ -42,6 +58,10 @@ function CycleFormsPage() {
   }
 
   const list = forms.data ?? [];
+  const existingOpeningIds = new Set(list.flatMap((form) => form.openingId ?? []));
+  const openingsWithoutForms = (openings.data ?? []).filter(
+    (opening) => !existingOpeningIds.has(opening.openingId),
+  );
 
   return (
     <main className="mx-auto w-full max-w-[1100px] px-6 py-10">
@@ -51,10 +71,40 @@ function CycleFormsPage() {
         </p>
         <h1 className="mt-2 text-2xl font-semibold">Application questions</h1>
         <p className="mt-3 text-sm leading-6 text-muted-foreground">
-          Forms are filtered by your live team permissions. Open a form to edit its draft; publishing
-          remains limited to the authorized team director.
+          Forms and openings come from your live team permissions. Create a draft for one of your
+          openings or open an existing form to edit its questions. Publishing remains a director action.
         </p>
       </header>
+
+      {openingsWithoutForms.length > 0 ? (
+        <section aria-labelledby="new-team-forms" className="mt-8">
+          <h2 id="new-team-forms" className="text-base font-semibold">Openings without a form</h2>
+          <ul className="mt-3 grid gap-3 sm:grid-cols-2">
+            {openingsWithoutForms.map((opening) => (
+              <li
+                key={opening.openingId}
+                className="flex items-center justify-between gap-4 rounded-xl border border-border bg-card p-4"
+              >
+                <div>
+                  <h3 className="font-medium">{opening.teamName}</h3>
+                  <p className="mt-1 text-sm text-muted-foreground">Create its application questions.</p>
+                </div>
+                <Button
+                  disabled={createForm.isPending}
+                  onClick={() =>
+                    createForm.mutate({
+                      params: { path: { cycleId } },
+                      body: { openingId: opening.openingId },
+                    })
+                  }
+                >
+                  {createForm.isPending ? "Creating…" : "Create form"}
+                </Button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
 
       {list.length === 0 ? (
         <section className="mt-8 rounded-xl border border-dashed border-border bg-muted/20 p-6">
