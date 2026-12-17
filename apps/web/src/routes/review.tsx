@@ -1,4 +1,4 @@
-﻿import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+﻿import { createFileRoute, Link, Outlet, useLocation, useNavigate } from "@tanstack/react-router";
 import { CheckCircle2, Clock3 } from "lucide-react";
 import { z } from "zod";
 
@@ -7,8 +7,13 @@ import { $api } from "@/lib/apiClient";
 
 export const Route = createFileRoute("/review")({
   validateSearch: z.object({ cycleId: z.string().optional() }),
-  component: ReviewQueuePage,
+  component: ReviewLayout,
 });
+
+function ReviewLayout() {
+  const path = useLocation({ select: (location) => location.pathname });
+  return path === "/review" || path === "/review/" ? <ReviewQueuePage /> : <Outlet />;
+}
 
 function ReviewQueuePage() {
   const navigate = useNavigate();

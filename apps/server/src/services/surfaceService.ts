@@ -66,7 +66,7 @@ export const surfaceService = {
       applicant: true,
       staff: grants.length > 0,
       // Bootstrap access is intentionally separate from applicant-data access.
-      adminSetup: user.role === "admin" || grants.some((grant) => grant.role === "org_admin"),
+      adminSetup: user.role === "admin" || grants.some((grant) => grant.role === "org_admin" && grant.cycleId === null),
       staffCycles,
     };
   },

@@ -272,7 +272,7 @@ describe("reviewer flow", () => {
     const selfReview = await request(app)
       .get(`/v1/cycles/${cycleId}/review/assignments/${assignmentId}`)
       .set(reviewerHeaders);
-    expect(selfReview.status).toBe(200);
+    expect(selfReview.status).toBe(404);
     const selfSubmit = await request(app)
       .post(`/v1/cycles/${cycleId}/review/assignments/${assignmentId}/submit`)
       .set(reviewerHeaders)

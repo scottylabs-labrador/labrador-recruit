@@ -193,6 +193,7 @@ export const committeeService = {
           applicationWhere,
           eq(application.teamId, teamId),
           eq(recruitmentOpening.cycleId, cycleId),
+          eq(candidateProfile.cycleId, cycleId),
           isNotNull(application.submittedAt),
           opts.status ? eq(application.status, opts.status as (typeof applicationStatus.enumValues)[number]) : undefined,
           opts.search ? sql`lower(${user.name}) like ${`%${opts.search.toLowerCase()}%`}` : undefined,
@@ -278,6 +279,7 @@ export const committeeService = {
           eq(application.id, applicationId),
           scope,
           eq(recruitmentOpening.cycleId, cycleId),
+          eq(candidateProfile.cycleId, cycleId),
           isNotNull(application.submittedAt),
         ),
       );

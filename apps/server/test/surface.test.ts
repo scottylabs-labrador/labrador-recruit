@@ -144,7 +144,7 @@ describe("GET /v1/me", () => {
       role: "org_admin",
       scope: "organization",
       teamId: null,
-      cycleId,
+      cycleId: null,
       grantedBy: admin.andrewId,
       createdAt: new Date(),
     });

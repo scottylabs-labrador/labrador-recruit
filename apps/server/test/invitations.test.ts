@@ -25,19 +25,19 @@ beforeEach(async () => {
 
 async function issueAsDirector(email = "newperson@andrew.cmu.edu", roles = ["reviewer"]) {
   const director = await seedStaff("director", { role: "committee_director", teamId, cycleId });
-  return request(app).post(`/api/v1/teams/${teamId}/invitations`).set(director.headers)
+  return request(app).post(`/v1/teams/${teamId}/invitations`).set(director.headers)
     .send({ email, cycleId, roles });
 }
 
 describe("invitation and grant lifecycle", () => {
   it("denies callers without authority and prevents directors appointing directors", async () => {
     const applicant = await seedApplicant("applicant");
-    const denied = await request(app).post(`/api/v1/teams/${teamId}/invitations`).set(applicant.headers)
+    const denied = await request(app).post(`/v1/teams/${teamId}/invitations`).set(applicant.headers)
       .send({ email: "x@andrew.cmu.edu", cycleId, roles: ["reviewer"] });
     expect(denied.status).toBe(404);
     const admin = await seedApplicant("bootstrap-only");
     const adminHeaders = authHeader({ sub: "bootstrap-only-sub", groups: [process.env["ADMIN_GROUP"]!] });
-    const adminInvite = await request(app).post(`/api/v1/teams/${teamId}/invitations`).set(adminHeaders)
+    const adminInvite = await request(app).post(`/v1/teams/${teamId}/invitations`).set(adminHeaders)
       .send({ email: "x@andrew.cmu.edu", cycleId, roles: ["committee_director"] });
     expect(adminInvite.status).toBe(404);
     expect(admin.andrewId).toBe("bootstrap-only");
@@ -51,12 +51,12 @@ describe("invitation and grant lifecycle", () => {
     const { token } = issued.body as { token: string };
     const stored = await testDb.select().from(invitation);
     expect(stored[0]?.tokenHash).not.toBe(token);
-    const preview = await request(app).get(`/api/v1/invitations/${token}`);
+    const preview = await request(app).get(`/v1/invitations/${token}`);
     expect(preview.status).toBe(200);
     const recipient = await seedApplicant("newperson");
-    const accepted = await request(app).post(`/api/v1/invitations/${token}/accept`).set(recipient.headers);
+    const accepted = await request(app).post(`/v1/invitations/${token}/accept`).set(recipient.headers);
     expect(accepted.status).toBe(200);
-    const replay = await request(app).post(`/api/v1/invitations/${token}/accept`).set(recipient.headers);
+    const replay = await request(app).post(`/v1/invitations/${token}/accept`).set(recipient.headers);
     expect(replay.status).toBe(404);
     const grants = await testDb.select().from(permissionGrant).where(eq(permissionGrant.userId, "newperson"));
     expect(grants.map((grant) => grant.role)).toEqual(["reviewer"]);
@@ -68,11 +68,11 @@ describe("invitation and grant lifecycle", () => {
     const issued = await issueAsDirector();
     const { token } = issued.body as { token: string };
     const wrongRecipient = await seedApplicant("otherperson");
-    expect((await request(app).post(`/api/v1/invitations/${token}/accept`).set(wrongRecipient.headers)).status).toBe(404);
+    expect((await request(app).post(`/v1/invitations/${token}/accept`).set(wrongRecipient.headers)).status).toBe(404);
 
     await testDb.update(permissionGrant).set({ revokedAt: new Date() }).where(eq(permissionGrant.userId, "director"));
     const intendedRecipient = await seedApplicant("newperson");
-    expect((await request(app).post(`/api/v1/invitations/${token}/accept`).set(intendedRecipient.headers)).status).toBe(404);
+    expect((await request(app).post(`/v1/invitations/${token}/accept`).set(intendedRecipient.headers)).status).toBe(404);
     expect((await testDb.select().from(permissionGrant).where(eq(permissionGrant.userId, "newperson"))).length).toBe(0);
   });
 
@@ -81,11 +81,14 @@ describe("invitation and grant lifecycle", () => {
     expect(issued.status).toBe(201);
     await testDb.update(recruitmentCycle).set({ status: "archived" }).where(eq(recruitmentCycle.id, cycleId));
 
-    const secondIssue = await issueAsDirector("another@andrew.cmu.edu");
+    const secondIssue = await request(app)
+      .post(`/v1/teams/${teamId}/invitations`)
+      .set(authHeader({ sub: "director-sub" }))
+      .send({ email: "another@andrew.cmu.edu", cycleId, roles: ["reviewer"] });
     expect(secondIssue.status).toBe(422);
     const { token } = issued.body as { token: string };
     const recipient = await seedApplicant("newperson");
-    const accepted = await request(app).post(`/api/v1/invitations/${token}/accept`).set(recipient.headers);
+    const accepted = await request(app).post(`/v1/invitations/${token}/accept`).set(recipient.headers);
     expect(accepted.status).toBe(422);
     expect(await testDb.select().from(permissionGrant).where(eq(permissionGrant.userId, "newperson"))).toHaveLength(0);
   });
@@ -93,13 +96,13 @@ describe("invitation and grant lifecycle", () => {
   it("allows only org admins to create director grants and records the bootstrap", async () => {
     const root = await seedApplicant("root");
     const rootHeaders = authHeader({ sub: "root-sub", groups: [process.env["ADMIN_GROUP"]!] });
-    const bootstrap = await request(app).post("/api/v1/admin/bootstrap/org-admin").set(rootHeaders).send({ userId: "root" });
+    const bootstrap = await request(app).post("/v1/admin/bootstrap/org-admin").set(rootHeaders).send({ userId: "root" });
     expect(bootstrap.status).toBe(201);
     expect((await testDb.select().from(auditEvent)).map((event) => event.action)).toContain("grant.bootstrap_created");
-    const target = await seedApplicant("target");
-    const issued = await request(app).post("/api/v1/grants").set(root.headers).send({ userId: "target", role: "committee_director", teamId, cycleId });
+    await seedApplicant("target");
+    const issued = await request(app).post("/v1/grants").set(root.headers).send({ userId: "target", role: "committee_director", teamId, cycleId });
     expect(issued.status).toBe(201);
-    const deniedAdmin = await request(app).post("/api/v1/grants").set(rootHeaders).send({ userId: "target", role: "reviewer", teamId, cycleId });
+    const deniedAdmin = await request(app).post("/v1/grants").set(rootHeaders).send({ userId: "target", role: "reviewer", teamId, cycleId });
     expect(deniedAdmin.status).toBe(404);
   });
 
@@ -107,14 +110,14 @@ describe("invitation and grant lifecycle", () => {
     const issued = await issueAsDirector();
     const invitationId = issued.body.invitationId as string;
     const director = await seedStaff("other-director", { role: "committee_director", teamId, cycleId });
-    expect((await request(app).delete(`/api/v1/cycles/${cycleId}/invitations/${invitationId}`).set(director.headers)).status).toBe(204);
-    expect((await request(app).get(`/api/v1/invitations/${issued.body.token}`)).status).toBe(404);
+    expect((await request(app).delete(`/v1/cycles/${cycleId}/invitations/${invitationId}`).set(director.headers)).status).toBe(204);
+    expect((await request(app).get(`/v1/invitations/${issued.body.token}`)).status).toBe(404);
 
     const helper = await seedApplicant("helper");
-    const granted = await request(app).post("/api/v1/grants").set(director.headers)
+    const granted = await request(app).post("/v1/grants").set(director.headers)
       .send({ userId: helper.andrewId, role: "reviewer", teamId, cycleId });
     expect(granted.status).toBe(201);
-    expect((await request(app).delete(`/api/v1/cycles/${cycleId}/grants/${granted.body.grantId}`).set(director.headers)).status).toBe(204);
+    expect((await request(app).delete(`/v1/cycles/${cycleId}/grants/${granted.body.grantId}`).set(director.headers)).status).toBe(204);
     const grantRows = await testDb.select().from(permissionGrant).where(eq(permissionGrant.userId, helper.andrewId));
     expect(grantRows[0]?.revokedAt).toBeInstanceOf(Date);
     const actions = (await testDb.select().from(auditEvent)).map((event) => event.action);

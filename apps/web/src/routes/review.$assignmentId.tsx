@@ -65,6 +65,10 @@ type AssignmentDetail = {
 function ReviewAssignmentPage() {
   const { assignmentId } = Route.useParams();
   const { cycleId } = Route.useSearch();
+  return <AssignmentEditor key={cycleId + assignmentId} cycleId={cycleId} assignmentId={assignmentId} />;
+}
+
+function AssignmentEditor({ cycleId, assignmentId }: { cycleId: string; assignmentId: string }) {
   const path = { cycleId, assignmentId };
   const assignment = $api.useQuery(
     "get",
@@ -113,13 +117,14 @@ function ReviewAssignmentPage() {
   );
 
   useEffect(() => {
-    if (!detail || !draft || submitted || JSON.stringify(draft) === savedSnapshot.current) return;
+    if (!detail || !draft || submitted || submitReview.isPending || submitReview.isSuccess || saveDraft.isPending || JSON.stringify(draft) === savedSnapshot.current) return;
+    if (saveDraft.isError && JSON.stringify(saveDraft.variables?.body) === JSON.stringify(draft)) return;
     setSaveState("saving");
     const timer = window.setTimeout(() => {
       saveDraft.mutate({ params: { path }, body: draft });
     }, 800);
     return () => window.clearTimeout(timer);
-  }, [draft, detail, submitted]);
+  }, [draft, detail, submitted, submitReview.isPending, submitReview.isSuccess, saveDraft.isPending]);
 
   if (assignment.isPending) {
     return (
@@ -276,7 +281,7 @@ function ReviewAssignmentPage() {
               ) : null}
               <Button
                 className="w-full"
-                disabled={!canSubmit || submitReview.isPending || saveDraft.isPending}
+                disabled={!canSubmit || submitReview.isPending || submitReview.isSuccess || saveDraft.isPending}
                 onClick={() => submitReview.mutate({ params: { path }, body: draft })}
               >
                 {submitReview.isPending ? "Submitting..." : "Submit review"}

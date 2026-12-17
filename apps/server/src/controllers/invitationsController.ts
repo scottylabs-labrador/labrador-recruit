@@ -2,7 +2,7 @@ import type { Request as ExpressRequest } from "express";
 import { Body, Controller, Delete, Get, Path, Post, Request, Route, Security, SuccessResponse } from "tsoa";
 
 import { getAcUserFromRequest } from "../lib/accessControl.ts";
-import { OIDC_AUTH } from "../lib/authentication.ts";
+import { BEARER_AUTH, OIDC_AUTH } from "../lib/authentication.ts";
 import { getAbilityFor } from "../lib/authorize.ts";
 import { AuthenticationError } from "../middlewares/errorHandler.ts";
 import { invitationService } from "../services/invitationService.ts";
@@ -35,6 +35,7 @@ async function callerId(req: ExpressRequest): Promise<string> {
 export class BootstrapController extends Controller {
   @Post("org-admin")
   @Security(OIDC_AUTH)
+  @Security(BEARER_AUTH)
   @SuccessResponse(201)
   async bootstrapOrgAdmin(@Request() req: ExpressRequest, @Body() body: BootstrapGrantBody) {
     const id = await callerId(req);
@@ -48,6 +49,7 @@ export class BootstrapController extends Controller {
 export class TeamInvitationsController extends Controller {
   @Post("{teamId}/invitations")
   @Security(OIDC_AUTH)
+  @Security(BEARER_AUTH)
   @SuccessResponse(201)
   async issue(@Request() req: ExpressRequest, @Path() teamId: string, @Body() body: InvitationBody) {
     const result = await invitationService.issue(await getAbilityFor(req, body.cycleId), { ...body, teamId }, await callerId(req));
@@ -60,6 +62,7 @@ export class TeamInvitationsController extends Controller {
 export class GrantsController extends Controller {
   @Post()
   @Security(OIDC_AUTH)
+  @Security(BEARER_AUTH)
   @SuccessResponse(201)
   async grant(@Request() req: ExpressRequest, @Body() body: GrantBody) {
     const result = await invitationService.grant(await getAbilityFor(req, body.cycleId), body, await callerId(req));
@@ -78,6 +81,7 @@ export class InvitationsController extends Controller {
 
   @Post("{token}/accept")
   @Security(OIDC_AUTH)
+  @Security(BEARER_AUTH)
   @SuccessResponse(200)
   async accept(@Request() req: ExpressRequest, @Path() token: string) {
     return await invitationService.accept(token, await callerId(req));
@@ -88,6 +92,7 @@ export class InvitationsController extends Controller {
 export class InvitationManagementController extends Controller {
   @Delete("{cycleId}/invitations/{id}")
   @Security(OIDC_AUTH)
+  @Security(BEARER_AUTH)
   @SuccessResponse(204)
   async revokeInvitation(@Request() req: ExpressRequest, @Path() cycleId: string, @Path() id: string): Promise<void> {
     await invitationService.revokeInvitation(await getAbilityFor(req, cycleId), cycleId, id, await callerId(req));
@@ -96,6 +101,7 @@ export class InvitationManagementController extends Controller {
 
   @Delete("{cycleId}/grants/{id}")
   @Security(OIDC_AUTH)
+  @Security(BEARER_AUTH)
   @SuccessResponse(204)
   async revokeGrant(@Request() req: ExpressRequest, @Path() cycleId: string, @Path() id: string): Promise<void> {
     await invitationService.revokeGrant(await getAbilityFor(req, cycleId), cycleId, id, await callerId(req));

@@ -50,8 +50,7 @@ detail responses.
 
 The backend reviewer API supports a cycle-scoped queue, autosaved drafts,
 explicit submission, and peer-review blinding. Peer reviews appear only after
-the current reviewer submits their own. A reviewer-facing UI is still in
-progress.
+the current reviewer submits their own. Open `/review` to choose a cycle, select an assignment, and complete the rubric.
 
 ## Deployment status
 

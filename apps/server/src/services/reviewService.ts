@@ -28,6 +28,8 @@ import { and, asc, desc, eq, isNotNull, ne, or, type SQL } from "drizzle-orm";
 import type { PgTableWithColumns, TableConfig } from "drizzle-orm/pg-core";
 
 import { assertCan } from "../lib/authorize.ts";
+import { resolveScopedUser } from "../lib/scopedUser.ts";
+import { defineAbilityFor } from "@recruit/access-control";
 import { db } from "../lib/db.ts";
 import { ConflictError, NotFoundError, ValidationFailedError } from "../middlewares/errorHandler.ts";
 
@@ -112,7 +114,7 @@ function predicate<T extends TableConfig>(
   }
 }
 
-async function assignmentRow(ability: AppAbility, assignmentId: string) {
+async function assignmentRow(ability: AppAbility, assignmentId: string, userId: string, cycleId: string) {
   if (!UUID.test(assignmentId)) {
     throw new NotFoundError();
   }
@@ -142,8 +144,13 @@ async function assignmentRow(ability: AppAbility, assignmentId: string) {
         applicationAccess,
         profileAccess,
         eq(reviewAssignment.id, assignmentId),
+        ne(reviewAssignment.status, "cancelled"),
+        ne(reviewAssignment.status, "conflicted"),
         isNotNull(application.submittedAt),
         eq(candidateProfile.cycleId, recruitmentOpening.cycleId),
+          eq(recruitmentOpening.cycleId, cycleId),
+          eq(reviewAssignment.reviewerId, userId),
+          ne(candidateProfile.userId, userId),
       ),
     );
   if (!row) {
@@ -439,7 +446,7 @@ function validateInput(
 }
 
 export const reviewService = {
-  listAssignments: async (ability: AppAbility): Promise<ReviewAssignmentSummary[]> => {
+  listAssignments: async (ability: AppAbility, userId: string, cycleId: string): Promise<ReviewAssignmentSummary[]> => {
     const access = predicate(ability, "read", "ReviewAssignment", reviewAssignment);
     const applicationAccess = predicate(ability, "read", "Application", application);
     const profileAccess = predicate(ability, "read", "CandidateProfile", candidateProfile);
@@ -467,6 +474,9 @@ export const reviewService = {
           ne(reviewAssignment.status, "conflicted"),
           isNotNull(application.submittedAt),
           eq(candidateProfile.cycleId, recruitmentOpening.cycleId),
+          eq(recruitmentOpening.cycleId, cycleId),
+          eq(reviewAssignment.reviewerId, userId),
+          ne(candidateProfile.userId, userId),
         ),
       )
       // Oldest assignment first is the stable queue order promised to reviewers.
@@ -490,8 +500,8 @@ export const reviewService = {
     return summaries;
   },
 
-  getAssignment: async (ability: AppAbility, assignmentId: string): Promise<ReviewAssignmentDetail> => {
-    const assigned = await assignmentRow(ability, assignmentId);
+  getAssignment: async (ability: AppAbility, assignmentId: string, userId: string, cycleId: string): Promise<ReviewAssignmentDetail> => {
+    const assigned = await assignmentRow(ability, assignmentId, userId, cycleId);
     const applicationRow = await readableApplication(ability, assigned.applicationId);
     const current = await ownReview(ability, assignmentId);
     const rubricRow = await rubricForApplication(ability, applicationRow, current?.rubricId);
@@ -545,10 +555,11 @@ export const reviewService = {
     ability: AppAbility,
     userId: string,
     assignmentId: string,
+    cycleId: string,
     input: SaveReviewInput,
     final = false,
   ) => {
-    const assigned = await assignmentRow(ability, assignmentId);
+    const assigned = await assignmentRow(ability, assignmentId, userId, cycleId);
     const applicationRow = await readableApplication(ability, assigned.applicationId);
     if (applicationRow.applicantId === userId) throw new NotFoundError();
     const current = await ownReview(ability, assignmentId);
@@ -588,6 +599,7 @@ export const reviewService = {
       if (existing && existing.rubricId !== rubricRow.id) {
         throw new ConflictError("The rubric changed while this review was opened. Reload and try again.");
       }
+      if (existing?.status === "submitted" && !final) validateInput(input, criteria, true);
       if (existing?.status === "submitted" && !existing.submittedAt) {
         throw new ConflictError("This review is invalid.");
       }
@@ -678,6 +690,9 @@ export const reviewService = {
         createdAt: now,
       });
     });
-    return await reviewService.getAssignment(ability, assignmentId);
+    const refreshed = final
+      ? defineAbilityFor(await resolveScopedUser({ id: userId, role: "user" }, cycleId))
+      : ability;
+    return await reviewService.getAssignment(refreshed, assignmentId, userId, cycleId);
   },
 };

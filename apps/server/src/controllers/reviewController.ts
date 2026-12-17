@@ -50,8 +50,8 @@ export class ReviewController extends Controller {
     @Request() req: ExpressRequest,
     @Path() cycleId: string,
   ): Promise<ReviewAssignmentSummary[]> {
-    const { ability } = await getScope(req, cycleId);
-    return await reviewService.listAssignments(ability);
+    const { ability, userId } = await getScope(req, cycleId);
+    return await reviewService.listAssignments(ability, userId, cycleId);
   }
 
   /** The response includes peer reviews only when this review was submitted. */
@@ -64,8 +64,8 @@ export class ReviewController extends Controller {
     @Path() cycleId: string,
     @Path() assignmentId: string,
   ): Promise<ReviewAssignmentDetail> {
-    const { ability } = await getScope(req, cycleId);
-    return await reviewService.getAssignment(ability, assignmentId);
+    const { ability, userId } = await getScope(req, cycleId);
+    return await reviewService.getAssignment(ability, assignmentId, userId, cycleId);
   }
 
   /** Save an autosaveable draft. A submitted review remains submitted on edit. */
@@ -80,7 +80,7 @@ export class ReviewController extends Controller {
     @Body() body: ReviewBody,
   ): Promise<ReviewAssignmentDetail> {
     const { ability, userId } = await getScope(req, cycleId);
-    return await reviewService.saveDraft(ability, userId, assignmentId, body as SaveReviewInput);
+    return await reviewService.saveDraft(ability, userId, assignmentId, cycleId, body as SaveReviewInput);
   }
 
   /** Submit is distinct from autosave and is the action that unblinds peers. */
@@ -99,6 +99,7 @@ export class ReviewController extends Controller {
       ability,
       userId,
       assignmentId,
+      cycleId,
       body as SaveReviewInput,
       true,
     );
