@@ -49,12 +49,11 @@ const isCrossSite =
   new URL(env.SERVER_URL).host !== new URL(env.BETTER_AUTH_URL).host;
 
 /**
- * Whether a real OIDC client is configured, which is the cutover switch.
+ * Whether a real OIDC client is configured.
  *
- * Everything about how people sign in follows from this one variable, so the
- * move to CMU single sign-on is a deployment change rather than a code change -
- * and, just as importantly, reverting it restores password sign-in immediately
- * if the identity provider turns out to be misconfigured.
+ * The client id controls whether the interface offers the CMU sign-in button.
+ * It does not enable a password fallback in production; password sign-in is
+ * independently limited to explicit local development below.
  */
 const identityProviderConfigured = isClientIdRegistered(env.AUTH_CLIENT_ID);
 
@@ -72,7 +71,7 @@ export const auth = betterAuth({
   database: drizzleAdapter(db, { schema, provider: "pg" }),
 
   /**
-   * Local accounts, for running a cycle before an identity provider exists.
+   * Local accounts for development before an identity provider is configured.
    *
    * Sign-up is closed: an administrator creates the account and issues a
    * temporary password. Letting anyone register would put a stranger one form
@@ -81,11 +80,9 @@ export const auth = betterAuth({
    * would then be self-asserted rather than granted.
    */
   emailAndPassword: {
-    // Password sign-in is the fallback for a deployment with no identity
-    // provider, not a second door alongside one. Once Goldador has issued a
-    // client, CMU single sign-on is the only way in and a password that was
-    // issued earlier stops working - which is the point, since those were
-    // shared temporary credentials.
+    // Password sign-in is a local-development convenience, never a deployment
+    // fallback. Production requires the CMU identity provider even if its
+    // client is temporarily misconfigured.
     //
     // The hasher is unaffected: Better Auth builds `ctx.password` regardless,
     // so `accountService` can still write an account for a deployment that
