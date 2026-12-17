@@ -118,6 +118,7 @@ async function assignmentRow(ability: AppAbility, assignmentId: string) {
   }
   const access = predicate(ability, "read", "ReviewAssignment", reviewAssignment);
   const applicationAccess = predicate(ability, "read", "Application", application);
+  const profileAccess = predicate(ability, "read", "CandidateProfile", candidateProfile);
   const [row] = await db
     .select({
       id: reviewAssignment.id,
@@ -133,13 +134,16 @@ async function assignmentRow(ability: AppAbility, assignmentId: string) {
     .from(reviewAssignment)
     .innerJoin(application, eq(application.id, reviewAssignment.applicationId))
     .innerJoin(recruitmentOpening, eq(recruitmentOpening.id, application.openingId))
+    .innerJoin(candidateProfile, eq(candidateProfile.id, application.candidateProfileId))
     .innerJoin(team, eq(team.id, reviewAssignment.teamId))
     .where(
       and(
         access,
         applicationAccess,
+        profileAccess,
         eq(reviewAssignment.id, assignmentId),
         isNotNull(application.submittedAt),
+        eq(candidateProfile.cycleId, recruitmentOpening.cycleId),
       ),
     );
   if (!row) {
@@ -438,6 +442,7 @@ export const reviewService = {
   listAssignments: async (ability: AppAbility): Promise<ReviewAssignmentSummary[]> => {
     const access = predicate(ability, "read", "ReviewAssignment", reviewAssignment);
     const applicationAccess = predicate(ability, "read", "Application", application);
+    const profileAccess = predicate(ability, "read", "CandidateProfile", candidateProfile);
     const ownReviewAccess = predicate(ability, "read", "Review", review);
     const rows = await db
       .select({
@@ -450,14 +455,18 @@ export const reviewService = {
       })
       .from(reviewAssignment)
       .innerJoin(application, eq(application.id, reviewAssignment.applicationId))
+      .innerJoin(recruitmentOpening, eq(recruitmentOpening.id, application.openingId))
+      .innerJoin(candidateProfile, eq(candidateProfile.id, application.candidateProfileId))
       .innerJoin(team, eq(team.id, reviewAssignment.teamId))
       .where(
         and(
           access,
           applicationAccess,
+          profileAccess,
           ne(reviewAssignment.status, "cancelled"),
           ne(reviewAssignment.status, "conflicted"),
           isNotNull(application.submittedAt),
+          eq(candidateProfile.cycleId, recruitmentOpening.cycleId),
         ),
       )
       // Oldest assignment first is the stable queue order promised to reviewers.
