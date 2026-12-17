@@ -93,8 +93,9 @@ export async function resolveScopedUser(user: User, cycleId: string | null): Pro
    *
    * A team-scoped reviewer grant conveys standing, not content, so this set is
    * the difference between "reviews for Labrador" and "may read these twelve
-   * applications". A cancelled assignment is excluded: a director who takes an
-   * assignment back has taken the access with it.
+   * applications". Cancelled and conflicted assignments are excluded: a
+   * director who takes work back or a reviewer who declares a conflict also
+   * loses access.
    */
   const assignments =
     cycleId === null
@@ -108,6 +109,7 @@ export async function resolveScopedUser(user: User, cycleId: string | null): Pro
             and(
               eq(reviewAssignment.reviewerId, user.id),
               ne(reviewAssignment.status, "cancelled"),
+              ne(reviewAssignment.status, "conflicted"),
               eq(candidateProfile.cycleId, cycleId),
             ),
           );

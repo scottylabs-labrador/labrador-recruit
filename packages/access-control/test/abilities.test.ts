@@ -304,6 +304,29 @@ describe("a reviewer with assignments", () => {
     ).toBe(false);
   });
 
+  it("updates only their active assigned work status", () => {
+    expect(
+      ability.can(
+        "update",
+        on("ReviewAssignment", {
+          teamId: LABRADOR,
+          reviewerId: "lhaddad",
+          applicationId: "app-1",
+        }),
+      ),
+    ).toBe(true);
+    expect(
+      ability.can(
+        "update",
+        on("ReviewAssignment", {
+          teamId: LABRADOR,
+          reviewerId: "lhaddad",
+          applicationId: "old-cycle-app",
+        }),
+      ),
+    ).toBe(false);
+  });
+
   it("does not read an application on their own committee that is not assigned", () => {
     // Being on the committee is not enough, which is the entire point of the
     // assignment gate.

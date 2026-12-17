@@ -215,16 +215,18 @@ The reviewer's own queue. Scoped to their assignments, never to a team.
 
 | Method | Route                                 | Function                                             |
 | ------ | ------------------------------------- | ---------------------------------------------------- |
-| GET    | `/v1/review/assignments`              | the caller's assignments with status and progress    |
-| GET    | `/v1/review/assignments/:id`          | the application, read-only, plus the caller's review |
-| PATCH  | `/v1/review/assignments/:id/draft`    | save review draft                                    |
-| POST   | `/v1/review/assignments/:id/submit`   | finalize; **this is what unblinds peers**            |
+| GET    | `/v1/cycles/:cycleId/review/assignments`            | the caller's assignments with status and progress    |
+| GET    | `/v1/cycles/:cycleId/review/assignments/:id`        | the application, read-only, plus the caller's review |
+| PATCH  | `/v1/cycles/:cycleId/review/assignments/:id/draft`  | save review draft                                    |
+| POST   | `/v1/cycles/:cycleId/review/assignments/:id/submit` | finalize; **this is what unblinds peers**            |
 | POST   | `/v1/review/assignments/:id/reopen`   | reopen before the deadline; audited                  |
 | POST   | `/v1/review/assignments/:id/conflict` | declare a conflict of interest                       |
 
-`GET /v1/review/assignments/:id` returns the applicant's submitted material and
-the caller's own review. It does **not** return peer reviews — that is
-`/v1/applications/:id/reviews`, and it is blinded.
+`GET /v1/cycles/:cycleId/review/assignments/:id` returns the applicant's
+submitted material and the caller's review. Peer reviews are included only
+after that review is submitted; the server applies the compiled
+`readPeerReview` predicate and selects submitted peer rows only. Saving a draft
+does not unblind them.
 
 ---
 

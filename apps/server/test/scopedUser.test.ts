@@ -406,6 +406,22 @@ describe("assignments", () => {
     expect(scoped.assignedApplicationIds).toEqual([]);
   });
 
+  it("excludes a conflicted assignment", async () => {
+    await grantTo("lhaddad");
+    await testDb.insert(reviewAssignment).values({
+      applicationId,
+      teamId: labradorId,
+      reviewerId: "lhaddad",
+      assignedBy: "dchen",
+      status: "conflicted",
+      assignedAt: now,
+    });
+
+    const scoped = await resolveScopedUser({ id: "lhaddad", role: "user" }, cycleId);
+
+    expect(scoped.assignedApplicationIds).toEqual([]);
+  });
+
   it("never includes another reviewer's assignment", async () => {
     await grantTo("lhaddad");
     await testDb.insert(reviewAssignment).values({

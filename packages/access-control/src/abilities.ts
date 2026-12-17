@@ -285,7 +285,7 @@ export function defineAbilityFor(user: ScopedUser): AppAbility {
     // The reviewer queue is limited to this caller's assignments. The
     // corresponding application read rule below still independently requires
     // both a live team grant and an active assignment.
-    can("read", "ReviewAssignment", {
+    can(["read", "update"], "ReviewAssignment", {
       teamId: { $in: reviews },
       reviewerId: user.id,
       applicationId: { $in: [...user.assignedApplicationIds] },
