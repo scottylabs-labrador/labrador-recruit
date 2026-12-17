@@ -171,6 +171,10 @@ test("a reviewer completes an assigned review and sees peer feedback only after 
   await page.goto(`/review?cycleId=${seeded.cycleId}`);
   const assignmentLink = page.getByRole("link", { name: /labrador application/i });
   await expect(assignmentLink).toBeVisible();
+  await expect(assignmentLink).toHaveAttribute(
+    "href",
+    `/review/${ownAssignment!.id}?cycleId=${seeded.cycleId}`,
+  );
   await assignmentLink.click();
 
   await expect(page.getByText("Because of the people.")).toBeVisible();
