@@ -148,11 +148,12 @@ export const invitationService = {
     input: IssueInvitationInput,
     inviterId: string,
   ): Promise<{ invitationId: string; token: string; expiresAt: string }> => {
-    assertRoles(input.roles);
+    const roles = [...input.roles];
+    assertRoles(roles);
     const email = input.email.trim().toLowerCase();
     if (!/^[^\s@]+@(?:andrew\.cmu\.edu|cmu\.edu)$/i.test(email))
       throw new ValidationFailedError("Enter a CMU email address.");
-    for (const role of input.roles)
+    for (const role of roles)
       assertCan(ability, "create", "Invitation", { teamId: input.teamId, role });
     const token = randomBytes(32).toString("base64url");
     const id = randomUUID();
@@ -185,9 +186,7 @@ export const invitationService = {
         expiresAt,
         createdAt: now,
       });
-      await tx
-        .insert(invitationRole)
-        .values(input.roles.map((role) => ({ invitationId: id, role })));
+      await tx.insert(invitationRole).values(roles.map((role) => ({ invitationId: id, role })));
       await tx.insert(auditEvent).values({
         actorUserId: inviterId,
         cycleId: input.cycleId,
@@ -195,7 +194,7 @@ export const invitationService = {
         action: "invitation.issued",
         subjectType: "invitation",
         subjectId: id,
-        metadataJson: { email, roles: input.roles },
+        metadataJson: { email, roles },
         createdAt: now,
       });
     });

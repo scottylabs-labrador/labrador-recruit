@@ -29,7 +29,7 @@ export const Route = createFileRoute("/admin/applications/$applicationId")({
 
 function StaffApplicationPage() {
   const { applicationId } = Route.useParams();
-  const filters = Route.useSearch();
+  const filters = filtersSchema.parse(Route.useSearch());
   const detail = $api.useQuery("get", "/applications/{applicationId}", {
     params: { path: { applicationId } },
   });

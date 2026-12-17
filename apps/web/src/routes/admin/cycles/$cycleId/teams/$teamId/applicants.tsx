@@ -32,7 +32,7 @@ export const Route = createFileRoute("/admin/cycles/$cycleId/teams/$teamId/appli
 
 function ApplicantListPage() {
   const { cycleId, teamId } = Route.useParams();
-  const filters = Route.useSearch();
+  const filters = filtersSchema.parse(Route.useSearch());
   const navigate = useNavigate({ from: Route.fullPath });
   const [search, setSearch] = useState(filters.search ?? "");
   const applicants = $api.useQuery("get", "/cycles/{cycleId}/teams/{teamId}/applications", {
@@ -48,7 +48,11 @@ function ApplicantListPage() {
   });
 
   function setFilters(next: Partial<ApplicantSearch>) {
-    void navigate({ search: (previous) => ({ ...previous, ...next }) });
+    void navigate({
+      to: "/admin/cycles/$cycleId/teams/$teamId/applicants",
+      params: { cycleId, teamId },
+      search: { ...filters, ...next },
+    });
   }
 
   if (applicants.isPending) {

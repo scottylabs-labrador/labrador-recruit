@@ -15,6 +15,7 @@ export const Route = createFileRoute("/admin/cycles/$cycleId/forms")({
 function CycleFormsPage() {
   const { cycleId } = Route.useParams();
   const navigate = useNavigate();
+  const access = $api.useQuery("get", "/me", {});
   const forms = $api.useQuery("get", "/cycles/{cycleId}/forms", {
     params: { path: { cycleId } },
   });
@@ -80,6 +81,22 @@ function CycleFormsPage() {
         </p>
       </header>
 
+      {access.data?.adminSetup && forms.data && !forms.data.some((f) => f.kind === "common") ? (
+        <section className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-xl border bg-white p-5">
+          <div>
+            <h2 className="font-semibold">Shared questions</h2>
+            <p className="text-sm text-muted-foreground">
+              Applicants answer these once for all teams.
+            </p>
+          </div>
+          <Button
+            disabled={createForm.isPending}
+            onClick={() => createForm.mutate({ params: { path: { cycleId } }, body: {} })}
+          >
+            Create shared form
+          </Button>
+        </section>
+      ) : null}
       {openingsWithoutForms.length > 0 ? (
         <section aria-labelledby="new-team-forms" className="mt-8">
           <h2 id="new-team-forms" className="text-base font-semibold">

@@ -74,7 +74,8 @@ function ReviewQueuePage() {
             value={activeCycle?.id ?? ""}
             onChange={(event) =>
               void navigate({
-                search: (previous) => ({ ...previous, cycleId: event.currentTarget.value }),
+                to: "/review",
+                search: { cycleId: event.currentTarget.value },
                 replace: true,
               })
             }

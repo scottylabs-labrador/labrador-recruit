@@ -15,6 +15,11 @@ import { FieldHint, Input, Label, Select, Textarea } from "@/components/ui/field
 import { Skeleton } from "@/components/ui/skeleton.tsx";
 import { $api } from "@/lib/apiClient";
 
+function field(data: FormData, key: string) {
+  const value = data.get(key);
+  return typeof value === "string" ? value.trim() : "";
+}
+
 function nextCycleStatus(status: string): string | null {
   switch (status) {
     case "draft":
@@ -64,6 +69,14 @@ function RecruitmentSetupPage() {
       toast.success("Team added.");
     },
     onError: () => toast.error("Could not add this team. Check your access and try again."),
+  });
+  const grantDirector = $api.useMutation("post", "/grants", {
+    onSuccess: (_, request) =>
+      toast.success("Director access granted to " + request.body.userId + "."),
+    onError: () =>
+      toast.error(
+        "Could not grant access. Check the Andrew ID, existing grants and your permissions.",
+      ),
   });
   const createOpening = $api.useMutation("post", "/admin/cycles/{cycleId}/openings", {
     onSuccess: () => {
@@ -163,8 +176,8 @@ function RecruitmentSetupPage() {
                 onSubmit={(event) => {
                   event.preventDefault();
                   const data = new FormData(event.currentTarget);
-                  const opensAtLocal = String(data.get("opensAt"));
-                  const closesAtLocal = String(data.get("closesAt"));
+                  const opensAtLocal = field(data, "opensAt");
+                  const closesAtLocal = field(data, "closesAt");
                   const opensAt = new Date(opensAtLocal);
                   const closesAt = new Date(closesAtLocal);
                   if (!opensAtLocal || Number.isNaN(opensAt.getTime()) || opensAt <= new Date()) {
@@ -177,9 +190,9 @@ function RecruitmentSetupPage() {
                   }
                   createCycle.mutate({
                     body: {
-                      name: String(data.get("name")),
-                      slug: String(data.get("slug")),
-                      description: String(data.get("description")) || null,
+                      name: field(data, "name"),
+                      slug: field(data, "slug"),
+                      description: field(data, "description") || null,
                       timeZone: browserTimeZone,
                       opensAt: opensAt.toISOString(),
                       closesAt: closesAt.toISOString(),
@@ -249,10 +262,10 @@ function RecruitmentSetupPage() {
                   const data = new FormData(event.currentTarget);
                   createTeam.mutate({
                     body: {
-                      name: String(data.get("name")),
-                      slug: String(data.get("slug")),
-                      description: String(data.get("description")) || null,
-                      parentTeamId: String(data.get("parentTeamId")) || null,
+                      name: field(data, "name"),
+                      slug: field(data, "slug"),
+                      description: field(data, "description") || null,
+                      parentTeamId: field(data, "parentTeamId") || null,
                     },
                   });
                   event.currentTarget.reset();
@@ -350,7 +363,7 @@ function RecruitmentSetupPage() {
                       const formData = new FormData(event.currentTarget);
                       createOpening.mutate({
                         params: { path: { cycleId: selectedCycleId } },
-                        body: { teamId: String(formData.get("teamId")) },
+                        body: { teamId: field(formData, "teamId") },
                       });
                       event.currentTarget.reset();
                     }}
@@ -379,6 +392,71 @@ function RecruitmentSetupPage() {
               ) : null}
             </div>
 
+            {selectedCycle && !isArchived && openings.data?.length ? (
+              <form
+                key={selectedCycleId}
+                className="mt-6 rounded-xl border border-slate-200 bg-slate-50 p-4"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  const data = new FormData(event.currentTarget);
+                  const userId = field(data, "userId").toLowerCase();
+                  const teamId = field(data, "teamId");
+                  const opening = openings.data?.find((item) => item.teamId === teamId);
+                  if (!userId || !opening) return;
+                  if (
+                    window.confirm(
+                      "Grant " +
+                        userId +
+                        " director access to " +
+                        opening.teamName +
+                        " for " +
+                        selectedCycle.name +
+                        "?",
+                    )
+                  )
+                    grantDirector.mutate({
+                      body: {
+                        userId,
+                        teamId,
+                        cycleId: selectedCycleId,
+                        role: "committee_director",
+                      },
+                    });
+                }}
+              >
+                <h3 className="font-semibold text-slate-950">Assign a team director</h3>
+                <p className="mt-1 text-sm text-slate-600">
+                  Directors can publish their team's questions and manage applicants for{" "}
+                  {selectedCycle.name}. They must sign in once before you add them.
+                </p>
+                <div className="mt-4 grid items-end gap-3 sm:grid-cols-[1fr_1fr_auto]">
+                  <div className="grid gap-1.5">
+                    <Label htmlFor="director-team">Team</Label>
+                    <Select id="director-team" name="teamId" required defaultValue="">
+                      <option value="">Choose a team</option>
+                      {openings.data.map((o) => (
+                        <option key={o.teamId} value={o.teamId}>
+                          {o.teamName}
+                        </option>
+                      ))}
+                    </Select>
+                  </div>
+                  <div className="grid gap-1.5">
+                    <Label htmlFor="director-id">Andrew ID</Label>
+                    <Input
+                      id="director-id"
+                      name="userId"
+                      placeholder="andrewid"
+                      required
+                      pattern="[^@ ]+"
+                    />
+                  </div>
+                  <Button type="submit" disabled={grantDirector.isPending}>
+                    Assign director
+                  </Button>
+                </div>
+              </form>
+            ) : null}
             {selectedCycleId === "" ? (
               <p className="mt-5 text-sm text-slate-500">
                 Choose a cycle to see its openings and add teams.

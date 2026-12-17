@@ -45,7 +45,10 @@ describe("reviewer workspace", () => {
 
     expect(await screen.findByText("I want to build tools for CMU.")).toBeDefined();
     expect(screen.getByText("Why Labrador?")).toBeDefined();
-    expect(screen.queryByRole("textbox")).toBeNull();
+    expect(screen.getAllByRole("textbox")).toEqual([
+      screen.getByRole("textbox", { name: "Reviewer comments" }),
+    ]);
+    expect(screen.queryByDisplayValue("I want to build tools for CMU.")).toBeNull();
     await user.selectOptions(screen.getByRole("combobox", { name: "Score Motivation" }), "4");
 
     await waitFor(() => expect(reviewDraftCalls).toHaveLength(1), { timeout: 5_000 });
