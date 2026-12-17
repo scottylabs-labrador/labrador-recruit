@@ -42,6 +42,9 @@ afterEach(() => {
   cleanup();
 });
 
-afterAll(() => {
+afterAll(async () => {
+  // Nanostores delays unmount by one second. Let Better Auth remove its
+  // window listeners before Vitest tears down this file's DOM.
+  await new Promise((resolve) => setTimeout(resolve, 1050));
   server.close();
 });

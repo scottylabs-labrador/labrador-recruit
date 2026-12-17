@@ -64,7 +64,7 @@ function CycleFormsPage() {
   );
   const existingOpeningIds = new Set(list.flatMap((form) => form.openingId ?? []));
   const openingsWithoutForms = (openings.data ?? []).filter(
-    (opening) => !existingOpeningIds.has(opening.openingId),
+    (opening) => opening.canCreateForm && !existingOpeningIds.has(opening.openingId),
   );
 
   return (

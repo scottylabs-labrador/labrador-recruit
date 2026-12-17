@@ -14,6 +14,7 @@ import {
 import { FieldHint, Input, Label, Select, Textarea } from "@/components/ui/field.tsx";
 import { Skeleton } from "@/components/ui/skeleton.tsx";
 import { $api } from "@/lib/apiClient";
+import { useSession } from "@/lib/authClient";
 
 function field(data: FormData, key: string) {
   const value = data.get(key);
@@ -42,6 +43,18 @@ export const Route = createFileRoute("/admin/setup")({
 });
 
 function RecruitmentSetupPage() {
+  const { data: session } = useSession();
+  const access = $api.useQuery("get", "/me", {});
+  const initialize = $api.useMutation("post", "/admin/bootstrap/org-admin", {
+    onSuccess: () => {
+      void access.refetch();
+      toast.success(
+        "Organization access enabled. Open the staff workspace to manage shared forms.",
+      );
+    },
+    onError: () =>
+      toast.error("Could not initialize access. An organization administrator may already exist."),
+  });
   const browserTimeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
   const cycles = $api.useQuery("get", "/admin/cycles", {});
   const teams = $api.useQuery("get", "/admin/teams", {});
@@ -160,6 +173,29 @@ function RecruitmentSetupPage() {
             </Badge>
           </div>
         </header>
+        {session?.user && access.data?.adminSetup && !access.data.staff ? (
+          <section className="mb-5 rounded-xl border border-sky-200 bg-sky-50 p-5">
+            <h2 className="font-semibold">Set up the first organization administrator</h2>
+            <p className="my-3 text-sm text-slate-700">
+              This one-time step gives {session.user.id} permission to assign directors and publish
+              shared questions. If a recruitment administrator already exists, ask them to manage
+              access.
+            </p>
+            <Button
+              disabled={initialize.isPending}
+              onClick={() => {
+                if (
+                  window.confirm(
+                    "Become the first organization administrator for ScottyLabs Recruit?",
+                  )
+                )
+                  initialize.mutate({ body: { userId: session.user.id } });
+              }}
+            >
+              Enable organization access
+            </Button>
+          </section>
+        ) : null}
 
         <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
           <Card className="overflow-hidden rounded-2xl border-slate-200 shadow-sm">

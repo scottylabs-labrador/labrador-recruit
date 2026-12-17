@@ -148,7 +148,7 @@ export const invitationService = {
     input: IssueInvitationInput,
     inviterId: string,
   ): Promise<{ invitationId: string; token: string; expiresAt: string }> => {
-    const roles = [...input.roles];
+    const roles: readonly string[] = input.roles;
     assertRoles(roles);
     const email = input.email.trim().toLowerCase();
     if (!/^[^\s@]+@(?:andrew\.cmu\.edu|cmu\.edu)$/i.test(email))

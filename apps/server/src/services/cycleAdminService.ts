@@ -207,6 +207,7 @@ export const cycleAdminService = {
       ...row,
       opensAt: row.opensAt?.toISOString() ?? null,
       closesAt: row.closesAt?.toISOString() ?? null,
+      canCreateForm: ability.can("create", forSubject("Form", { teamId: row.teamId }) as never),
       canManageApplicants: ability.can(
         "assign",
         forSubject("ReviewAssignment", { teamId: row.teamId }) as never,

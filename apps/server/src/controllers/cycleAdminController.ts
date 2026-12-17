@@ -71,6 +71,7 @@ interface AdminOpeningDto {
   applicationLimit: number | null;
   capacity: number | null;
   minimumReviews: number | null;
+  canCreateForm: boolean;
   canManageApplicants: boolean;
 }
 

@@ -19,15 +19,15 @@ opening are open and the team form has a published version.
 
 ## Recruitment administrators
 
-1. Sign in and open the Staff workspace at `/admin`.
-2. Use **Recruitment setup** to create a cycle, create or select teams, and add
-   one opening per team. The bootstrap admin group can create the initial
-   organization administrator; an organization administrator can also manage
-   cycle setup.
-3. Grant cycle-scoped access to directors and question editors. The invitation
-   API can create expiring, single-use invitations for verified CMU email
-   addresses. Invitation emails and a staff grant-management screen are not
-   implemented yet.
+1. On a fresh installation, the bootstrap admin signs in, opens **Admin setup**
+   at `/admin/setup` and chooses **Enable organization access** once.
+2. Create a cycle with future opening and closing times in your browser's
+   time zone. Create or select the teams and add an opening for each one.
+3. Under **Assign a team director**, choose the team and enter the Andrew ID
+   of a person who has already signed in. Confirm the team and cycle. For
+   shared questions, open the cycle in **Staff workspace**, choose **Create
+   shared form**, then edit and publish it. Additional editor and reviewer
+   grants and single-use invitations still require the API.
 4. A director or question editor opens their cycle's **Application questions**
    page, creates a draft form for an opening, and edits the questions. A
    director publishes the form when it is ready for applicants.
