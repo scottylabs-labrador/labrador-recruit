@@ -208,7 +208,18 @@ describe("listing a cycle's forms", () => {
 });
 
 describe("creating forms", () => {
+  it("refuses form creation even for the assigned director of an archived cycle", async () => {
+    await request(app)
+      .post(`/v1/cycles/${otherCycleId}/forms`)
+      .set(headers.otherCycle)
+      .send({ openingId: otherCycleOpeningId })
+      .expect(422);
+  });
   it("derives the team from an opening and allows its director to create a form", async () => {
+    await testDb
+      .update(recruitmentCycle)
+      .set({ status: "draft" })
+      .where(eq(recruitmentCycle.id, otherCycleId));
     const res = await request(app)
       .post(`/v1/cycles/${otherCycleId}/forms`)
       .set(headers.otherCycle)
@@ -223,10 +234,15 @@ describe("creating forms", () => {
   });
 
   it("does not let a director create a form for another team's opening", async () => {
+    await request(app)
+      .post(`/v1/cycles/${cycleId}/forms`)
+      .set(headers.director)
+      .send({ openingId: designOpeningId, teamId: "forged-team-id" })
+      .expect(422);
     const res = await request(app)
       .post(`/v1/cycles/${cycleId}/forms`)
       .set(headers.director)
-      .send({ openingId: designOpeningId, teamId: "forged-team-id" });
+      .send({ openingId: designOpeningId });
 
     expect(res.status).toBe(404);
   });

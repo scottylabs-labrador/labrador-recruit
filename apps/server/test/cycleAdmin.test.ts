@@ -147,6 +147,7 @@ describe("cycle and opening setup", () => {
       .set(director.headers);
     expect(visible.status).toBe(200);
     expect(visible.body.map((row: { teamName: string }) => row.teamName)).toEqual(["Design"]);
+    expect(visible.body[0]?.canCreateForm).toBe(true);
     expect(visible.body[0]?.canManageApplicants).toBe(true);
 
     const editor = await seedStaff("design-question-editor", {
@@ -163,8 +164,7 @@ describe("cycle and opening setup", () => {
     const wrongCycle = await request(app)
       .get(`/v1/admin/cycles/${otherCycle.body.id}/openings`)
       .set(director.headers);
-    expect(wrongCycle.status).toBe(200);
-    expect(wrongCycle.body).toEqual([]);
+    expect(wrongCycle.status).toBe(404);
   });
 
   it("requires an explicit legal cycle step and audits the actor and status change", async () => {

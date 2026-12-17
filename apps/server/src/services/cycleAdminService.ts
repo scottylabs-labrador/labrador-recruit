@@ -89,7 +89,12 @@ function rowFilter(
   subjectName: "RecruitmentCycle" | "Team" | "RecruitmentOpening",
   table: unknown,
 ): SQL | undefined {
-  return drizzleWhere(ability, "read", subjectName, table as never);
+  try {
+    return drizzleWhere(ability, "read", subjectName, table as never);
+  } catch (error) {
+    if (error instanceof NotPermittedError) throw new NotFoundError();
+    throw error;
+  }
 }
 
 export const cycleAdminService = {
@@ -178,13 +183,7 @@ export const cycleAdminService = {
 
   async listOpenings(ability: AppAbility, cycleId: string) {
     validateId(cycleId);
-    let where: SQL | undefined;
-    try {
-      where = rowFilter(ability, "RecruitmentOpening", recruitmentOpening);
-    } catch (error) {
-      if (error instanceof NotPermittedError) throw new NotFoundError();
-      throw error;
-    }
+    const where = rowFilter(ability, "RecruitmentOpening", recruitmentOpening);
     const filter = and(eq(recruitmentOpening.cycleId, cycleId), where);
     const rows = await db
       .select({
