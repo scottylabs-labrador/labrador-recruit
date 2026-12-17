@@ -22,7 +22,6 @@ import { Route as AppProfileRouteImport } from './routes/app/profile'
 import { Route as AppReviewRouteImport } from './routes/app/review'
 import { Route as AdminApplicationsApplicationIdRouteImport } from './routes/admin/applications/$applicationId'
 import { Route as AdminFormsFormIdRouteImport } from './routes/admin/forms/$formId'
-import { Route as AdminCyclesCycleIdFormsRouteImport } from './routes/admin/cycles/$cycleId/forms'
 import { Route as AdminCyclesCycleIdTeamsTeamIdApplicantsRouteImport } from './routes/admin/cycles/$cycleId/teams/$teamId/applicants'
 import { Route as AppApplyTeamSlugRouteImport } from './routes/app/apply/$teamSlug'
 import { Route as AppApplyCommonRouteImport } from './routes/app/apply/common'
@@ -94,11 +93,6 @@ const AdminApplicationsApplicationIdRoute = AdminApplicationsApplicationIdRouteI
   path: '/applications/$applicationId',
   getParentRoute: () => AdminRoute,
 } as any)
-const AdminCyclesCycleIdFormsRoute = AdminCyclesCycleIdFormsRouteImport.update({
-  id: '/cycles/$cycleId/forms',
-  path: '/cycles/$cycleId/forms',
-  getParentRoute: () => AdminRoute,
-} as any)
 const AdminCyclesCycleIdTeamsTeamIdApplicantsRoute = AdminCyclesCycleIdTeamsTeamIdApplicantsRouteImport.update({
   id: '/cycles/$cycleId/teams/$teamId/applicants',
   path: '/cycles/$cycleId/teams/$teamId/applicants',
@@ -140,7 +134,6 @@ export interface FileRoutesByFullPath {
   '/admin/setup': typeof AdminSetupRoute
   '/admin/cycles/$cycleId/forms': typeof AdminCyclesCycleIdFormsRoute
   '/admin/applications/$applicationId': typeof AdminApplicationsApplicationIdRoute
-  '/admin/cycles/$cycleId/forms': typeof AdminCyclesCycleIdFormsRoute
   '/admin/cycles/$cycleId/teams/$teamId/applicants': typeof AdminCyclesCycleIdTeamsTeamIdApplicantsRoute
   '/app/apply/$teamSlug': typeof AppApplyTeamSlugRoute
   '/app/apply/common': typeof AppApplyCommonRoute
@@ -161,7 +154,6 @@ export interface FileRoutesByTo {
   '/admin/setup': typeof AdminSetupRoute
   '/admin/cycles/$cycleId/forms': typeof AdminCyclesCycleIdFormsRoute
   '/admin/applications/$applicationId': typeof AdminApplicationsApplicationIdRoute
-  '/admin/cycles/$cycleId/forms': typeof AdminCyclesCycleIdFormsRoute
   '/admin/cycles/$cycleId/teams/$teamId/applicants': typeof AdminCyclesCycleIdTeamsTeamIdApplicantsRoute
   '/app/apply/$teamSlug': typeof AppApplyTeamSlugRoute
   '/app/apply/common': typeof AppApplyCommonRoute
@@ -183,7 +175,6 @@ export interface FileRoutesById {
   '/admin/setup': typeof AdminSetupRoute
   '/admin/cycles/$cycleId/forms': typeof AdminCyclesCycleIdFormsRoute
   '/admin/applications/$applicationId': typeof AdminApplicationsApplicationIdRoute
-  '/admin/cycles/$cycleId/forms': typeof AdminCyclesCycleIdFormsRoute
   '/admin/cycles/$cycleId/teams/$teamId/applicants': typeof AdminCyclesCycleIdTeamsTeamIdApplicantsRoute
   '/app/apply/$teamSlug': typeof AppApplyTeamSlugRoute
   '/app/apply/common': typeof AppApplyCommonRoute
@@ -206,7 +197,6 @@ export interface FileRouteTypes {
     | '/admin/setup'
     | '/admin/cycles/$cycleId/forms'
     | '/admin/applications/$applicationId'
-    | '/admin/cycles/$cycleId/forms'
     | '/admin/cycles/$cycleId/teams/$teamId/applicants'
     | '/app/apply/$teamSlug'
     | '/app/apply/common'
@@ -227,7 +217,6 @@ export interface FileRouteTypes {
     | '/admin/setup'
     | '/admin/cycles/$cycleId/forms'
     | '/admin/applications/$applicationId'
-    | '/admin/cycles/$cycleId/forms'
     | '/admin/cycles/$cycleId/teams/$teamId/applicants'
     | '/app/apply/$teamSlug'
     | '/app/apply/common'
@@ -248,7 +237,6 @@ export interface FileRouteTypes {
     | '/admin/setup'
     | '/admin/cycles/$cycleId/forms'
     | '/admin/applications/$applicationId'
-    | '/admin/cycles/$cycleId/forms'
     | '/admin/cycles/$cycleId/teams/$teamId/applicants'
     | '/app/apply/$teamSlug'
     | '/app/apply/common'
@@ -357,13 +345,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminApplicationsApplicationIdRouteImport
       parentRoute: typeof AdminRoute
     }
-    '/admin/cycles/$cycleId/forms': {
-      id: '/cycles/$cycleId/forms'
-      path: '/cycles/$cycleId/forms'
-      fullPath: '/admin/cycles/$cycleId/forms'
-      preLoaderRoute: typeof AdminCyclesCycleIdFormsRouteImport
-      parentRoute: typeof AdminRoute
-    }
     '/admin/cycles/$cycleId/teams/$teamId/applicants': {
       id: '/cycles/$cycleId/teams/$teamId/applicants'
       path: '/cycles/$cycleId/teams/$teamId/applicants'
@@ -406,7 +387,6 @@ interface AdminRouteChildren {
   AdminSetupRoute: typeof AdminSetupRoute
   AdminCyclesCycleIdFormsRoute: typeof AdminCyclesCycleIdFormsRoute
   AdminApplicationsApplicationIdRoute: typeof AdminApplicationsApplicationIdRoute
-  AdminCyclesCycleIdFormsRoute: typeof AdminCyclesCycleIdFormsRoute
   AdminCyclesCycleIdTeamsTeamIdApplicantsRoute: typeof AdminCyclesCycleIdTeamsTeamIdApplicantsRoute
   AdminFormsFormIdRoute: typeof AdminFormsFormIdRoute
 }
@@ -415,7 +395,6 @@ const AdminRouteChildren: AdminRouteChildren = {
   AdminSetupRoute: AdminSetupRoute,
   AdminCyclesCycleIdFormsRoute: AdminCyclesCycleIdFormsRoute,
   AdminApplicationsApplicationIdRoute: AdminApplicationsApplicationIdRoute,
-  AdminCyclesCycleIdFormsRoute: AdminCyclesCycleIdFormsRoute,
   AdminCyclesCycleIdTeamsTeamIdApplicantsRoute: AdminCyclesCycleIdTeamsTeamIdApplicantsRoute,
   AdminFormsFormIdRoute: AdminFormsFormIdRoute,
 }
