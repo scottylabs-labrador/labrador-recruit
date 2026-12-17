@@ -1,11 +1,4 @@
-import {
-  auditEvent,
-  form,
-  formVersion,
-  recruitmentCycle,
-  recruitmentOpening,
-  team,
-} from "@recruit/db/schema";
+import { auditEvent, form, formVersion, recruitmentCycle } from "@recruit/db/schema";
 import request from "supertest";
 import { beforeEach, describe, expect, it } from "vitest";
 

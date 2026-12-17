@@ -94,7 +94,7 @@ export class ReviewController extends Controller {
   @Security(OIDC_AUTH)
   @Security(BEARER_AUTH)
   @SuccessResponse(200)
-  async submit(
+  async submitReview(
     @Request() req: ExpressRequest,
     @Path() cycleId: string,
     @Path() assignmentId: string,

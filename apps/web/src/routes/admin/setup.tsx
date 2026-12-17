@@ -37,6 +37,7 @@ export const Route = createFileRoute("/admin/setup")({
 });
 
 function RecruitmentSetupPage() {
+  const browserTimeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
   const cycles = $api.useQuery("get", "/admin/cycles", {});
   const teams = $api.useQuery("get", "/admin/teams", {});
   const [selectedCycleId, setSelectedCycleId] = useState("");
@@ -162,12 +163,26 @@ function RecruitmentSetupPage() {
                 onSubmit={(event) => {
                   event.preventDefault();
                   const data = new FormData(event.currentTarget);
+                  const opensAtLocal = String(data.get("opensAt"));
+                  const closesAtLocal = String(data.get("closesAt"));
+                  const opensAt = new Date(opensAtLocal);
+                  const closesAt = new Date(closesAtLocal);
+                  if (!opensAtLocal || Number.isNaN(opensAt.getTime()) || opensAt <= new Date()) {
+                    toast.error("Choose an opening date and time in the future.");
+                    return;
+                  }
+                  if (!closesAtLocal || Number.isNaN(closesAt.getTime()) || closesAt <= opensAt) {
+                    toast.error("The closing date and time must be later than the opening.");
+                    return;
+                  }
                   createCycle.mutate({
                     body: {
                       name: String(data.get("name")),
                       slug: String(data.get("slug")),
                       description: String(data.get("description")) || null,
-                      timeZone: String(data.get("timeZone")),
+                      timeZone: browserTimeZone,
+                      opensAt: opensAt.toISOString(),
+                      closesAt: closesAt.toISOString(),
                     },
                   });
                   event.currentTarget.reset();
@@ -197,19 +212,20 @@ function RecruitmentSetupPage() {
                     placeholder="A short description for applicants."
                   />
                 </div>
-                <div className="grid gap-1.5">
-                  <Label htmlFor="cycle-time-zone">Deadline time zone</Label>
-                  <Input
-                    id="cycle-time-zone"
-                    name="timeZone"
-                    required
-                    defaultValue="America/New_York"
-                  />
-                  <FieldHint>
-                    Use an IANA time zone such as America/New_York. Deadlines are enforced by the
-                    server.
-                  </FieldHint>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div className="grid gap-1.5">
+                    <Label htmlFor="cycle-opens-at">Opens at ({browserTimeZone})</Label>
+                    <Input id="cycle-opens-at" name="opensAt" type="datetime-local" required />
+                  </div>
+                  <div className="grid gap-1.5">
+                    <Label htmlFor="cycle-closes-at">Closes at ({browserTimeZone})</Label>
+                    <Input id="cycle-closes-at" name="closesAt" type="datetime-local" required />
+                  </div>
                 </div>
+                <FieldHint>
+                  Times are entered in your browser&apos;s time zone and sent as ISO timestamps. The
+                  server enforces the opening and closing deadlines.
+                </FieldHint>
                 <Button type="submit" disabled={createCycle.isPending}>
                   {createCycle.isPending ? "Creating…" : "Create draft cycle"}
                 </Button>

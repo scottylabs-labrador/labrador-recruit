@@ -160,7 +160,7 @@ export class MeController extends Controller {
   @Security(OIDC_AUTH)
   @Security(BEARER_AUTH)
   @SuccessResponse(200)
-  async getApplication(
+  async getMyApplication(
     @Request() req: ExpressRequest,
     @Path() applicationId: string,
   ): Promise<ApplicationDetail> {

@@ -173,6 +173,25 @@ type ReviewerAssignmentDetail = {
   peerReviews: Array<ReviewerDraft & { submittedAt: string }>;
 };
 
+export const COMMITTEE_FORM: PublishedFormFixture = {
+  formId: "form-labrador",
+  kind: "committee",
+  title: "Labrador application",
+  description: null,
+  version: 1,
+  questions: [
+    {
+      questionKey: "why",
+      type: "long_text",
+      label: "Why Labrador?",
+      required: true,
+      position: 1,
+      config: null,
+      visibilityRule: null,
+    },
+  ],
+};
+
 export const DEFAULT_REVIEW_ASSIGNMENT: ReviewerAssignment = {
   assignmentId: "assignment-1",
   teamName: "Labrador",
@@ -337,25 +356,6 @@ export const COMMON_FORM: PublishedFormFixture = {
       position: 3,
       config: null,
       visibilityRule: { equals: { questionKey: "year", value: "Junior" } },
-    },
-  ],
-};
-
-export const COMMITTEE_FORM: PublishedFormFixture = {
-  formId: "form-labrador",
-  kind: "committee",
-  title: "Labrador application",
-  description: null,
-  version: 1,
-  questions: [
-    {
-      questionKey: "why",
-      type: "long_text",
-      label: "Why Labrador?",
-      required: true,
-      position: 1,
-      config: null,
-      visibilityRule: null,
     },
   ],
 };

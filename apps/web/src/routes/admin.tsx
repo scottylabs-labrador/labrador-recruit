@@ -79,7 +79,7 @@ function AdminHome() {
             to={"/admin/setup" as never}
             className="mt-5 inline-flex h-10 items-center justify-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
-            Recruitment setup
+            Open recruitment setup
           </Link>
         ) : null}
       </header>

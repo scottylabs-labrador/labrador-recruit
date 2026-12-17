@@ -23,13 +23,18 @@ export class CommitteeController extends Controller {
     @Query() status?: string,
     @Query() sort?: "submittedAt" | "reviewProgress",
     @Query() direction?: "asc" | "desc",
-  ) {
+  ): Promise<ApplicantRow[]> {
     committeeService.validateCycleId(cycleId);
     return await committeeService.listApplicants(
       await getAbilityFor(req, cycleId),
       teamId,
       cycleId,
-      { search, status, sort, direction },
+      {
+        ...(search !== undefined ? { search } : {}),
+        ...(status !== undefined ? { status } : {}),
+        ...(sort !== undefined ? { sort } : {}),
+        ...(direction !== undefined ? { direction } : {}),
+      },
     );
   }
 }

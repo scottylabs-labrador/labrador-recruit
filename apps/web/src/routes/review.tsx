@@ -73,7 +73,10 @@ function ReviewQueuePage() {
           <select
             value={activeCycle?.id ?? ""}
             onChange={(event) =>
-              void navigate({ search: { cycleId: event.currentTarget.value }, replace: true })
+              void navigate({
+                search: (previous) => ({ ...previous, cycleId: event.currentTarget.value }),
+                replace: true,
+              })
             }
             className="h-10 min-w-52 rounded-lg border border-slate-300 bg-white px-3 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600"
           >
@@ -89,7 +92,7 @@ function ReviewQueuePage() {
       <section aria-label="Review progress" className="mt-8 grid gap-3 sm:grid-cols-2">
         <div className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4">
           <span className="grid size-10 place-items-center rounded-xl bg-sky-50 text-sky-700">
-            <span aria-hidden="true">&rarr;</span>
+            <Clock3 className="size-5" aria-hidden="true" />
           </span>
           <div>
             <p className="text-xs text-slate-500">Assigned</p>
@@ -98,7 +101,7 @@ function ReviewQueuePage() {
         </div>
         <div className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4">
           <span className="grid size-10 place-items-center rounded-xl bg-emerald-50 text-emerald-700">
-            <span aria-hidden="true">&rarr;</span>
+            <CheckCircle2 className="size-5" aria-hidden="true" />
           </span>
           <div>
             <p className="text-xs text-slate-500">Submitted</p>

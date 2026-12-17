@@ -5,7 +5,7 @@ import { Body, Controller, Get, Path, Post, Request, Route, Security, SuccessRes
 import { getAcUserFromRequest } from "../lib/accessControl.ts";
 import { BEARER_AUTH, OIDC_AUTH } from "../lib/authentication.ts";
 import { getAbilityFor } from "../lib/authorize.ts";
-import { AuthenticationError } from "../middlewares/errorHandler.ts";
+import { AuthenticationError, InternalServerError } from "../middlewares/errorHandler.ts";
 import type {
   CreateCycleInput,
   CreateOpeningInput,
@@ -85,6 +85,13 @@ interface OpeningTransitionDto {
   updatedAt: string;
 }
 
+function requireCreated<T>(row: T | undefined, resource: string): T {
+  if (row === undefined) {
+    throw new InternalServerError(`The ${resource} was not returned after creation.`);
+  }
+  return row;
+}
+
 @Route("admin")
 export class CycleAdminController extends Controller {
   @Get("cycles")
@@ -105,10 +112,9 @@ export class CycleAdminController extends Controller {
   ): Promise<CycleDto> {
     const caller = await getAcUserFromRequest(req);
     if (caller.id === "") throw new AuthenticationError();
-    const result = await cycleAdminService.createCycle(
-      await getAbilityFor(req, null),
-      caller.id,
-      body,
+    const result = requireCreated(
+      await cycleAdminService.createCycle(await getAbilityFor(req, null), caller.id, body),
+      "cycle",
     );
     this.setStatus(201);
     return result;
@@ -149,7 +155,10 @@ export class CycleAdminController extends Controller {
     @Request() req: ExpressRequest,
     @Body() body: CreateTeamInput,
   ): Promise<TeamDto> {
-    const result = await cycleAdminService.createTeam(await getAbilityFor(req, null), body);
+    const result = requireCreated(
+      await cycleAdminService.createTeam(await getAbilityFor(req, null), body),
+      "team",
+    );
     this.setStatus(201);
     return result;
   }
@@ -158,7 +167,7 @@ export class CycleAdminController extends Controller {
   @Security(OIDC_AUTH)
   @Security(BEARER_AUTH)
   @SuccessResponse(200)
-  async listOpenings(
+  async listAdminOpenings(
     @Request() req: ExpressRequest,
     @Path() cycleId: string,
   ): Promise<AdminOpeningDto[]> {
@@ -174,10 +183,9 @@ export class CycleAdminController extends Controller {
     @Path() cycleId: string,
     @Body() body: CreateOpeningInput,
   ): Promise<OpeningDto> {
-    const result = await cycleAdminService.createOpening(
-      await getAbilityFor(req, cycleId),
-      cycleId,
-      body,
+    const result = requireCreated(
+      await cycleAdminService.createOpening(await getAbilityFor(req, cycleId), cycleId, body),
+      "opening",
     );
     this.setStatus(201);
     return result;

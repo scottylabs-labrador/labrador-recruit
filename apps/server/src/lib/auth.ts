@@ -61,7 +61,7 @@ const identityProviderConfigured = isClientIdRegistered(env.AUTH_CLIENT_ID);
 const passwordSignIn = isPasswordSignInEnabled(
   env.PASSWORD_SIGN_IN,
   identityProviderConfigured,
-  process.env.NODE_ENV,
+  process.env["NODE_ENV"],
 );
 
 // https://www.better-auth.com/docs/installation#create-a-better-auth-instance

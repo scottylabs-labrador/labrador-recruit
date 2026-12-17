@@ -1,8 +1,9 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { z } from "zod";
 
 import { DynamicFormRenderer } from "@/components/forms";
 import { Badge } from "@/components/ui/badge.tsx";
-import { Button, buttonVariants } from "@/components/ui/button.tsx";
+import { buttonVariants } from "@/components/ui/button.tsx";
 import {
   Card,
   CardContent,
@@ -14,20 +15,15 @@ import { Skeleton } from "@/components/ui/skeleton.tsx";
 import { $api } from "@/lib/apiClient";
 import { cn } from "@/lib/utils";
 
-type ApplicantSearch = {
-  search?: string;
-  status?: string;
-  sort?: "submittedAt" | "reviewProgress";
-  direction?: "asc" | "desc";
-};
+const filtersSchema = z.object({
+  search: z.string().optional().catch(undefined),
+  status: z.string().optional().catch(undefined),
+  sort: z.enum(["submittedAt", "reviewProgress"]).optional().catch("submittedAt"),
+  direction: z.enum(["asc", "desc"]).optional().catch("desc"),
+});
 
 export const Route = createFileRoute("/admin/applications/$applicationId")({
-  validateSearch: (search: Record<string, unknown>): ApplicantSearch => ({
-    search: typeof search.search === "string" ? search.search : undefined,
-    status: typeof search.status === "string" ? search.status : undefined,
-    sort: search.sort === "reviewProgress" ? "reviewProgress" : "submittedAt",
-    direction: search.direction === "asc" ? "asc" : "desc",
-  }),
+  validateSearch: filtersSchema,
   component: StaffApplicationPage,
 });
 

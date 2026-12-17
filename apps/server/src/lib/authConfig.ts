@@ -57,7 +57,10 @@ export function signInEmail(fullEmailClaim: unknown, fallback: string): string {
 
 /** The user fields derived from a CMU identity-provider profile. */
 export function identityProfileToUser(profile: Record<string, unknown>): { email: string } | {} {
-  const email = signInEmail(profile["full_email"], String(profile["email"] ?? ""));
+  const email = signInEmail(
+    profile["full_email"],
+    typeof profile["email"] === "string" ? profile["email"] : "",
+  );
   return email === "" ? {} : { email };
 }
 
@@ -70,7 +73,7 @@ export function identityProfileToUser(profile: Record<string, unknown>): { email
 export function isPasswordSignInEnabled(
   setting: "auto" | "on" | "off",
   identityProviderConfigured: boolean,
-  nodeEnv: string | undefined = process.env.NODE_ENV,
+  nodeEnv: string | undefined = process.env["NODE_ENV"],
 ): boolean {
   // Password accounts are a local-development convenience only. Missing or
   // unexpected NODE_ENV values fail closed, so deployments cannot enable this
