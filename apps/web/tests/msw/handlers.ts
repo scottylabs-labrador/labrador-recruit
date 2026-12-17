@@ -580,7 +580,14 @@ export const handlers = [
 
   http.get(`${API}/v1/me/applications`, () => HttpResponse.json(applications)),
 
-  http.get(`${API}/v1/forms/:formId/draft`, () => HttpResponse.json(draft)),
+  http.get(`${API}/v1/forms/:formId/draft`, () =>
+    HttpResponse.json({
+      ...draft,
+      questionIds: Object.fromEntries(
+        draft.questions.map((q) => [q.questionKey, "q-" + q.questionKey]),
+      ),
+    }),
+  ),
 
   http.patch(`${API}/v1/forms/:formId/draft`, async ({ request }) => {
     const body = (await request.json()) as { title?: string; description?: string | null };

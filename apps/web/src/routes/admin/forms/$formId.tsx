@@ -102,6 +102,12 @@ function FormBuilderPage() {
   }
 
   const data = draft.data;
+  function rowId(key: string): string {
+    const id = data.questionIds[key];
+    if (typeof id !== "string")
+      throw new Error("Reload the current draft before editing questions.");
+    return id;
+  }
   const questions = [...data.questions].sort((a, b) => a.position - b.position);
   const selected = questions.find((row) => row.questionKey === selectedKey) ?? null;
   const earlier =
@@ -129,11 +135,11 @@ function FormBuilderPage() {
         body: {
           questionKey: key,
           type,
-          label: "",
+          label: "Untitled question",
           // A choice type with no choices cannot be saved, so a new one starts
-          // with an empty slot rather than an empty list.
+          // with an editable first option.
           config: ["single_select", "multi_select", "dropdown"].includes(type)
-            ? { choices: [""] }
+            ? { choices: ["Option 1"] }
             : null,
         },
       });
@@ -148,7 +154,7 @@ function FormBuilderPage() {
   async function saveQuestion(next: QuestionDefinition) {
     await run(async () => {
       const { error } = await apiFetch.PATCH("/questions/{questionId}", {
-        params: { path: { questionId: `q-${next.questionKey}` } },
+        params: { path: { questionId: rowId(next.questionKey) } },
         body: {
           questionKey: next.questionKey,
           type: next.type,
@@ -169,9 +175,13 @@ function FormBuilderPage() {
 
   async function deleteQuestion(questionKey: string) {
     await run(async () => {
-      await apiFetch.DELETE("/questions/{questionId}", {
-        params: { path: { questionId: `q-${questionKey}` } },
+      const { error } = await apiFetch.DELETE("/questions/{questionId}", {
+        params: { path: { questionId: rowId(questionKey) } },
       });
+      if (error !== undefined) {
+        toast.error(messageFrom(error, "Could not delete that question."));
+        return;
+      }
       setSelectedKey(null);
     });
   }
@@ -222,7 +232,7 @@ function FormBuilderPage() {
       // can reference, so a partial update could leave a rule pointing forward.
       const { error } = await apiFetch.POST("/forms/{formId}/reorder", {
         params: { path: { formId } },
-        body: { questionIds: next.map((row) => `q-${row.questionKey}`) },
+        body: { questionIds: next.map((row) => rowId(row.questionKey)) },
       });
       if (error !== undefined) {
         toast.error(messageFrom(error, "Could not reorder the questions."));

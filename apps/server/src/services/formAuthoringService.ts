@@ -58,6 +58,8 @@ export interface DraftView {
   version: number;
   status: "draft";
   questions: QuestionDefinition[];
+  /** Draft row IDs for edits. Published answers continue to use stable keys. */
+  questionIds: Record<string, string>;
   /**
    * Whether this caller may publish, so the builder can withhold the button.
    *
@@ -455,6 +457,7 @@ export const formAuthoringService = {
       version: draft.version,
       status: "draft",
       questions: questions.map(toDefinition),
+      questionIds: Object.fromEntries(questions.map((row) => [row.questionKey, row.id])),
       canPublish: ability.can("publish", forSubject("Form", { teamId: row.teamId }) as never),
     };
   },

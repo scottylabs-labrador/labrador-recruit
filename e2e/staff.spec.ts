@@ -12,7 +12,8 @@ test("a new organization admin appoints a director who publishes a team question
   await seedAlice();
   await context.addCookies([await sessionCookie(adminUser.sessionToken)]);
   await page.goto("/admin/setup");
-  const click = async (name: string) => page.getByRole("button", { name, exact: true }).click();
+  const click = async (name: string) =>
+    page.getByRole("button", { name, exact: true }).click({ timeout: 10000 });
   page.on("dialog", async (dialog) => {
     await dialog.accept();
   });
