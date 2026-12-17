@@ -66,6 +66,12 @@ interface FormMetadataBody {
   description?: string | null;
 }
 
+interface CreateFormBody {
+  /** Omit only for the cycle's common form, which requires an org_admin grant. */
+  openingId?: string;
+  title?: string;
+}
+
 interface ReorderBody {
   /** Every question in the draft, in the order they should appear. */
   questionIds: string[];
@@ -122,6 +128,22 @@ export class FormAuthoringController extends Controller {
   async listForms(@Request() req: ExpressRequest, @Path() cycleId: string) {
     const ability = await getAbilityFor(req, cycleId);
     return await formAuthoringService.listForms(ability, cycleId);
+  }
+
+  /** Creates one draft form for an opening, or the cycle's common form. */
+  @Post("cycles/{cycleId}/forms")
+  @Security(OIDC_AUTH)
+  @Security(BEARER_AUTH)
+  @SuccessResponse(201)
+  async createForm(
+    @Request() req: ExpressRequest,
+    @Path() cycleId: string,
+    @Body() body: CreateFormBody,
+  ) {
+    const ability = await getAbilityFor(req, cycleId);
+    const created = await formAuthoringService.createForm(ability, cycleId, body);
+    this.setStatus(201);
+    return created;
   }
 
   /**

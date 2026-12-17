@@ -28,7 +28,7 @@ import request from "supertest";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { app } from "../src/app.ts";
-import { type Adversary, seedAdversaries } from "./fixtures.ts";
+import { type Adversary, seedAdversaries, seedStaff } from "./fixtures.ts";
 import { testDb } from "./harness.ts";
 
 const now = new Date();
@@ -36,8 +36,13 @@ const past = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
 const future = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
 
 let cycleId: string;
+let otherCycleId: string;
 let labradorForm: string;
+let labradorOpeningId: string;
+let designOpeningId: string;
+let otherCycleOpeningId: string;
 let headers: Record<Adversary, Record<string, string>>;
+let orgAdminHeaders: Record<string, string>;
 
 beforeEach(async () => {
   await testDb.insert(user).values({
@@ -72,7 +77,7 @@ beforeEach(async () => {
     ])
     .returning({ id: recruitmentCycle.id, slug: recruitmentCycle.slug });
   cycleId = cycles.find((row) => row.slug === "spring-2027")!.id;
-  const otherCycleId = cycles.find((row) => row.slug === "fall-2026")!.id;
+  otherCycleId = cycles.find((row) => row.slug === "fall-2026")!.id;
 
   const teams = await testDb
     .insert(team)
@@ -95,6 +100,30 @@ beforeEach(async () => {
       updatedAt: now,
     })
     .returning({ id: recruitmentOpening.id });
+  labradorOpeningId = opening!.id;
+  const [designOpening] = await testDb
+    .insert(recruitmentOpening)
+    .values({
+      cycleId,
+      teamId: designId,
+      status: "open",
+      opensAt: past,
+      createdAt: now,
+      updatedAt: now,
+    })
+    .returning({ id: recruitmentOpening.id });
+  designOpeningId = designOpening!.id;
+  const [otherCycleOpening] = await testDb
+    .insert(recruitmentOpening)
+    .values({
+      cycleId: otherCycleId,
+      teamId: labradorId,
+      status: "closed",
+      createdAt: now,
+      updatedAt: now,
+    })
+    .returning({ id: recruitmentOpening.id });
+  otherCycleOpeningId = otherCycleOpening!.id;
   const [committee] = await testDb
     .insert(form)
     .values({
@@ -115,12 +144,20 @@ beforeEach(async () => {
     cycleId,
     otherCycleId,
   });
+  orgAdminHeaders = (
+    await seedStaff("adv-orgadmin", { role: "org_admin", cycleId })
+  ).headers;
 });
 
 const QUESTION = { questionKey: "major", type: "short_text", label: "Your major", required: true };
 
 /** Every staff route on a Labrador row, as one request each. */
 const ROUTES: Record<string, (h: Record<string, string>) => request.Test> = {
+  "create a committee form": (h) =>
+    request(app)
+      .post(`/v1/cycles/${cycleId}/forms`)
+      .set(h)
+      .send({ openingId: labradorOpeningId }),
   "read the draft": (h) => request(app).get(`/v1/forms/${labradorForm}/draft`).set(h),
   "rename the form": (h) =>
     request(app).patch(`/v1/forms/${labradorForm}/draft`).set(h).send({ title: "Renamed" }),
@@ -172,6 +209,55 @@ describe("listing a cycle's forms", () => {
     const res = await list("director");
 
     expect(res.body.map((row: { formId: string }) => row.formId)).toContain(labradorForm);
+  });
+});
+
+describe("creating forms", () => {
+  it("derives the team from an opening and allows its director to create a form", async () => {
+    const res = await request(app)
+      .post(`/v1/cycles/${otherCycleId}/forms`)
+      .set(headers.otherCycle)
+      .send({ openingId: otherCycleOpeningId });
+
+    expect(res.status).toBe(201);
+    expect(res.body).toMatchObject({
+      kind: "committee",
+      teamId: expect.any(String),
+      openingId: otherCycleOpeningId,
+    });
+  });
+
+  it("does not let a director create a form for another team's opening", async () => {
+    const res = await request(app)
+      .post(`/v1/cycles/${cycleId}/forms`)
+      .set(headers.director)
+      .send({ openingId: designOpeningId, teamId: "forged-team-id" });
+
+    expect(res.status).toBe(404);
+  });
+
+  it("rejects an opening that belongs to a different cycle", async () => {
+    const res = await request(app)
+      .post(`/v1/cycles/${cycleId}/forms`)
+      .set(headers.director)
+      .send({ openingId: otherCycleOpeningId });
+
+    expect(res.status).toBe(404);
+  });
+
+  it("lets only an org admin create the common form", async () => {
+    const forbidden = await request(app)
+      .post(`/v1/cycles/${cycleId}/forms`)
+      .set(headers.director)
+      .send({});
+    const created = await request(app)
+      .post(`/v1/cycles/${cycleId}/forms`)
+      .set(orgAdminHeaders)
+      .send({});
+
+    expect(forbidden.status).toBe(404);
+    expect(created.status).toBe(201);
+    expect(created.body).toMatchObject({ kind: "common", teamId: null, openingId: null });
   });
 });
 

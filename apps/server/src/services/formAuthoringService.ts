@@ -2,7 +2,7 @@ import type { AppAbility } from "@recruit/access-control";
 import { forSubject } from "@recruit/access-control";
 import type { QuestionConfig, QuestionDefinition, VisibilityRule } from "@recruit/common";
 import { CONTENT_ONLY_TYPES, validateFormRules } from "@recruit/common";
-import { form, formVersion, question } from "@recruit/db/schema";
+import { form, formVersion, question, recruitmentCycle, recruitmentOpening, team } from "@recruit/db/schema";
 import { and, asc, desc, eq, max, sql } from "drizzle-orm";
 
 import { assertCan } from "../lib/authorize.ts";
@@ -319,6 +319,62 @@ function validateQuestionInput(input: QuestionInput): {
 }
 
 export const formAuthoringService = {
+  /** Creates a draft form after resolving its team scope from the opening. */
+  createForm: async (
+    ability: AppAbility,
+    cycleId: string,
+    input: { openingId?: string; title?: string },
+  ) => {
+    let teamId: string | null = null;
+    let kind: "common" | "committee" = "common";
+    let defaultTitle = "Shared application form";
+
+    if (input.openingId !== undefined) {
+      const [openingRow] = await db
+        .select({ cycleId: recruitmentOpening.cycleId, teamId: team.id, teamName: team.name })
+        .from(recruitmentOpening)
+        .innerJoin(team, eq(recruitmentOpening.teamId, team.id))
+        .where(eq(recruitmentOpening.id, input.openingId));
+
+      if (!openingRow || openingRow.cycleId !== cycleId) {
+        throw new NotFoundError();
+      }
+
+      teamId = openingRow.teamId;
+      kind = "committee";
+      defaultTitle = `${openingRow.teamName} application form`;
+    } else {
+      const [cycle] = await db
+        .select({ id: recruitmentCycle.id })
+        .from(recruitmentCycle)
+        .where(eq(recruitmentCycle.id, cycleId));
+
+      if (!cycle) {
+        throw new NotFoundError();
+      }
+    }
+
+    assertCan(ability, "create", "Form", { teamId });
+
+    const title = input.title?.trim() ?? defaultTitle;
+    if (title === "") {
+      throw new ValidationFailedError("A form needs a title.");
+    }
+
+    const now = new Date();
+    const [created] = await db
+      .insert(form)
+      .values({ cycleId, teamId, openingId: input.openingId ?? null, kind, title, createdAt: now, updatedAt: now })
+      .onConflictDoNothing()
+      .returning({ formId: form.id, kind: form.kind, title: form.title, teamId: form.teamId, openingId: form.openingId });
+
+    if (!created) {
+      throw new ConflictError("A form already exists for this opening or cycle.");
+    }
+
+    return created;
+  },
+
   /** Every form in a cycle the caller may edit. */
   listForms: async (ability: AppAbility, cycleId: string) => {
     const rows = await db
