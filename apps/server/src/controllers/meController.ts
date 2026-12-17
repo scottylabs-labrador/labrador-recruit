@@ -23,6 +23,8 @@ import type {
   DraftSaved,
 } from "../services/applicationService.ts";
 import { applicationService } from "../services/applicationService.ts";
+import type { AvailableSurfaces } from "../services/surfaceService.ts";
+import { surfaceService } from "../services/surfaceService.ts";
 import type { SubmissionResult } from "../services/submissionService.ts";
 import { submissionService } from "../services/submissionService.ts";
 
@@ -83,6 +85,18 @@ interface ProfileView {
  */
 @Route("me")
 export class MeController extends Controller {
+  @Get("")
+  @Security(OIDC_AUTH)
+  @Security(BEARER_AUTH)
+  @SuccessResponse(200)
+  async getAvailableSurfaces(@Request() req: ExpressRequest): Promise<AvailableSurfaces> {
+    const caller = await getAcUserFromRequest(req);
+    if (caller.id === "") {
+      throw new AuthenticationError();
+    }
+    return await surfaceService.getAvailableSurfaces(caller);
+  }
+
   @Get("profile")
   @Security(OIDC_AUTH)
   @Security(BEARER_AUTH)

@@ -39,9 +39,14 @@ export function setSession(next: Session) {
 }
 
 let identityProviderConfigured = true;
+let availableSurfaces = { applicant: true, staff: false, adminSetup: false };
 
 export function setIdentityProviderConfigured(next: boolean) {
   identityProviderConfigured = next;
+}
+
+export function setAvailableSurfaces(next: typeof availableSurfaces) {
+  availableSurfaces = next;
 }
 
 export type CurrentCycle = Schemas["CurrentCycle"];
@@ -361,6 +366,7 @@ export const draftSaves: {
 }[] = [];
 
 export function resetCatalogue() {
+  availableSurfaces = { applicant: true, staff: false, adminSetup: false };
   withdrawCalls.length = 0;
   applyCalls.length = 0;
   preferenceCalls.length = 0;
@@ -387,6 +393,7 @@ export function resetCatalogue() {
 
 export const handlers = [
   http.get(`${API}/api/auth/get-session`, () => HttpResponse.json(session)),
+  http.get(`${API}/v1/me`, () => HttpResponse.json(availableSurfaces)),
 
   http.get(`${API}/v1/auth/config`, () =>
     HttpResponse.json({
