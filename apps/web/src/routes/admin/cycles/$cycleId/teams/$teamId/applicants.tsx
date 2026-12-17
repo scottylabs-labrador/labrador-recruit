@@ -16,7 +16,7 @@ type ApplicantSearch = {
   direction?: "asc" | "desc";
 };
 
-export const Route = createFileRoute("/admin/teams/$teamId/applicants")({
+export const Route = createFileRoute("/admin/cycles/$cycleId/teams/$teamId/applicants")({
   validateSearch: (search: Record<string, unknown>): ApplicantSearch => ({
     search: typeof search.search === "string" ? search.search : undefined,
     status: typeof search.status === "string" ? search.status : undefined,
@@ -27,13 +27,13 @@ export const Route = createFileRoute("/admin/teams/$teamId/applicants")({
 });
 
 function ApplicantListPage() {
-  const { teamId } = Route.useParams();
+  const { cycleId, teamId } = Route.useParams();
   const filters = Route.useSearch();
   const navigate = useNavigate({ from: Route.fullPath });
   const [search, setSearch] = useState(filters.search ?? "");
-  const applicants = $api.useQuery("get", "/teams/{teamId}/applications", {
+  const applicants = $api.useQuery("get", "/cycles/{cycleId}/teams/{teamId}/applications", {
     params: {
-      path: { teamId },
+      path: { cycleId, teamId },
       query: {
         search: filters.search,
         status: filters.status,
@@ -79,8 +79,8 @@ function ApplicantListPage() {
           <h1 className="mt-2 text-2xl font-semibold tracking-tight">Applicants</h1>
           <p className="mt-2 text-sm text-muted-foreground">Search and sort submitted applications. Your filters stay in the URL when you open a record.</p>
         </div>
-        <Link to="/admin/teams/$teamId" params={{ teamId }} className={cn(buttonVariants({ variant: "outline" }))}>
-          Committee overview
+        <Link to="/admin/cycles/$cycleId/forms" params={{ cycleId }} className={cn(buttonVariants({ variant: "outline" }))}>
+          Back to cycle forms
         </Link>
       </header>
 

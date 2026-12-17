@@ -154,7 +154,7 @@ Two requirements that are easy to get wrong:
 A question editor sees drafts and has no Publish affordance. Desktop-first is
 acceptable here; it must still not be broken on a tablet.
 
-### `/admin/teams/:teamId/applicants`
+### `/admin/cycles/:cycleId/teams/:teamId/applicants`
 
 A searchable `ApplicantTable`. Columns: applicant name, submission date,
 application status, completed review count, assigned reviewers, review progress,

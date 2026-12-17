@@ -47,7 +47,7 @@ beforeEach(async () => {
       {
         slug: "committee-current",
         name: "Current Recruitment",
-        status: "open",
+        status: "reviewing",
         opensAt: past,
         closesAt: future,
         createdBy: owner!.id,
@@ -158,38 +158,43 @@ describe("committee applicant visibility", () => {
     const invisible: Adversary[] = ["applicant", "keycloakAdmin", "otherCycle", "revoked", "expired"];
     for (const adversary of invisible) {
       const response = await request(app)
-        .get(`/v1/teams/${teamId}/applications`)
+        .get(`/v1/cycles/${cycleId}/teams/${teamId}/applications`)
         .set(headers[adversary]);
       expect(response.status, adversary).toBe(404);
       expect(response.body).not.toHaveProperty("applicantName");
     }
     const questionEditor = await request(app)
-      .get(`/v1/teams/${teamId}/applications`)
+      .get(`/v1/cycles/${cycleId}/teams/${teamId}/applications`)
       .set(questionEditorHeaders);
     expect(questionEditor.status).toBe(404);
     for (const adversary of ["otherTeam", "reviewer"] as const) {
       const empty = await request(app)
-        .get(`/v1/teams/${teamId}/applications`)
+        .get(`/v1/cycles/${cycleId}/teams/${teamId}/applications`)
         .set(headers[adversary]);
       expect(empty.status, adversary).toBe(200);
       expect(empty.body).toEqual([]);
     }
-    const noGrant = await request(app).get(`/v1/teams/${teamId}/applications`);
+    const noGrant = await request(app).get(`/v1/cycles/${cycleId}/teams/${teamId}/applications`);
     expect(noGrant.status).toBe(401);
   });
 
-  it("returns only the authorized committee's current-cycle applications", async () => {
+  it("returns applications in an explicitly selected Reviewing cycle", async () => {
     const response = await request(app)
-      .get(`/v1/teams/${teamId}/applications`)
+      .get(`/v1/cycles/${cycleId}/teams/${teamId}/applications`)
       .set(headers.director);
     expect(response.status).toBe(200);
     expect(response.body).toHaveLength(1);
     expect(response.body[0]).toMatchObject({ applicationId, applicantName: "committee-applicant" });
+
+    const wrongCycle = await request(app)
+      .get(`/v1/cycles/${otherCycleId}/teams/${teamId}/applications`)
+      .set(headers.director);
+    expect(wrongCycle.status).toBe(404);
   });
 
   it("limits reviewers to assigned applicants and omits assignment names and counts", async () => {
     const response = await request(app)
-      .get(`/v1/teams/${teamId}/applications`)
+      .get(`/v1/cycles/${cycleId}/teams/${teamId}/applications`)
       .set(assignedReviewerHeaders);
     expect(response.status).toBe(200);
     expect(response.body).toHaveLength(1);

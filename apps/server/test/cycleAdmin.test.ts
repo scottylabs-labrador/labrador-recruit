@@ -138,6 +138,18 @@ describe("cycle and opening setup", () => {
       .set(director.headers);
     expect(visible.status).toBe(200);
     expect(visible.body.map((row: { teamName: string }) => row.teamName)).toEqual(["Design"]);
+    expect(visible.body[0]?.canManageApplicants).toBe(true);
+
+    const editor = await seedStaff("design-question-editor", {
+      role: "question_editor",
+      teamId: design.body.id,
+      cycleId: cycle.body.id,
+    });
+    const editorOpenings = await request(app)
+      .get(`/v1/admin/cycles/${cycle.body.id}/openings`)
+      .set(editor.headers);
+    expect(editorOpenings.status).toBe(200);
+    expect(editorOpenings.body[0]?.canManageApplicants).toBe(false);
 
     const wrongCycle = await request(app)
       .get(`/v1/admin/cycles/${otherCycle.body.id}/openings`)

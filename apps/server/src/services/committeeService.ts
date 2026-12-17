@@ -19,7 +19,6 @@ import {
 } from "@recruit/db/schema";
 import { and, asc, desc, eq, inArray, isNotNull, ne, sql } from "drizzle-orm";
 
-import { currentCycleOrder, visibleCycleWhere } from "../lib/cycleVisibility.ts";
 import { db } from "../lib/db.ts";
 import { NotFoundError, ValidationFailedError } from "../middlewares/errorHandler.ts";
 
@@ -31,6 +30,12 @@ const FILTERABLE_STATUSES = new Set([
   "decided",
   "withdrawn",
 ]);
+
+function validateUuid(value: string): void {
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value)) {
+    throw new NotFoundError();
+  }
+}
 
 function visibleApplicationWhere(ability: AppAbility) {
   try {
@@ -59,6 +64,7 @@ export interface ApplicationQuestionSet {
 
 export interface StaffApplicationDetail {
   applicationId: string;
+  cycleId: string;
   teamId: string;
   applicantName: string;
   teamName: string;
@@ -137,16 +143,8 @@ async function readQuestionSet(responseId: string): Promise<ApplicationQuestionS
 }
 
 export const committeeService = {
-  /** Current applicant-visible cycle is selected by the server, never by a caller. */
-  async currentCycleId(): Promise<string> {
-    const [cycle] = await db
-      .select({ id: recruitmentCycle.id })
-      .from(recruitmentCycle)
-      .where(visibleCycleWhere(new Date()))
-      .orderBy(currentCycleOrder)
-      .limit(1);
-    if (!cycle) throw new NotFoundError();
-    return cycle.id;
+  validateCycleId(cycleId: string): void {
+    validateUuid(cycleId);
   },
 
   /** Resolve a row's cycle only to build its scoped ability; response data is fetched later. */
@@ -166,6 +164,8 @@ export const committeeService = {
     cycleId: string,
     opts: { search?: string; status?: string; sort?: "submittedAt" | "reviewProgress"; direction?: "asc" | "desc" },
   ): Promise<ApplicantRow[]> {
+    validateUuid(teamId);
+    validateUuid(cycleId);
     if (opts.status && !FILTERABLE_STATUSES.has(opts.status)) {
       throw new ValidationFailedError("Choose a valid application status.");
     }
@@ -335,6 +335,7 @@ export const committeeService = {
 
     return {
       applicationId: row.applicationId,
+      cycleId: row.cycleId,
       teamId: row.teamId,
       applicantName: row.applicantName ?? "Applicant",
       teamName: row.teamName,

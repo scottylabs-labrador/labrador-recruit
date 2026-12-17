@@ -5,21 +5,22 @@ import { BEARER_AUTH, OIDC_AUTH } from "../lib/authentication.ts";
 import { getAbilityFor } from "../lib/authorize.ts";
 import { committeeService } from "../services/committeeService.ts";
 
-@Route("teams")
+@Route("cycles")
 export class CommitteeController extends Controller {
-  @Get("{teamId}/applications")
+  @Get("{cycleId}/teams/{teamId}/applications")
   @Security(OIDC_AUTH)
   @Security(BEARER_AUTH)
   @SuccessResponse(200)
   async listApplicants(
     @Request() req: ExpressRequest,
+    @Path() cycleId: string,
     @Path() teamId: string,
     @Query() search?: string,
     @Query() status?: string,
     @Query() sort?: "submittedAt" | "reviewProgress",
     @Query() direction?: "asc" | "desc",
   ) {
-    const cycleId = await committeeService.currentCycleId();
+    committeeService.validateCycleId(cycleId);
     return await committeeService.listApplicants(
       await getAbilityFor(req, cycleId),
       teamId,

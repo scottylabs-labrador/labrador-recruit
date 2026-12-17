@@ -1,5 +1,5 @@
 import type { AppAbility } from "@recruit/access-control";
-import { drizzleWhere, NotPermittedError } from "@recruit/access-control";
+import { drizzleWhere, forSubject, NotPermittedError } from "@recruit/access-control";
 import { isLegalCycleTransition, type CycleStatus } from "@recruit/common";
 import { auditEvent, form, formVersion, recruitmentCycle, recruitmentOpening, team } from "@recruit/db/schema";
 import { and, asc, desc, eq, type SQL } from "drizzle-orm";
@@ -166,7 +166,15 @@ export const cycleAdminService = {
       .innerJoin(team, eq(recruitmentOpening.teamId, team.id))
       .where(filter)
       .orderBy(asc(team.displayOrder), asc(team.name));
-    return rows.map((row) => ({ ...row, opensAt: row.opensAt?.toISOString() ?? null, closesAt: row.closesAt?.toISOString() ?? null }));
+    return rows.map((row) => ({
+      ...row,
+      opensAt: row.opensAt?.toISOString() ?? null,
+      closesAt: row.closesAt?.toISOString() ?? null,
+      canManageApplicants: ability.can(
+        "assign",
+        forSubject("ReviewAssignment", { teamId: row.teamId }) as never,
+      ),
+    }));
   },
 
   async createOpening(ability: AppAbility, cycleId: string, input: CreateOpeningInput) {

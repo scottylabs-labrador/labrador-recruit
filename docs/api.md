@@ -151,7 +151,7 @@ Team-scoped. The caller needs a live grant for the team and cycle in question.
 | Method | Route                              | Minimum role                                           |
 | ------ | ---------------------------------- | ------------------------------------------------------ |
 | GET    | `/v1/teams/:teamId/dashboard`      | reviewer                                               |
-| GET    | `/v1/teams/:teamId/applications`   | committee_director, or reviewer **for assigned applications** |
+| GET    | `/v1/cycles/:cycleId/teams/:teamId/applications` | committee_director, or reviewer **for assigned applications** |
 | GET    | `/v1/applications/:id`             | committee_director, or reviewer **with an assignment** |
 | GET    | `/v1/teams/:teamId/forms`          | question_editor                                        |
 | GET    | `/v1/forms/:id/draft`              | question_editor                                        |
@@ -190,19 +190,22 @@ The distinctions that matter:
   submitted** against the active version. Changing criteria means a new version.
 - **A question editor never has a route that returns an application.** Not a
   filtered one, not an anonymized one. None.
-- **`GET /v1/teams/:teamId/applications` derives the cycle on the server** from
-  the current applicant-visible cycle and also filters through the opening's
-  `cycle_id`. The client cannot name a cycle to widen a committee list. This is
-  the explicit-query safeguard described in proposed ADR 0008.
+- **`GET /v1/cycles/:cycleId/teams/:teamId/applications` scopes grants to the
+  requested cycle and also filters through the opening's `cycle_id` in SQL. A
+  cycle id in the URL is not authority: a grant for another cycle still gets
+  404. This is the explicit-query safeguard described in proposed ADR 0008.
 - **`GET /v1/applications/:id` derives the cycle from the application's opening**
   before resolving the caller's live grants, then applies the CASL application
   predicate and the same opening-cycle predicate in SQL. It returns only
   submitted form responses. Reviewers with an assignment do not receive peer
   review comments or scores, or reviewer assignment identities.
-- **`GET /v1/teams/:teamId/applications` only returns submitted applications**
+- **`GET /v1/cycles/:cycleId/teams/:teamId/applications` only returns submitted applications**
   admitted by the compiled `Application` rule. A reviewer therefore sees only
   their assigned applications. Assignment names and review counts are returned
   only to committee directors; those fields are null for reviewers.
+- **`GET /v1/admin/cycles/:id/openings` includes `canManageApplicants`**, derived
+  from the caller's CASL `assign ReviewAssignment` permission for each opening.
+  Staff navigation uses it to show applicant links only to directors.
 
 ---
 

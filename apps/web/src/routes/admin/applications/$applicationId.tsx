@@ -59,8 +59,8 @@ function StaffApplicationPage() {
     <main className="min-h-[calc(100vh-4rem)] bg-slate-50">
       <div className="mx-auto w-full max-w-5xl px-5 py-8 sm:px-8 sm:py-10">
         <Link
-          to="/admin/teams/$teamId/applicants"
-          params={{ teamId: application.teamId }}
+          to="/admin/cycles/$cycleId/teams/$teamId/applicants"
+          params={{ cycleId: application.cycleId, teamId: application.teamId }}
           search={{ ...filters }}
           className={cn(buttonVariants({ variant: "outline", size: "sm" }))}
         >

@@ -58,6 +58,7 @@ function CycleFormsPage() {
   }
 
   const list = forms.data ?? [];
+  const openingsById = new Map((openings.data ?? []).map((opening) => [opening.openingId, opening]));
   const existingOpeningIds = new Set(list.flatMap((form) => form.openingId ?? []));
   const openingsWithoutForms = (openings.data ?? []).filter(
     (opening) => !existingOpeningIds.has(opening.openingId),
@@ -89,17 +90,28 @@ function CycleFormsPage() {
                   <h3 className="font-medium">{opening.teamName}</h3>
                   <p className="mt-1 text-sm text-muted-foreground">Create its application questions.</p>
                 </div>
-                <Button
-                  disabled={createForm.isPending}
-                  onClick={() =>
-                    createForm.mutate({
-                      params: { path: { cycleId } },
-                      body: { openingId: opening.openingId },
-                    })
-                  }
-                >
-                  {createForm.isPending ? "Creating…" : "Create form"}
-                </Button>
+                <div className="flex flex-wrap items-center gap-2">
+                  {opening.canManageApplicants ? (
+                    <Link
+                      to="/admin/cycles/$cycleId/teams/$teamId/applicants"
+                      params={{ cycleId, teamId: opening.teamId }}
+                      className={cn(buttonVariants({ variant: "outline", size: "sm" }))}
+                    >
+                      View applicants
+                    </Link>
+                  ) : null}
+                  <Button
+                    disabled={createForm.isPending}
+                    onClick={() =>
+                      createForm.mutate({
+                        params: { path: { cycleId } },
+                        body: { openingId: opening.openingId },
+                      })
+                    }
+                  >
+                    {createForm.isPending ? "Creating…" : "Create form"}
+                  </Button>
+                </div>
               </li>
             ))}
           </ul>
@@ -117,8 +129,10 @@ function CycleFormsPage() {
         </section>
       ) : (
         <ul className="mt-8 grid gap-4 sm:grid-cols-2">
-          {list.map((form) => (
-            <li key={form.formId}>
+          {list.map((form) => {
+            const opening = form.openingId ? openingsById.get(form.openingId) : undefined;
+            return (
+              <li key={form.formId}>
               <article className="flex h-full flex-col rounded-xl border border-border bg-card p-5 shadow-sm">
                 <div className="flex items-start justify-between gap-3">
                   <div>
@@ -136,7 +150,7 @@ function CycleFormsPage() {
                     ? "Available to every applicant"
                     : "Available to applicants for this team"}
                 </p>
-                <div className="mt-5">
+                <div className="mt-5 flex flex-wrap gap-2">
                   <Link
                     to="/admin/forms/$formId"
                     params={{ formId: form.formId }}
@@ -144,10 +158,20 @@ function CycleFormsPage() {
                   >
                     Open question editor
                   </Link>
+                  {opening?.canManageApplicants ? (
+                    <Link
+                      to="/admin/cycles/$cycleId/teams/$teamId/applicants"
+                      params={{ cycleId, teamId: opening.teamId }}
+                      className={cn(buttonVariants({ variant: "outline" }))}
+                    >
+                      View applicants
+                    </Link>
+                  ) : null}
                 </div>
               </article>
-            </li>
-          ))}
+              </li>
+            );
+          })}
         </ul>
       )}
     </main>
