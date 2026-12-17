@@ -69,7 +69,7 @@ export function NavBar() {
             ) : null}
             {auth?.user && available?.adminSetup ? (
               <Link
-                to="/admin/setup"
+                to={"/admin/setup" as never}
                 className="inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-cyan-200 transition hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300"
               >
                 <ShieldCheck className="size-4" aria-hidden="true" />

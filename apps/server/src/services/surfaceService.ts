@@ -1,6 +1,6 @@
 import type { User } from "@recruit/access-control";
-import { permissionGrant } from "@recruit/db/schema";
-import { and, eq, gt, isNull, or } from "drizzle-orm";
+import { permissionGrant, recruitmentCycle, recruitmentOpening } from "@recruit/db/schema";
+import { and, asc, eq, gt, inArray, isNull, or } from "drizzle-orm";
 
 import { db } from "../lib/db.ts";
 
@@ -9,13 +9,18 @@ export interface AvailableSurfaces {
   applicant: true;
   staff: boolean;
   adminSetup: boolean;
+  staffCycles: { id: string; name: string }[];
 }
 
 export const surfaceService = {
   async getAvailableSurfaces(user: User): Promise<AvailableSurfaces> {
     const now = new Date();
     const grants = await db
-      .select({ id: permissionGrant.id })
+      .select({
+        cycleId: permissionGrant.cycleId,
+        scope: permissionGrant.scope,
+        teamId: permissionGrant.teamId,
+      })
       .from(permissionGrant)
       .where(
         and(
@@ -23,14 +28,45 @@ export const surfaceService = {
           isNull(permissionGrant.revokedAt),
           or(isNull(permissionGrant.expiresAt), gt(permissionGrant.expiresAt, now)),
         ),
-      )
-      .limit(1);
+      );
+
+    const cycles =
+      grants.length === 0
+        ? []
+        : await db
+            .select({ id: recruitmentCycle.id, name: recruitmentCycle.name })
+            .from(recruitmentCycle)
+            .orderBy(asc(recruitmentCycle.name));
+
+    const teamIds = [
+      ...new Set(
+        grants
+          .filter((grant) => grant.scope === "team" && grant.teamId !== null)
+          .map((grant) => grant.teamId!),
+      ),
+    ];
+    const openings =
+      teamIds.length === 0
+        ? []
+        : await db
+            .select({ cycleId: recruitmentOpening.cycleId, teamId: recruitmentOpening.teamId })
+            .from(recruitmentOpening)
+            .where(inArray(recruitmentOpening.teamId, teamIds));
+
+    const staffCycles = cycles.filter((cycle) =>
+      grants.some((grant) => {
+        if (grant.cycleId !== null && grant.cycleId !== cycle.id) return false;
+        if (grant.scope === "organization") return true;
+        return openings.some((opening) => opening.teamId === grant.teamId && opening.cycleId === cycle.id);
+      }),
+    );
 
     return {
       applicant: true,
       staff: grants.length > 0,
       // Bootstrap access is intentionally separate from applicant-data access.
       adminSetup: user.role === "admin",
+      staffCycles,
     };
   },
 };

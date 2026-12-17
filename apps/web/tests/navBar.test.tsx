@@ -19,7 +19,7 @@ describe("role-aware navigation", () => {
     setSession({
       user: { id: "student", name: "Student", email: "student@andrew.cmu.edu", role: "user" },
     });
-    setAvailableSurfaces({ applicant: true, staff: false, adminSetup: false });
+    setAvailableSurfaces({ applicant: true, staff: false, adminSetup: false, staffCycles: [] });
     await renderApp("/recruit");
 
     expect(await screen.findByRole("link", { name: "My application" })).toBeDefined();
@@ -31,7 +31,7 @@ describe("role-aware navigation", () => {
     setSession({
       user: { id: "admin", name: "Admin", email: "admin@andrew.cmu.edu", role: "admin" },
     });
-    setAvailableSurfaces({ applicant: true, staff: true, adminSetup: true });
+    setAvailableSurfaces({ applicant: true, staff: true, adminSetup: true, staffCycles: [] });
     await renderApp("/recruit");
 
     expect(await screen.findByRole("link", { name: "Staff workspace" })).toBeDefined();

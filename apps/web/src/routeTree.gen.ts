@@ -11,6 +11,8 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AdminRouteImport } from './routes/admin'
+import { Route as AdminSetupRouteImport } from './routes/admin/setup'
+import { Route as AdminCyclesCycleIdFormsRouteImport } from './routes/admin/cycles/$cycleId/forms'
 import { Route as AppRouteImport } from './routes/app'
 import { Route as RecruitRouteImport } from './routes/recruit'
 import { Route as SigninRouteImport } from './routes/signin'
@@ -33,6 +35,16 @@ const AdminRoute = AdminRouteImport.update({
   id: '/admin',
   path: '/admin',
   getParentRoute: () => rootRouteImport,
+} as any)
+const AdminSetupRoute = AdminSetupRouteImport.update({
+  id: '/setup',
+  path: '/setup',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminCyclesCycleIdFormsRoute = AdminCyclesCycleIdFormsRouteImport.update({
+  id: '/cycles/$cycleId/forms',
+  path: '/cycles/$cycleId/forms',
+  getParentRoute: () => AdminRoute,
 } as any)
 const AppRoute = AppRouteImport.update({
   id: '/app',
@@ -107,6 +119,8 @@ export interface FileRoutesByFullPath {
   '/app/profile': typeof AppProfileRoute
   '/app/review': typeof AppReviewRoute
   '/admin/forms/$formId': typeof AdminFormsFormIdRoute
+  '/admin/setup': typeof AdminSetupRoute
+  '/admin/cycles/$cycleId/forms': typeof AdminCyclesCycleIdFormsRoute
   '/app/apply/$teamSlug': typeof AppApplyTeamSlugRoute
   '/app/apply/common': typeof AppApplyCommonRoute
   '/app/submissions/$applicationId': typeof AppSubmissionsApplicationIdRoute
@@ -123,6 +137,8 @@ export interface FileRoutesByTo {
   '/app/profile': typeof AppProfileRoute
   '/app/review': typeof AppReviewRoute
   '/admin/forms/$formId': typeof AdminFormsFormIdRoute
+  '/admin/setup': typeof AdminSetupRoute
+  '/admin/cycles/$cycleId/forms': typeof AdminCyclesCycleIdFormsRoute
   '/app/apply/$teamSlug': typeof AppApplyTeamSlugRoute
   '/app/apply/common': typeof AppApplyCommonRoute
   '/app/submissions/$applicationId': typeof AppSubmissionsApplicationIdRoute
@@ -140,6 +156,8 @@ export interface FileRoutesById {
   '/app/profile': typeof AppProfileRoute
   '/app/review': typeof AppReviewRoute
   '/admin/forms/$formId': typeof AdminFormsFormIdRoute
+  '/admin/setup': typeof AdminSetupRoute
+  '/admin/cycles/$cycleId/forms': typeof AdminCyclesCycleIdFormsRoute
   '/app/apply/$teamSlug': typeof AppApplyTeamSlugRoute
   '/app/apply/common': typeof AppApplyCommonRoute
   '/app/submissions/$applicationId': typeof AppSubmissionsApplicationIdRoute
@@ -158,6 +176,8 @@ export interface FileRouteTypes {
     | '/app/profile'
     | '/app/review'
     | '/admin/forms/$formId'
+    | '/admin/setup'
+    | '/admin/cycles/$cycleId/forms'
     | '/app/apply/$teamSlug'
     | '/app/apply/common'
     | '/app/submissions/$applicationId'
@@ -174,6 +194,8 @@ export interface FileRouteTypes {
     | '/app/profile'
     | '/app/review'
     | '/admin/forms/$formId'
+    | '/admin/setup'
+    | '/admin/cycles/$cycleId/forms'
     | '/app/apply/$teamSlug'
     | '/app/apply/common'
     | '/app/submissions/$applicationId'
@@ -190,6 +212,8 @@ export interface FileRouteTypes {
     | '/app/profile'
     | '/app/review'
     | '/admin/forms/$formId'
+    | '/admin/setup'
+    | '/admin/cycles/$cycleId/forms'
     | '/app/apply/$teamSlug'
     | '/app/apply/common'
     | '/app/submissions/$applicationId'
@@ -276,6 +300,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminFormsFormIdRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/setup': {
+      id: '/admin/setup'
+      path: '/setup'
+      fullPath: '/admin/setup'
+      preLoaderRoute: typeof AdminSetupRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/cycles/$cycleId/forms': {
+      id: '/admin/cycles/$cycleId/forms'
+      path: '/cycles/$cycleId/forms'
+      fullPath: '/admin/cycles/$cycleId/forms'
+      preLoaderRoute: typeof AdminCyclesCycleIdFormsRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/app/apply/$teamSlug': {
       id: '/app/apply/$teamSlug'
       path: '/apply/$teamSlug'
@@ -308,10 +346,14 @@ declare module '@tanstack/react-router' {
 }
 
 interface AdminRouteChildren {
+  AdminSetupRoute: typeof AdminSetupRoute
+  AdminCyclesCycleIdFormsRoute: typeof AdminCyclesCycleIdFormsRoute
   AdminFormsFormIdRoute: typeof AdminFormsFormIdRoute
 }
 
 const AdminRouteChildren: AdminRouteChildren = {
+  AdminSetupRoute: AdminSetupRoute,
+  AdminCyclesCycleIdFormsRoute: AdminCyclesCycleIdFormsRoute,
   AdminFormsFormIdRoute: AdminFormsFormIdRoute,
 }
 

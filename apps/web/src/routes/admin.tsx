@@ -1,5 +1,7 @@
-import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
+import { createFileRoute, Link, Outlet, redirect, useLocation } from "@tanstack/react-router";
 
+import { Skeleton } from "@/components/ui/skeleton.tsx";
+import { $api } from "@/lib/apiClient";
 import { authClient } from "@/lib/authClient";
 
 /**
@@ -23,5 +25,99 @@ export const Route = createFileRoute("/admin")({
       throw redirect({ to: "/signin", search: { redirect: location.href } });
     }
   },
-  component: () => <Outlet />,
+  component: AdminLayout,
 });
+
+function AdminLayout() {
+  const location = useLocation();
+  const path = location.pathname.replace(/\/$/, "");
+
+  return path === "/admin" ? <AdminHome /> : <Outlet />;
+}
+
+function AdminHome() {
+  const surfaces = $api.useQuery("get", "/me", {});
+
+  if (surfaces.isPending) {
+    return (
+      <main className="mx-auto w-full max-w-[1100px] px-4 py-8 sm:px-6 sm:py-12">
+        <Skeleton className="h-9 w-64" />
+        <Skeleton className="mt-6 h-28 w-full" />
+      </main>
+    );
+  }
+
+  if (surfaces.isError) {
+    return (
+      <main className="mx-auto w-full max-w-[1100px] px-4 py-8 sm:px-6 sm:py-12">
+        <h1 className="text-2xl font-semibold tracking-tight">Staff workspace</h1>
+        <p role="alert" className="mt-3 max-w-[62ch] text-sm leading-6 text-muted-foreground">
+          Your staff access could not be loaded. Refresh the page, and contact a ScottyLabs admin if
+          the problem continues.
+        </p>
+      </main>
+    );
+  }
+
+  const cycles = surfaces.data?.staffCycles ?? [];
+
+  return (
+    <main className="mx-auto w-full max-w-[1100px] px-4 py-8 sm:px-6 sm:py-12">
+      <header className="max-w-[62ch]">
+        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-sky-700">
+          ScottyLabs Recruit
+        </p>
+        <h1 className="mt-2 text-3xl font-semibold tracking-tight text-slate-950">
+          Staff workspace
+        </h1>
+        <p className="mt-3 text-sm leading-6 text-muted-foreground">
+          Choose a recruitment cycle to manage its team forms. Your access is checked by the server
+          for each cycle.
+        </p>
+      </header>
+
+      {cycles.length === 0 ? (
+        <section className="mt-8 rounded-2xl border border-dashed border-slate-300 bg-white p-6 sm:p-8">
+          <h2 className="text-lg font-semibold tracking-tight text-slate-950">
+            No staff cycles are available yet
+          </h2>
+          <p className="mt-2 max-w-[62ch] text-sm leading-6 text-muted-foreground">
+            A recruitment administrator needs to grant you access to a cycle before it appears here.
+          </p>
+          {surfaces.data?.adminSetup ? (
+            <Link
+              to={"/admin/setup" as never}
+              className="mt-5 inline-flex h-10 items-center justify-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            >
+              Open recruitment setup
+            </Link>
+          ) : null}
+        </section>
+      ) : (
+        <section aria-labelledby="cycle-list" className="mt-8">
+          <h2 id="cycle-list" className="text-sm font-semibold uppercase tracking-wide text-slate-600">
+            Your cycles
+          </h2>
+          <ul className="mt-3 grid gap-4 sm:grid-cols-2">
+            {cycles.map((cycle) => (
+              <li key={cycle.id}>
+                <Link
+                  to={`/admin/cycles/${cycle.id}/forms` as never}
+                  className="group flex min-h-24 items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-sky-200 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                >
+                  <span>
+                    <span className="block text-base font-semibold tracking-tight text-slate-950 group-hover:text-sky-800">
+                      {cycle.name}
+                    </span>
+                    <span className="mt-1 block text-sm text-slate-500">Manage team forms</span>
+                  </span>
+                  <span aria-hidden="true" className="text-xl text-sky-700">→</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </main>
+  );
+}
