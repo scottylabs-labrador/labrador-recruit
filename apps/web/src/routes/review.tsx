@@ -1,0 +1,141 @@
+﻿import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { CheckCircle2, Clock3 } from "lucide-react";
+import { z } from "zod";
+
+import { Skeleton } from "@/components/ui/skeleton.tsx";
+import { $api } from "@/lib/apiClient";
+
+export const Route = createFileRoute("/review")({
+  validateSearch: z.object({ cycleId: z.string().optional() }),
+  component: ReviewQueuePage,
+});
+
+function ReviewQueuePage() {
+  const navigate = useNavigate();
+  const { cycleId: searchCycleId } = Route.useSearch();
+  const surfaces = $api.useQuery("get", "/me", {});
+  const cycles = surfaces.data?.staffCycles ?? [];
+  const activeCycle = cycles.find((cycle) => cycle.id === searchCycleId) ?? cycles[0];
+  const assignments = $api.useQuery(
+    "get",
+    "/cycles/{cycleId}/review/assignments",
+    { params: { path: { cycleId: activeCycle?.id ?? "" } } },
+    { enabled: activeCycle !== undefined },
+  );
+
+  if (surfaces.isPending) {
+    return (
+      <main className="mx-auto w-full max-w-[1100px] px-4 py-8 sm:px-6 sm:py-12">
+        <Skeleton className="h-9 w-72" />
+        <Skeleton className="mt-6 h-24 w-full" />
+      </main>
+    );
+  }
+
+  if (surfaces.isError) {
+    return <QueueMessage title="Review queue unavailable" text="Refresh the page to try again." />;
+  }
+
+  if (cycles.length === 0) {
+    return (
+      <QueueMessage
+        title="No review cycles assigned"
+        text="A recruitment administrator needs to grant you access to a cycle before reviews appear here."
+      />
+    );
+  }
+
+  const list = assignments.data ?? [];
+  const completed = list.filter((item) => item.reviewStatus === "submitted").length;
+
+  return (
+    <main className="mx-auto w-full max-w-[1100px] px-4 py-8 sm:px-6 sm:py-12">
+      <header className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-sky-700">
+            ScottyLabs Recruit
+          </p>
+          <h1 className="mt-2 text-3xl font-semibold tracking-tight text-slate-950">Your reviews</h1>
+          <p className="mt-2 text-sm leading-6 text-muted-foreground">
+            Read each application and enter your own assessment. Other reviews stay hidden until you
+            submit yours.
+          </p>
+        </div>
+        <label className="flex flex-col gap-1.5 text-sm font-medium text-slate-700">
+          <span>Recruitment cycle</span>
+          <select
+            value={activeCycle?.id ?? ""}
+            onChange={(event) =>
+              void navigate({ search: { cycleId: event.currentTarget.value }, replace: true })
+            }
+            className="h-10 min-w-52 rounded-lg border border-slate-300 bg-white px-3 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600"
+          >
+            {cycles.map((cycle) => (
+              <option key={cycle.id} value={cycle.id}>{cycle.name}</option>
+            ))}
+          </select>
+        </label>
+      </header>
+
+      <section aria-label="Review progress" className="mt-8 grid gap-3 sm:grid-cols-2">
+        <div className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4">
+          <span className="grid size-10 place-items-center rounded-xl bg-sky-50 text-sky-700">
+                  <span aria-hidden="true">&rarr;</span>
+          </span>
+          <div><p className="text-xs text-slate-500">Assigned</p><p className="text-lg font-semibold">{list.length}</p></div>
+        </div>
+        <div className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4">
+          <span className="grid size-10 place-items-center rounded-xl bg-emerald-50 text-emerald-700">
+                  <span aria-hidden="true">&rarr;</span>
+          </span>
+          <div><p className="text-xs text-slate-500">Submitted</p><p className="text-lg font-semibold">{completed} of {list.length}</p></div>
+        </div>
+      </section>
+
+      {assignments.isPending ? (
+        <div className="mt-6 space-y-3"><Skeleton className="h-24 w-full" /><Skeleton className="h-24 w-full" /></div>
+      ) : assignments.isError ? (
+        <p role="alert" className="mt-6 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-900">
+          Could not load assignments for this cycle. Refresh the page or contact your recruitment administrator.
+        </p>
+      ) : list.length === 0 ? (
+        <div className="mt-6 rounded-2xl border border-dashed border-slate-300 bg-white p-6">
+          <h2 className="font-semibold text-slate-950">Nothing to review yet</h2>
+          <p className="mt-2 text-sm text-muted-foreground">New assignments will appear here when they are ready.</p>
+        </div>
+      ) : (
+        <ul className="mt-6 grid gap-3">
+          {list.map((assignment) => (
+            <li key={assignment.assignmentId}>
+              <Link
+                to="/review/$assignmentId"
+                params={{ assignmentId: assignment.assignmentId }}
+                search={{ cycleId: activeCycle!.id }}
+                className="group flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-sky-200 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600 sm:flex-row sm:items-center sm:justify-between"
+              >
+                <span>
+                  <span className="block font-semibold text-slate-950 group-hover:text-sky-800">{assignment.teamName} application</span>
+                  <span className="mt-1 block text-sm text-slate-500">Assigned {new Date(assignment.assignedAt).toLocaleDateString()}</span>
+                </span>
+                <span className="inline-flex items-center gap-2 text-sm font-medium text-sky-800">
+                  {assignment.reviewStatus === "submitted" ? "Review submitted" : assignment.reviewStatus === "draft" ? "Continue review" : "Start review"}
+                  <span aria-hidden="true">&rarr;</span>
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </main>
+  );
+}
+
+function QueueMessage({ title, text }: { title: string; text: string }) {
+  return (
+    <main className="mx-auto w-full max-w-[1100px] px-4 py-8 sm:px-6 sm:py-12">
+      <h1 className="text-2xl font-semibold tracking-tight text-slate-950">{title}</h1>
+      <p className="mt-3 max-w-[62ch] text-sm leading-6 text-muted-foreground">{text}</p>
+      <Link to="/recruit" className="mt-5 inline-flex text-sm font-medium text-sky-800 underline underline-offset-4">Visit ScottyLabs Recruit</Link>
+    </main>
+  );
+}

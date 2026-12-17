@@ -16,6 +16,8 @@ import { Route as AdminCyclesCycleIdFormsRouteImport } from './routes/admin/cycl
 import { Route as AppRouteImport } from './routes/app'
 import { Route as RecruitRouteImport } from './routes/recruit'
 import { Route as SigninRouteImport } from './routes/signin'
+import { Route as ReviewRouteImport } from './routes/review'
+import { Route as ReviewAssignmentRouteImport } from './routes/review.$assignmentId'
 import { Route as AppCommitteesRouteImport } from './routes/app/committees'
 import { Route as AppDashboardRouteImport } from './routes/app/dashboard'
 import { Route as AppProfileRouteImport } from './routes/app/profile'
@@ -62,6 +64,16 @@ const SigninRoute = SigninRouteImport.update({
   id: '/signin',
   path: '/signin',
   getParentRoute: () => rootRouteImport,
+} as any)
+const ReviewRoute = ReviewRouteImport.update({
+  id: '/review',
+  path: '/review',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ReviewAssignmentRoute = ReviewAssignmentRouteImport.update({
+  id: '/$assignmentId',
+  path: '/$assignmentId',
+  getParentRoute: () => ReviewRoute,
 } as any)
 const AppCommitteesRoute = AppCommitteesRouteImport.update({
   id: '/committees',
@@ -126,6 +138,8 @@ export interface FileRoutesByFullPath {
   '/app': typeof AppRouteWithChildren
   '/recruit': typeof RecruitRoute
   '/signin': typeof SigninRoute
+  '/review': typeof ReviewRouteWithChildren
+  '/review/$assignmentId': typeof ReviewAssignmentRoute
   '/app/committees': typeof AppCommitteesRoute
   '/app/dashboard': typeof AppDashboardRoute
   '/app/profile': typeof AppProfileRoute
@@ -146,6 +160,8 @@ export interface FileRoutesByTo {
   '/app': typeof AppRouteWithChildren
   '/recruit': typeof RecruitRoute
   '/signin': typeof SigninRoute
+  '/review': typeof ReviewRouteWithChildren
+  '/review/$assignmentId': typeof ReviewAssignmentRoute
   '/app/committees': typeof AppCommitteesRoute
   '/app/dashboard': typeof AppDashboardRoute
   '/app/profile': typeof AppProfileRoute
@@ -167,6 +183,8 @@ export interface FileRoutesById {
   '/app': typeof AppRouteWithChildren
   '/recruit': typeof RecruitRoute
   '/signin': typeof SigninRoute
+  '/review': typeof ReviewRouteWithChildren
+  '/review/$assignmentId': typeof ReviewAssignmentRoute
   '/app/committees': typeof AppCommitteesRoute
   '/app/dashboard': typeof AppDashboardRoute
   '/app/profile': typeof AppProfileRoute
@@ -189,6 +207,8 @@ export interface FileRouteTypes {
     | '/app'
     | '/recruit'
     | '/signin'
+    | '/review'
+    | '/review/$assignmentId'
     | '/app/committees'
     | '/app/dashboard'
     | '/app/profile'
@@ -209,6 +229,8 @@ export interface FileRouteTypes {
     | '/app'
     | '/recruit'
     | '/signin'
+    | '/review'
+    | '/review/$assignmentId'
     | '/app/committees'
     | '/app/dashboard'
     | '/app/profile'
@@ -229,6 +251,8 @@ export interface FileRouteTypes {
     | '/app'
     | '/recruit'
     | '/signin'
+    | '/review'
+    | '/review/$assignmentId'
     | '/app/committees'
     | '/app/dashboard'
     | '/app/profile'
@@ -250,6 +274,7 @@ export interface RootRouteChildren {
   AppRoute: typeof AppRouteWithChildren
   RecruitRoute: typeof RecruitRoute
   SigninRoute: typeof SigninRoute
+  ReviewRoute: typeof ReviewRouteWithChildren
 }
 
 declare module '@tanstack/react-router' {
@@ -288,6 +313,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/signin'
       preLoaderRoute: typeof SigninRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/review': {
+      id: '/review'
+      path: '/review'
+      fullPath: '/review'
+      preLoaderRoute: typeof ReviewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/review/$assignmentId': {
+      id: '/$assignmentId'
+      path: '/$assignmentId'
+      fullPath: '/review/$assignmentId'
+      preLoaderRoute: typeof ReviewAssignmentRouteImport
+      parentRoute: typeof ReviewRoute
     }
     '/app/committees': {
       id: '/app/committees'
@@ -425,12 +464,23 @@ const AppRouteChildren: AppRouteChildren = {
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
 
+interface ReviewRouteChildren {
+  ReviewAssignmentRoute: typeof ReviewAssignmentRoute
+}
+
+const ReviewRouteChildren: ReviewRouteChildren = {
+  ReviewAssignmentRoute,
+}
+
+const ReviewRouteWithChildren = ReviewRoute._addFileChildren(ReviewRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AdminRoute: AdminRouteWithChildren,
   AppRoute: AppRouteWithChildren,
   RecruitRoute: RecruitRoute,
   SigninRoute: SigninRoute,
+  ReviewRoute: ReviewRouteWithChildren,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

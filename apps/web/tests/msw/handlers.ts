@@ -124,6 +124,93 @@ export const DEFAULT_PROFILE: ProfileView = {
 let profile: ProfileView | null = DEFAULT_PROFILE;
 let applications: ApplicationSummary[] = [];
 
+type ReviewerAssignment = {
+  assignmentId: string;
+  teamName: string;
+  status: "assigned" | "in_progress" | "submitted";
+  assignedAt: string;
+  dueAt: string | null;
+  applicationStatus: string;
+  reviewStatus: "draft" | "submitted" | null;
+};
+
+type ReviewerDraft = {
+  scores: Array<{ criterionId: string; score: number }>;
+  recommendation: "strong_yes" | "yes" | "unsure" | "no" | "strong_no" | null;
+  confidence: "high" | "medium" | "low" | null;
+  comments: string | null;
+};
+
+type ReviewerAssignmentDetail = {
+  assignmentId: string;
+  teamName: string;
+  submittedAt: string | null;
+  responses: Array<{
+    title: string;
+    description: string | null;
+    questions: QuestionDefinitionFixture[];
+    answers: Schemas["AnswerMap"];
+  }>;
+  rubric: {
+    version: number;
+    criteria: Array<{
+      id: string;
+      name: string;
+      description: string | null;
+      minimumScore: number;
+      maximumScore: number;
+      weight: string;
+    }>;
+  };
+  review: (ReviewerDraft & { id: string; status: "draft" | "submitted"; submittedAt: string | null }) | null;
+  peerReviews: Array<ReviewerDraft & { submittedAt: string }>;
+};
+
+export const DEFAULT_REVIEW_ASSIGNMENT: ReviewerAssignment = {
+  assignmentId: "assignment-1",
+  teamName: "Labrador",
+  status: "assigned",
+  assignedAt: "2027-01-20T15:04:00.000Z",
+  dueAt: null,
+  applicationStatus: "submitted",
+  reviewStatus: null,
+};
+
+export const DEFAULT_REVIEW_DETAIL: ReviewerAssignmentDetail = {
+  assignmentId: "assignment-1",
+  teamName: "Labrador",
+  submittedAt: "2027-01-20T15:04:00.000Z",
+  responses: [
+    {
+      title: "Labrador application",
+      description: null,
+      questions: COMMITTEE_FORM.questions,
+      answers: { why: "I want to build tools for CMU." },
+    },
+  ],
+  rubric: {
+    version: 1,
+    criteria: [
+      { id: "criterion-1", name: "Motivation", description: "Interest in the team.", minimumScore: 1, maximumScore: 5, weight: "1.00" },
+    ],
+  },
+  review: null,
+  peerReviews: [],
+};
+
+let reviewAssignments: ReviewerAssignment[] = [DEFAULT_REVIEW_ASSIGNMENT];
+let reviewDetails = new Map<string, ReviewerAssignmentDetail>([[DEFAULT_REVIEW_DETAIL.assignmentId, DEFAULT_REVIEW_DETAIL]]);
+export const reviewDraftCalls: ReviewerDraft[] = [];
+export const reviewSubmitCalls: ReviewerDraft[] = [];
+
+export function setReviewAssignments(next: ReviewerAssignment[]) {
+  reviewAssignments = next;
+}
+
+export function setReviewDetail(next: ReviewerAssignmentDetail) {
+  reviewDetails.set(next.assignmentId, next);
+}
+
 export function setProfile(next: ProfileView | null) {
   profile = next;
 }
@@ -389,11 +476,44 @@ export function resetCatalogue() {
   openings = DEFAULT_OPENINGS;
   profile = DEFAULT_PROFILE;
   applications = [];
+  reviewAssignments = [DEFAULT_REVIEW_ASSIGNMENT];
+  reviewDetails = new Map([[DEFAULT_REVIEW_DETAIL.assignmentId, DEFAULT_REVIEW_DETAIL]]);
+  reviewDraftCalls.length = 0;
+  reviewSubmitCalls.length = 0;
 }
 
 export const handlers = [
   http.get(`${API}/api/auth/get-session`, () => HttpResponse.json(session)),
   http.get(`${API}/v1/me`, () => HttpResponse.json(availableSurfaces)),
+
+  http.get(`${API}/v1/cycles/:cycleId/review/assignments`, () => HttpResponse.json(reviewAssignments)),
+
+  http.get(`${API}/v1/cycles/:cycleId/review/assignments/:assignmentId`, ({ params }) => {
+    const detail = reviewDetails.get(String(params["assignmentId"]));
+    return detail ? HttpResponse.json(detail) : HttpResponse.json({ message: "Not found" }, { status: 404 });
+  }),
+
+  http.patch(`${API}/v1/cycles/:cycleId/review/assignments/:assignmentId/draft`, async ({ params, request }) => {
+    const id = String(params["assignmentId"]);
+    const body = (await request.json()) as ReviewerDraft;
+    reviewDraftCalls.push(body);
+    const detail = reviewDetails.get(id);
+    if (!detail) return HttpResponse.json({ message: "Not found" }, { status: 404 });
+    detail.review = { ...body, id: "review-1", status: "draft", submittedAt: null };
+    return HttpResponse.json(detail);
+  }),
+
+  http.post(`${API}/v1/cycles/:cycleId/review/assignments/:assignmentId/submit`, async ({ params, request }) => {
+    const id = String(params["assignmentId"]);
+    const body = (await request.json()) as ReviewerDraft;
+    reviewSubmitCalls.push(body);
+    const detail = reviewDetails.get(id);
+    if (!detail) return HttpResponse.json({ message: "Not found" }, { status: 404 });
+    detail.review = { ...body, id: "review-1", status: "submitted", submittedAt: "2027-01-22T18:00:00.000Z" };
+    detail.peerReviews = [{ ...body, submittedAt: "2027-01-22T17:00:00.000Z", comments: "Peer review notes" }];
+    reviewAssignments = reviewAssignments.map((item) => item.assignmentId === id ? { ...item, status: "submitted", reviewStatus: "submitted" } : item);
+    return HttpResponse.json(detail);
+  }),
 
   http.get(`${API}/v1/auth/config`, () =>
     HttpResponse.json({
