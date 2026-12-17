@@ -224,17 +224,20 @@ function RecruitmentSetupPage() {
                     toast.error("The closing date and time must be later than the opening.");
                     return;
                   }
-                  createCycle.mutate({
-                    body: {
-                      name: field(data, "name"),
-                      slug: field(data, "slug"),
-                      description: field(data, "description") || null,
-                      timeZone: browserTimeZone,
-                      opensAt: opensAt.toISOString(),
-                      closesAt: closesAt.toISOString(),
+                  const submittedForm = event.currentTarget;
+                  createCycle.mutate(
+                    {
+                      body: {
+                        name: field(data, "name"),
+                        slug: field(data, "slug"),
+                        description: field(data, "description") || null,
+                        timeZone: browserTimeZone,
+                        opensAt: opensAt.toISOString(),
+                        closesAt: closesAt.toISOString(),
+                      },
                     },
-                  });
-                  event.currentTarget.reset();
+                    { onSuccess: () => submittedForm.reset() },
+                  );
                 }}
               >
                 <div className="grid gap-4 sm:grid-cols-2">
@@ -296,15 +299,18 @@ function RecruitmentSetupPage() {
                 onSubmit={(event) => {
                   event.preventDefault();
                   const data = new FormData(event.currentTarget);
-                  createTeam.mutate({
-                    body: {
-                      name: field(data, "name"),
-                      slug: field(data, "slug"),
-                      description: field(data, "description") || null,
-                      parentTeamId: field(data, "parentTeamId") || null,
+                  const submittedForm = event.currentTarget;
+                  createTeam.mutate(
+                    {
+                      body: {
+                        name: field(data, "name"),
+                        slug: field(data, "slug"),
+                        description: field(data, "description") || null,
+                        parentTeamId: field(data, "parentTeamId") || null,
+                      },
                     },
-                  });
-                  event.currentTarget.reset();
+                    { onSuccess: () => submittedForm.reset() },
+                  );
                 }}
               >
                 <div className="grid gap-4 sm:grid-cols-2">
@@ -397,11 +403,14 @@ function RecruitmentSetupPage() {
                     onSubmit={(event) => {
                       event.preventDefault();
                       const formData = new FormData(event.currentTarget);
-                      createOpening.mutate({
-                        params: { path: { cycleId: selectedCycleId } },
-                        body: { teamId: field(formData, "teamId") },
-                      });
-                      event.currentTarget.reset();
+                      const submittedForm = event.currentTarget;
+                      createOpening.mutate(
+                        {
+                          params: { path: { cycleId: selectedCycleId } },
+                          body: { teamId: field(formData, "teamId") },
+                        },
+                        { onSuccess: () => submittedForm.reset() },
+                      );
                     }}
                   >
                     <div className="grid gap-1.5">
