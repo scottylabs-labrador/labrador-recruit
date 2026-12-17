@@ -81,16 +81,16 @@ export function ApplicationCard(props: ApplicationCardProps) {
   return (
     <article
       aria-labelledby={headingId}
-      className="flex flex-col rounded-[10px] border border-border bg-card p-5"
+      className="flex flex-col rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition-shadow hover:shadow-md"
     >
       <div className="flex items-start justify-between gap-3">
-        <h3 id={headingId} className="text-base font-semibold">
+        <h3 id={headingId} className="text-base font-semibold tracking-tight text-slate-950">
           {props.committeeName}
         </h3>
         <Badge variant={statusTone(props.status)}>{props.status}</Badge>
       </div>
 
-      <p className="mt-2 text-sm text-muted-foreground">
+      <p className="mt-2 text-sm text-slate-600">
         {props.submittedAt === null
           ? props.lastSavedAt === null
             ? "Not started yet"

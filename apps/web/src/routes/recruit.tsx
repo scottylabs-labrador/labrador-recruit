@@ -45,63 +45,80 @@ function RecruitPage() {
   const list = openings.data ?? [];
 
   return (
-    <div className="mx-auto w-full max-w-[1400px] px-6 py-12">
-      <header className="max-w-[62ch]">
-        <p className="text-sm font-medium tracking-wide text-muted-foreground uppercase">
-          ScottyLabs Recruit
-        </p>
-        <h1 className="mt-2 text-2xl leading-tight font-semibold">
-          {current === undefined ? "Applications are not open right now" : current.name}
-        </h1>
-
-        {current === undefined ? (
-          <p className="mt-3 text-[0.95rem] leading-7 text-muted-foreground">
-            Applications are not open at the moment. ScottyLabs recruits once a semester, so check
-            back at the start of term or follow ScottyLabs for the announcement.
+    <div className="mx-auto w-full max-w-[1400px] px-4 py-8 sm:px-6 sm:py-12">
+      <header className="relative overflow-hidden rounded-3xl border border-slate-200 bg-gradient-to-br from-slate-950 via-slate-900 to-slate-800 px-6 py-8 text-white shadow-xl shadow-slate-900/10 sm:px-10 sm:py-10">
+        <div
+          className="pointer-events-none absolute -right-16 -top-24 size-72 rounded-full bg-cyan-400/15 blur-3xl"
+          aria-hidden="true"
+        />
+        <div className="relative max-w-[62ch]">
+          <p className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-1 text-xs font-semibold tracking-wide text-cyan-200">
+            <span className="size-2 rounded-full bg-cyan-300" aria-hidden="true" />
+            ScottyLabs Recruit
           </p>
-        ) : (
-          <>
-            <p className="mt-3 text-[0.95rem] leading-7 text-muted-foreground">
-              {current.description ??
-                "Apply to ScottyLabs committees in one place. Answer the shared questions once, answer each committee's own questions, and track every application from here."}
+          <h1 className="mt-5 text-3xl leading-tight font-semibold tracking-tight sm:text-4xl">
+            {current === undefined ? "Applications are not open right now" : current.name}
+          </h1>
+
+          {current === undefined ? (
+            <p className="mt-3 text-[0.95rem] leading-7 text-slate-300">
+              Applications are not open at the moment. ScottyLabs recruits once a semester, so check
+              back at the start of term or follow ScottyLabs for the announcement.
             </p>
-            <p className="mt-4 text-[0.95rem] leading-7">
-              <span className="font-medium">Applications close</span>{" "}
-              {formatDeadline(current.closesAt, current.timeZone)}
-            </p>
-            {current.maxCommitteesPerApplicant === null ? null : (
-              <p className="mt-1 text-sm leading-6 text-muted-foreground">
-                You may apply to up to {current.maxCommitteesPerApplicant} committees this cycle.
+          ) : (
+            <>
+              <p className="mt-3 text-[0.95rem] leading-7 text-slate-300">
+                {current.description ??
+                  "Apply to ScottyLabs committees in one place. Answer the shared questions once, answer each committee's own questions, and track every application from here."}
               </p>
-            )}
-          </>
-        )}
+              <p className="mt-4 text-[0.95rem] leading-7 text-slate-200">
+                <span className="font-medium">Applications close</span>{" "}
+                {formatDeadline(current.closesAt, current.timeZone)}
+              </p>
+              {current.maxCommitteesPerApplicant === null ? null : (
+                <p className="mt-1 text-sm leading-6 text-slate-300">
+                  You may apply to up to {current.maxCommitteesPerApplicant} committees this cycle.
+                </p>
+              )}
+            </>
+          )}
 
-        <p className="mt-4 text-[0.95rem] leading-7 text-muted-foreground">
-          Applicants are not evaluated by any model. Every subjective score comes from a named human
-          reviewer, and every figure the platform reports is arithmetic over those scores.
-        </p>
+          <p className="mt-4 text-[0.95rem] leading-7 text-slate-300">
+            Applicants are not evaluated by any model. Every subjective score comes from a named
+            human reviewer, and every figure the platform reports is arithmetic over those scores.
+          </p>
 
-        <Link
-          to="/signin"
-          search={{ redirect: "/app/dashboard" }}
-          className="mt-6 inline-flex h-10 items-center justify-center rounded-lg bg-primary px-5 text-sm font-medium text-primary-foreground"
-        >
-          Sign in to apply
-        </Link>
+          <Link
+            to="/signin"
+            search={{ redirect: "/app/dashboard" }}
+            className="mt-6 inline-flex h-11 items-center justify-center rounded-xl bg-cyan-300 px-5 text-sm font-semibold text-slate-950 transition hover:bg-cyan-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-200"
+          >
+            Sign in to apply
+          </Link>
+        </div>
       </header>
 
-      <section aria-labelledby="committees" className="mt-14">
-        <h2 id="committees" className="text-lg font-semibold">
-          Committees
-        </h2>
+      <section aria-labelledby="committees" className="mt-12 sm:mt-14">
+        <div className="mb-5 flex items-end justify-between gap-4">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-sky-700">
+              Explore the teams
+            </p>
+            <h2 id="committees" className="mt-1 text-xl font-semibold tracking-tight">
+              Committees
+            </h2>
+          </div>
+          <span className="hidden text-sm text-muted-foreground sm:inline">
+            Find a team that fits your interests
+          </span>
+        </div>
         {list.length === 0 ? (
           <p className="mt-3 max-w-[62ch] text-[0.95rem] leading-7 text-muted-foreground">
             No committees are recruiting at the moment. When a committee opens, it will appear here
             with its deadline.
           </p>
         ) : (
-          <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {list.map((opening) => (
               <CommitteeCard
                 key={opening.openingId}

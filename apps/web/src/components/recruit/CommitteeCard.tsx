@@ -37,10 +37,10 @@ export function CommitteeCard(props: CommitteeCardProps) {
   return (
     <article
       aria-labelledby={headingId}
-      className="flex flex-col rounded-[10px] border border-border bg-card p-5"
+      className="group flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-sky-200 hover:shadow-lg hover:shadow-sky-950/5 focus-within:border-sky-300"
     >
       <div className="flex items-start justify-between gap-3">
-        <h3 id={headingId} className="text-base font-semibold">
+        <h3 id={headingId} className="text-base font-semibold tracking-tight text-slate-950">
           {props.teamName}
         </h3>
         {props.accepting ? (
@@ -51,7 +51,7 @@ export function CommitteeCard(props: CommitteeCardProps) {
       </div>
 
       {props.description === null ? null : (
-        <p className="mt-2 text-sm leading-6 text-muted-foreground">{props.description}</p>
+        <p className="mt-2 text-sm leading-6 text-slate-600">{props.description}</p>
       )}
 
       <div className="mt-4 flex-1" />
