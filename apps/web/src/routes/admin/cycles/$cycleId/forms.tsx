@@ -58,7 +58,9 @@ function CycleFormsPage() {
   }
 
   const list = forms.data ?? [];
-  const openingsById = new Map((openings.data ?? []).map((opening) => [opening.openingId, opening]));
+  const openingsById = new Map(
+    (openings.data ?? []).map((opening) => [opening.openingId, opening]),
+  );
   const existingOpeningIds = new Set(list.flatMap((form) => form.openingId ?? []));
   const openingsWithoutForms = (openings.data ?? []).filter(
     (opening) => !existingOpeningIds.has(opening.openingId),
@@ -73,13 +75,16 @@ function CycleFormsPage() {
         <h1 className="mt-2 text-2xl font-semibold">Application questions</h1>
         <p className="mt-3 text-sm leading-6 text-muted-foreground">
           Forms and openings come from your live team permissions. Create a draft for one of your
-          openings or open an existing form to edit its questions. Publishing remains a director action.
+          openings or open an existing form to edit its questions. Publishing remains a director
+          action.
         </p>
       </header>
 
       {openingsWithoutForms.length > 0 ? (
         <section aria-labelledby="new-team-forms" className="mt-8">
-          <h2 id="new-team-forms" className="text-base font-semibold">Openings without a form</h2>
+          <h2 id="new-team-forms" className="text-base font-semibold">
+            Openings without a form
+          </h2>
           <ul className="mt-3 grid gap-3 sm:grid-cols-2">
             {openingsWithoutForms.map((opening) => (
               <li
@@ -88,7 +93,9 @@ function CycleFormsPage() {
               >
                 <div>
                   <h3 className="font-medium">{opening.teamName}</h3>
-                  <p className="mt-1 text-sm text-muted-foreground">Create its application questions.</p>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    Create its application questions.
+                  </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   {opening.canManageApplicants ? (
@@ -123,8 +130,8 @@ function CycleFormsPage() {
           <h2 className="text-base font-semibold">No editable forms are available</h2>
           <p className="mt-2 max-w-[62ch] text-sm leading-6 text-muted-foreground">
             A form may not have been created for this cycle yet, or your account may not have a
-            question editor or director grant for its team. Ask the cycle administrator to check
-            the team setup and access grants.
+            question editor or director grant for its team. Ask the cycle administrator to check the
+            team setup and access grants.
           </p>
         </section>
       ) : (
@@ -133,42 +140,42 @@ function CycleFormsPage() {
             const opening = form.openingId ? openingsById.get(form.openingId) : undefined;
             return (
               <li key={form.formId}>
-              <article className="flex h-full flex-col rounded-xl border border-border bg-card p-5 shadow-sm">
-                <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <h2 className="text-base font-semibold">{form.title}</h2>
-                    <p className="mt-1 text-sm text-muted-foreground">
-                      {form.kind === "common"
-                        ? "Shared application questions"
-                        : "Team application questions"}
-                    </p>
+                <article className="flex h-full flex-col rounded-xl border border-border bg-card p-5 shadow-sm">
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <h2 className="text-base font-semibold">{form.title}</h2>
+                      <p className="mt-1 text-sm text-muted-foreground">
+                        {form.kind === "common"
+                          ? "Shared application questions"
+                          : "Team application questions"}
+                      </p>
+                    </div>
+                    <Badge variant="outline">{form.kind === "common" ? "Shared" : "Team"}</Badge>
                   </div>
-                  <Badge variant="outline">{form.kind === "common" ? "Shared" : "Team"}</Badge>
-                </div>
-                <p className="mt-3 text-xs text-muted-foreground">
-                  {form.teamId === null
-                    ? "Available to every applicant"
-                    : "Available to applicants for this team"}
-                </p>
-                <div className="mt-5 flex flex-wrap gap-2">
-                  <Link
-                    to="/admin/forms/$formId"
-                    params={{ formId: form.formId }}
-                    className={cn(buttonVariants({ variant: "outline" }))}
-                  >
-                    Open question editor
-                  </Link>
-                  {opening?.canManageApplicants ? (
+                  <p className="mt-3 text-xs text-muted-foreground">
+                    {form.teamId === null
+                      ? "Available to every applicant"
+                      : "Available to applicants for this team"}
+                  </p>
+                  <div className="mt-5 flex flex-wrap gap-2">
                     <Link
-                      to="/admin/cycles/$cycleId/teams/$teamId/applicants"
-                      params={{ cycleId, teamId: opening.teamId }}
+                      to="/admin/forms/$formId"
+                      params={{ formId: form.formId }}
                       className={cn(buttonVariants({ variant: "outline" }))}
                     >
-                      View applicants
+                      Open question editor
                     </Link>
-                  ) : null}
-                </div>
-              </article>
+                    {opening?.canManageApplicants ? (
+                      <Link
+                        to="/admin/cycles/$cycleId/teams/$teamId/applicants"
+                        params={{ cycleId, teamId: opening.teamId }}
+                        className={cn(buttonVariants({ variant: "outline" }))}
+                      >
+                        View applicants
+                      </Link>
+                    ) : null}
+                  </div>
+                </article>
               </li>
             );
           })}

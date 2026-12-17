@@ -120,23 +120,29 @@ beforeEach(async () => {
     cycleId,
   });
   assignedReviewerHeaders = assignedReviewer.headers;
-  const [assignment] = await testDb.insert(reviewAssignment).values({
-    applicationId,
-    teamId,
-    reviewerId: assignedReviewer.andrewId,
-    assignedBy: owner!.id,
-    status: "assigned",
-    assignedAt: now,
-  }).returning({ id: reviewAssignment.id });
-  const [activeRubric] = await testDb.insert(rubric).values({
-    openingId: currentOpeningId,
-    teamId,
-    version: 1,
-    status: "active",
-    createdBy: owner!.id,
-    createdAt: now,
-    updatedAt: now,
-  }).returning({ id: rubric.id });
+  const [assignment] = await testDb
+    .insert(reviewAssignment)
+    .values({
+      applicationId,
+      teamId,
+      reviewerId: assignedReviewer.andrewId,
+      assignedBy: owner!.id,
+      status: "assigned",
+      assignedAt: now,
+    })
+    .returning({ id: reviewAssignment.id });
+  const [activeRubric] = await testDb
+    .insert(rubric)
+    .values({
+      openingId: currentOpeningId,
+      teamId,
+      version: 1,
+      status: "active",
+      createdBy: owner!.id,
+      createdAt: now,
+      updatedAt: now,
+    })
+    .returning({ id: rubric.id });
   await testDb.insert(review).values({
     assignmentId: assignment!.id,
     applicationId,
@@ -155,7 +161,13 @@ beforeEach(async () => {
 
 describe("committee applicant visibility", () => {
   it("hides the list from no-grant, wrong-team, wrong-cycle, and question-editor callers", async () => {
-    const invisible: Adversary[] = ["applicant", "keycloakAdmin", "otherCycle", "revoked", "expired"];
+    const invisible: Adversary[] = [
+      "applicant",
+      "keycloakAdmin",
+      "otherCycle",
+      "revoked",
+      "expired",
+    ];
     for (const adversary of invisible) {
       const response = await request(app)
         .get(`/v1/cycles/${cycleId}/teams/${teamId}/applications`)
@@ -216,7 +228,13 @@ describe("committee applicant visibility", () => {
       .get(`/v1/applications/${applicationId}`)
       .set(headers.otherCycle);
     expect(wrongCycle.status).toBe(404);
-    for (const adversary of ["applicant", "keycloakAdmin", "reviewer", "revoked", "expired"] as const) {
+    for (const adversary of [
+      "applicant",
+      "keycloakAdmin",
+      "reviewer",
+      "revoked",
+      "expired",
+    ] as const) {
       const response = await request(app)
         .get(`/v1/applications/${applicationId}`)
         .set(headers[adversary]);

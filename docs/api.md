@@ -131,11 +131,11 @@ returned once at issue and only its SHA-256 hash is stored.
 
 ## 3b. Grants and bootstrap
 
-| Method | Route | Function |
-| ------ | ----- | -------- |
-| POST | `/v1/admin/bootstrap/org-admin` | global admin grants the first org-admin role to themselves |
-| POST | `/v1/grants` | org admin grants a committee director, or director grants a helper |
-| DELETE | `/v1/cycles/:cycleId/grants/:id` | revoke a live grant |
+| Method | Route                            | Function                                                           |
+| ------ | -------------------------------- | ------------------------------------------------------------------ |
+| POST   | `/v1/admin/bootstrap/org-admin`  | global admin grants the first org-admin role to themselves         |
+| POST   | `/v1/grants`                     | org admin grants a committee director, or director grants a helper |
+| DELETE | `/v1/cycles/:cycleId/grants/:id` | revoke a live grant                                                |
 
 Bootstrap is a one-time audited action. A global admin cannot issue invitations
 or other grants. Org admins may grant director roles; committee directors may
@@ -148,31 +148,31 @@ revocation changes are audited.
 
 Team-scoped. The caller needs a live grant for the team and cycle in question.
 
-| Method | Route                              | Minimum role                                           |
-| ------ | ---------------------------------- | ------------------------------------------------------ |
-| GET    | `/v1/teams/:teamId/dashboard`      | reviewer                                               |
+| Method | Route                                            | Minimum role                                                  |
+| ------ | ------------------------------------------------ | ------------------------------------------------------------- |
+| GET    | `/v1/teams/:teamId/dashboard`                    | reviewer                                                      |
 | GET    | `/v1/cycles/:cycleId/teams/:teamId/applications` | committee_director, or reviewer **for assigned applications** |
-| GET    | `/v1/applications/:id`             | committee_director, or reviewer **with an assignment** |
-| GET    | `/v1/teams/:teamId/forms`          | question_editor                                        |
-| GET    | `/v1/forms/:id/draft`              | question_editor                                        |
-| PATCH  | `/v1/forms/:id/draft`              | question_editor                                        |
-| POST   | `/v1/forms/:id/questions`          | question_editor                                        |
-| PATCH  | `/v1/questions/:id`                | question_editor                                        |
-| DELETE | `/v1/questions/:id`                | question_editor                                        |
-| POST   | `/v1/forms/:id/reorder`            | question_editor                                        |
-| POST   | `/v1/forms/:id/publish`            | **committee_director**                                 |
-| GET    | `/v1/teams/:teamId/members`        | committee_director                                     |
-| POST   | `/v1/teams/:teamId/invitations`    | committee_director                                     |
-| DELETE | `/v1/invitations/:id`              | committee_director — revoke pending                    |
-| DELETE | `/v1/grants/:id`                   | committee_director — revoke a helper                   |
-| GET    | `/v1/openings/:openingId/rubric`   | reviewer                                               |
-| PUT    | `/v1/openings/:openingId/rubric`   | committee_director                                     |
-| POST   | `/v1/applications/:id/assignments` | committee_director                                     |
-| DELETE | `/v1/assignments/:id`              | committee_director                                     |
-| GET    | `/v1/applications/:id/reviews`     | committee_director, or an **unblinded** reviewer       |
-| GET    | `/v1/applications/:id/aggregate`   | committee_director                                     |
-| PATCH  | `/v1/applications/:id/status`      | committee_director                                     |
-| POST   | `/v1/teams/:teamId/exports/:kind`  | committee_director — audited                           |
+| GET    | `/v1/applications/:id`                           | committee_director, or reviewer **with an assignment**        |
+| GET    | `/v1/teams/:teamId/forms`                        | question_editor                                               |
+| GET    | `/v1/forms/:id/draft`                            | question_editor                                               |
+| PATCH  | `/v1/forms/:id/draft`                            | question_editor                                               |
+| POST   | `/v1/forms/:id/questions`                        | question_editor                                               |
+| PATCH  | `/v1/questions/:id`                              | question_editor                                               |
+| DELETE | `/v1/questions/:id`                              | question_editor                                               |
+| POST   | `/v1/forms/:id/reorder`                          | question_editor                                               |
+| POST   | `/v1/forms/:id/publish`                          | **committee_director**                                        |
+| GET    | `/v1/teams/:teamId/members`                      | committee_director                                            |
+| POST   | `/v1/teams/:teamId/invitations`                  | committee_director                                            |
+| DELETE | `/v1/invitations/:id`                            | committee_director — revoke pending                           |
+| DELETE | `/v1/grants/:id`                                 | committee_director — revoke a helper                          |
+| GET    | `/v1/openings/:openingId/rubric`                 | reviewer                                                      |
+| PUT    | `/v1/openings/:openingId/rubric`                 | committee_director                                            |
+| POST   | `/v1/applications/:id/assignments`               | committee_director                                            |
+| DELETE | `/v1/assignments/:id`                            | committee_director                                            |
+| GET    | `/v1/applications/:id/reviews`                   | committee_director, or an **unblinded** reviewer              |
+| GET    | `/v1/applications/:id/aggregate`                 | committee_director                                            |
+| PATCH  | `/v1/applications/:id/status`                    | committee_director                                            |
+| POST   | `/v1/teams/:teamId/exports/:kind`                | committee_director — audited                                  |
 
 The distinctions that matter:
 
@@ -190,10 +190,9 @@ The distinctions that matter:
   submitted** against the active version. Changing criteria means a new version.
 - **A question editor never has a route that returns an application.** Not a
   filtered one, not an anonymized one. None.
-- **`GET /v1/cycles/:cycleId/teams/:teamId/applications` scopes grants to the
+- \*\*`GET /v1/cycles/:cycleId/teams/:teamId/applications` scopes grants to the
   requested cycle and also filters through the opening's `cycle_id` in SQL. A
-  cycle id in the URL is not authority: a grant for another cycle still gets
-  404. This is the explicit-query safeguard described in proposed ADR 0008.
+  cycle id in the URL is not authority: a grant for another cycle still gets 404. This is the explicit-query safeguard described in proposed ADR 0008.
 - **`GET /v1/applications/:id` derives the cycle from the application's opening**
   before resolving the caller's live grants, then applies the CASL application
   predicate and the same opening-cycle predicate in SQL. It returns only
@@ -213,14 +212,14 @@ The distinctions that matter:
 
 The reviewer's own queue. Scoped to their assignments, never to a team.
 
-| Method | Route                                 | Function                                             |
-| ------ | ------------------------------------- | ---------------------------------------------------- |
+| Method | Route                                               | Function                                             |
+| ------ | --------------------------------------------------- | ---------------------------------------------------- |
 | GET    | `/v1/cycles/:cycleId/review/assignments`            | the caller's assignments with status and progress    |
 | GET    | `/v1/cycles/:cycleId/review/assignments/:id`        | the application, read-only, plus the caller's review |
 | PATCH  | `/v1/cycles/:cycleId/review/assignments/:id/draft`  | save review draft                                    |
 | POST   | `/v1/cycles/:cycleId/review/assignments/:id/submit` | finalize; **this is what unblinds peers**            |
-| POST   | `/v1/review/assignments/:id/reopen`   | reopen before the deadline; audited                  |
-| POST   | `/v1/review/assignments/:id/conflict` | declare a conflict of interest                       |
+| POST   | `/v1/review/assignments/:id/reopen`                 | reopen before the deadline; audited                  |
+| POST   | `/v1/review/assignments/:id/conflict`               | declare a conflict of interest                       |
 
 `GET /v1/cycles/:cycleId/review/assignments/:id` returns the applicant's
 submitted material and the caller's review. Peer reviews are included only

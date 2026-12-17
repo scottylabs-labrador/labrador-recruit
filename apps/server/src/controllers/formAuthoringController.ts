@@ -66,6 +66,14 @@ interface FormMetadataBody {
   description?: string | null;
 }
 
+interface EditableFormSummary {
+  formId: string;
+  kind: "common" | "committee";
+  title: string;
+  teamId: string | null;
+  openingId: string | null;
+}
+
 interface CreateFormBody {
   /** Omit only for the cycle's common form, which requires an org_admin grant. */
   openingId?: string;
@@ -125,7 +133,10 @@ export class FormAuthoringController extends Controller {
   @Security(OIDC_AUTH)
   @Security(BEARER_AUTH)
   @SuccessResponse(200)
-  async listForms(@Request() req: ExpressRequest, @Path() cycleId: string) {
+  async listForms(
+    @Request() req: ExpressRequest,
+    @Path() cycleId: string,
+  ): Promise<EditableFormSummary[]> {
     const ability = await getAbilityFor(req, cycleId);
     return await formAuthoringService.listForms(ability, cycleId);
   }
@@ -139,7 +150,7 @@ export class FormAuthoringController extends Controller {
     @Request() req: ExpressRequest,
     @Path() cycleId: string,
     @Body() body: CreateFormBody,
-  ) {
+  ): Promise<EditableFormSummary> {
     const ability = await getAbilityFor(req, cycleId);
     const created = await formAuthoringService.createForm(ability, cycleId, body);
     this.setStatus(201);

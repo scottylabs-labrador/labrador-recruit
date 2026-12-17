@@ -5,7 +5,14 @@ import { Badge } from "@/components/ui/badge.tsx";
 import { Button, buttonVariants } from "@/components/ui/button.tsx";
 import { Input, Label, Select } from "@/components/ui/field.tsx";
 import { Skeleton } from "@/components/ui/skeleton.tsx";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table.tsx";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table.tsx";
 import { $api } from "@/lib/apiClient";
 import { cn } from "@/lib/utils";
 
@@ -62,7 +69,8 @@ function ApplicantListPage() {
       <main className="mx-auto max-w-3xl px-5 py-12">
         <h1 className="text-xl font-semibold">Applicants unavailable</h1>
         <p className="mt-2 text-sm leading-6 text-muted-foreground">
-          The request failed or your account does not have director access to this committee's applicants.
+          The request failed or your account does not have director access to this committee's
+          applicants.
         </p>
         <Button className="mt-4" variant="outline" onClick={() => void applicants.refetch()}>
           Try again
@@ -75,11 +83,20 @@ function ApplicantListPage() {
     <main className="mx-auto w-full max-w-6xl px-5 py-8 sm:px-8 sm:py-10">
       <header className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="text-sm font-medium uppercase tracking-wide text-muted-foreground">ScottyLabs Recruit / Committee</p>
+          <p className="text-sm font-medium uppercase tracking-wide text-muted-foreground">
+            ScottyLabs Recruit / Committee
+          </p>
           <h1 className="mt-2 text-2xl font-semibold tracking-tight">Applicants</h1>
-          <p className="mt-2 text-sm text-muted-foreground">Search and sort submitted applications. Your filters stay in the URL when you open a record.</p>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Search and sort submitted applications. Your filters stay in the URL when you open a
+            record.
+          </p>
         </div>
-        <Link to="/admin/cycles/$cycleId/forms" params={{ cycleId }} className={cn(buttonVariants({ variant: "outline" }))}>
+        <Link
+          to="/admin/cycles/$cycleId/forms"
+          params={{ cycleId }}
+          className={cn(buttonVariants({ variant: "outline" }))}
+        >
           Back to cycle forms
         </Link>
       </header>
@@ -93,14 +110,21 @@ function ApplicantListPage() {
       >
         <div className="grid gap-1.5">
           <Label htmlFor="applicant-search">Search by name</Label>
-          <Input id="applicant-search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Start typing a name" />
+          <Input
+            id="applicant-search"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            placeholder="Start typing a name"
+          />
         </div>
         <div className="grid gap-1.5">
           <Label htmlFor="applicant-status">Application status</Label>
           <Select
             id="applicant-status"
             value={filters.status ?? "all"}
-            onChange={(event) => setFilters({ status: event.target.value === "all" ? undefined : event.target.value })}
+            onChange={(event) =>
+              setFilters({ status: event.target.value === "all" ? undefined : event.target.value })
+            }
           >
             <option value="all">All submitted</option>
             <option value="submitted">Submitted</option>
@@ -115,7 +139,9 @@ function ApplicantListPage() {
           <Select
             id="applicant-sort"
             value={filters.sort ?? "submittedAt"}
-            onChange={(event) => setFilters({ sort: event.target.value as ApplicantSearch["sort"] })}
+            onChange={(event) =>
+              setFilters({ sort: event.target.value as ApplicantSearch["sort"] })
+            }
           >
             <option value="submittedAt">Submission date</option>
             <option value="reviewProgress">Review progress</option>
@@ -128,7 +154,9 @@ function ApplicantListPage() {
         {applicants.data.length === 0 ? (
           <div className="px-6 py-12 text-center">
             <h2 className="font-semibold">No applications match these filters</h2>
-            <p className="mt-2 text-sm text-muted-foreground">Clear the search or choose another status to see more applicants.</p>
+            <p className="mt-2 text-sm text-muted-foreground">
+              Clear the search or choose another status to see more applicants.
+            </p>
           </div>
         ) : (
           <Table>
@@ -139,15 +167,23 @@ function ApplicantListPage() {
                 <TableHead>Status</TableHead>
                 <TableHead>Review progress</TableHead>
                 <TableHead>Assigned reviewers</TableHead>
-                <TableHead><span className="sr-only">Open</span></TableHead>
+                <TableHead>
+                  <span className="sr-only">Open</span>
+                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {applicants.data.map((applicant) => (
                 <TableRow key={applicant.applicationId}>
                   <TableCell className="font-medium">{applicant.applicantName}</TableCell>
-                  <TableCell>{applicant.submittedAt ? new Date(applicant.submittedAt).toLocaleDateString() : "—"}</TableCell>
-                  <TableCell><Badge variant="outline">{humanStatus(applicant.status)}</Badge></TableCell>
+                  <TableCell>
+                    {applicant.submittedAt
+                      ? new Date(applicant.submittedAt).toLocaleDateString()
+                      : "—"}
+                  </TableCell>
+                  <TableCell>
+                    <Badge variant="outline">{humanStatus(applicant.status)}</Badge>
+                  </TableCell>
                   <TableCell>
                     {applicant.completedReviews === null || applicant.assignedReviewers === null
                       ? "Director-only"

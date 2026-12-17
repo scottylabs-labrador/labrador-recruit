@@ -1,5 +1,6 @@
 import type { AppAbility } from "@recruit/access-control";
 import { drizzleWhere, NotPermittedError } from "@recruit/access-control";
+import { defineAbilityFor } from "@recruit/access-control";
 import type {
   AnswerMap,
   QuestionConfig,
@@ -28,10 +29,13 @@ import { and, asc, desc, eq, isNotNull, ne, or, type SQL } from "drizzle-orm";
 import type { PgTableWithColumns, TableConfig } from "drizzle-orm/pg-core";
 
 import { assertCan } from "../lib/authorize.ts";
-import { resolveScopedUser } from "../lib/scopedUser.ts";
-import { defineAbilityFor } from "@recruit/access-control";
 import { db } from "../lib/db.ts";
-import { ConflictError, NotFoundError, ValidationFailedError } from "../middlewares/errorHandler.ts";
+import { resolveScopedUser } from "../lib/scopedUser.ts";
+import {
+  ConflictError,
+  NotFoundError,
+  ValidationFailedError,
+} from "../middlewares/errorHandler.ts";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -114,7 +118,12 @@ function predicate<T extends TableConfig>(
   }
 }
 
-async function assignmentRow(ability: AppAbility, assignmentId: string, userId: string, cycleId: string) {
+async function assignmentRow(
+  ability: AppAbility,
+  assignmentId: string,
+  userId: string,
+  cycleId: string,
+) {
   if (!UUID.test(assignmentId)) {
     throw new NotFoundError();
   }
@@ -148,9 +157,9 @@ async function assignmentRow(ability: AppAbility, assignmentId: string, userId: 
         ne(reviewAssignment.status, "conflicted"),
         isNotNull(application.submittedAt),
         eq(candidateProfile.cycleId, recruitmentOpening.cycleId),
-          eq(recruitmentOpening.cycleId, cycleId),
-          eq(reviewAssignment.reviewerId, userId),
-          ne(candidateProfile.userId, userId),
+        eq(recruitmentOpening.cycleId, cycleId),
+        eq(reviewAssignment.reviewerId, userId),
+        ne(candidateProfile.userId, userId),
       ),
     );
   if (!row) {
@@ -411,7 +420,10 @@ function validateInput(
         message: "A score references a criterion outside this rubric.",
       });
     } else if (seen.has(item.criterionId)) {
-      errors.push({ field: `scores.${item.criterionId}`, message: "A criterion may be scored once." });
+      errors.push({
+        field: `scores.${item.criterionId}`,
+        message: "A criterion may be scored once.",
+      });
     } else if (
       !Number.isInteger(item.score) ||
       item.score < criterion.minimumScore ||
@@ -446,7 +458,11 @@ function validateInput(
 }
 
 export const reviewService = {
-  listAssignments: async (ability: AppAbility, userId: string, cycleId: string): Promise<ReviewAssignmentSummary[]> => {
+  listAssignments: async (
+    ability: AppAbility,
+    userId: string,
+    cycleId: string,
+  ): Promise<ReviewAssignmentSummary[]> => {
     const access = predicate(ability, "read", "ReviewAssignment", reviewAssignment);
     const applicationAccess = predicate(ability, "read", "Application", application);
     const profileAccess = predicate(ability, "read", "CandidateProfile", candidateProfile);
@@ -500,7 +516,12 @@ export const reviewService = {
     return summaries;
   },
 
-  getAssignment: async (ability: AppAbility, assignmentId: string, userId: string, cycleId: string): Promise<ReviewAssignmentDetail> => {
+  getAssignment: async (
+    ability: AppAbility,
+    assignmentId: string,
+    userId: string,
+    cycleId: string,
+  ): Promise<ReviewAssignmentDetail> => {
     const assigned = await assignmentRow(ability, assignmentId, userId, cycleId);
     const applicationRow = await readableApplication(ability, assigned.applicationId);
     const current = await ownReview(ability, assignmentId);
@@ -565,7 +586,8 @@ export const reviewService = {
     const current = await ownReview(ability, assignmentId);
     const rubricRow = await rubricForApplication(ability, applicationRow, current?.rubricId);
     const criteria = await loadCriteria(ability, rubricRow.id);
-    if (criteria.length === 0) throw new ConflictError("This committee's rubric has no criteria yet.");
+    if (criteria.length === 0)
+      throw new ConflictError("This committee's rubric has no criteria yet.");
     validateInput(input, criteria, final);
     const [cycle] = await db
       .select({
@@ -580,7 +602,12 @@ export const reviewService = {
     assertReviewWindow(cycle, now);
 
     const updateAccess = predicate(ability, "update", "Review", review);
-    const assignmentUpdateAccess = predicate(ability, "update", "ReviewAssignment", reviewAssignment);
+    const assignmentUpdateAccess = predicate(
+      ability,
+      "update",
+      "ReviewAssignment",
+      reviewAssignment,
+    );
     await db.transaction(async (tx) => {
       const [lockedAssignment] = await tx
         .select({ id: reviewAssignment.id })
@@ -589,7 +616,11 @@ export const reviewService = {
         .for("update");
       if (!lockedAssignment) throw new NotFoundError();
       if (final) {
-        await tx.select({ id: rubric.id }).from(rubric).where(eq(rubric.id, rubricRow.id)).for("update");
+        await tx
+          .select({ id: rubric.id })
+          .from(rubric)
+          .where(eq(rubric.id, rubricRow.id))
+          .for("update");
       }
       const [existing] = await tx
         .select()
@@ -597,7 +628,9 @@ export const reviewService = {
         .where(and(updateAccess, eq(review.assignmentId, assignmentId)))
         .for("update");
       if (existing && existing.rubricId !== rubricRow.id) {
-        throw new ConflictError("The rubric changed while this review was opened. Reload and try again.");
+        throw new ConflictError(
+          "The rubric changed while this review was opened. Reload and try again.",
+        );
       }
       if (existing?.status === "submitted" && !final) validateInput(input, criteria, true);
       if (existing?.status === "submitted" && !existing.submittedAt) {
@@ -609,12 +642,17 @@ export const reviewService = {
         );
       }
       if (existing?.status === "submitted" && !final && !cycle.reviewClosesAt) {
-        throw new ConflictError("Submitted reviews are locked because this cycle has no review deadline.");
+        throw new ConflictError(
+          "Submitted reviews are locked because this cycle has no review deadline.",
+        );
       }
 
       let reviewId = existing?.id;
       if (!existing) {
-        assertCan(ability, "create", "Review", { teamId: assigned.teamId, reviewerId: assigned.reviewerId });
+        assertCan(ability, "create", "Review", {
+          teamId: assigned.teamId,
+          reviewerId: assigned.reviewerId,
+        });
         const [created] = await tx
           .insert(review)
           .values({
@@ -634,7 +672,10 @@ export const reviewService = {
           .returning({ id: review.id });
         reviewId = created!.id;
       } else {
-        assertCan(ability, "update", "Review", { teamId: existing.teamId, reviewerId: existing.reviewerId });
+        assertCan(ability, "update", "Review", {
+          teamId: existing.teamId,
+          reviewerId: existing.reviewerId,
+        });
         await tx
           .update(review)
           .set({
@@ -642,7 +683,7 @@ export const reviewService = {
             recommendation: input.recommendation,
             confidence: input.confidence,
             comments: input.comments,
-            submittedAt: final ? existing.submittedAt ?? now : existing.submittedAt,
+            submittedAt: final ? (existing.submittedAt ?? now) : existing.submittedAt,
             updatedAt: now,
           })
           .where(and(updateAccess, eq(review.id, existing.id)));

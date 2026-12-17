@@ -1,7 +1,7 @@
+import { permissionGrant, recruitmentCycle } from "@recruit/db/schema";
 import request from "supertest";
 import { describe, expect, it } from "vitest";
 
-import { permissionGrant, recruitmentCycle } from "@recruit/db/schema";
 import { app } from "../src/app.ts";
 import { authHeader, seedApplicant } from "./fixtures.ts";
 import { testDb } from "./harness.ts";

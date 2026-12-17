@@ -700,7 +700,10 @@ describe("visibility rules are checked at publish", () => {
 
   it("keeps form creation and authoring read-only after cycle archival", async () => {
     const staff = await editor();
-    await testDb.update(recruitmentCycle).set({ status: "archived" }).where(eq(recruitmentCycle.id, cycleId));
+    await testDb
+      .update(recruitmentCycle)
+      .set({ status: "archived" })
+      .where(eq(recruitmentCycle.id, cycleId));
 
     const created = await request(app)
       .post(`/v1/cycles/${cycleId}/forms`)

@@ -144,9 +144,7 @@ beforeEach(async () => {
     cycleId,
     otherCycleId,
   });
-  orgAdminHeaders = (
-    await seedStaff("adv-orgadmin", { role: "org_admin", cycleId })
-  ).headers;
+  orgAdminHeaders = (await seedStaff("adv-orgadmin", { role: "org_admin", cycleId })).headers;
 });
 
 const QUESTION = { questionKey: "major", type: "short_text", label: "Your major", required: true };
@@ -154,10 +152,7 @@ const QUESTION = { questionKey: "major", type: "short_text", label: "Your major"
 /** Every staff route on a Labrador row, as one request each. */
 const ROUTES: Record<string, (h: Record<string, string>) => request.Test> = {
   "create a committee form": (h) =>
-    request(app)
-      .post(`/v1/cycles/${cycleId}/forms`)
-      .set(h)
-      .send({ openingId: labradorOpeningId }),
+    request(app).post(`/v1/cycles/${cycleId}/forms`).set(h).send({ openingId: labradorOpeningId }),
   "read the draft": (h) => request(app).get(`/v1/forms/${labradorForm}/draft`).set(h),
   "rename the form": (h) =>
     request(app).patch(`/v1/forms/${labradorForm}/draft`).set(h).send({ title: "Renamed" }),

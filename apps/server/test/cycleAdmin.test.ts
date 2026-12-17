@@ -1,7 +1,14 @@
+import {
+  auditEvent,
+  form,
+  formVersion,
+  recruitmentCycle,
+  recruitmentOpening,
+  team,
+} from "@recruit/db/schema";
 import request from "supertest";
 import { beforeEach, describe, expect, it } from "vitest";
 
-import { auditEvent, form, formVersion, recruitmentCycle, recruitmentOpening, team } from "@recruit/db/schema";
 import { app } from "../src/app.ts";
 import { authHeader, seedApplicant, seedStaff } from "./fixtures.ts";
 import { resetDb, testDb } from "./harness.ts";
@@ -124,9 +131,18 @@ describe("cycle and opening setup", () => {
       slug: "labrador",
       name: "Labrador",
     });
-    await request(app).post(`/v1/admin/cycles/${cycle.body.id}/openings`).set(adminHeaders).send({ teamId: design.body.id });
-    await request(app).post(`/v1/admin/cycles/${cycle.body.id}/openings`).set(adminHeaders).send({ teamId: labrador.body.id });
-    await request(app).post(`/v1/admin/cycles/${otherCycle.body.id}/openings`).set(adminHeaders).send({ teamId: design.body.id });
+    await request(app)
+      .post(`/v1/admin/cycles/${cycle.body.id}/openings`)
+      .set(adminHeaders)
+      .send({ teamId: design.body.id });
+    await request(app)
+      .post(`/v1/admin/cycles/${cycle.body.id}/openings`)
+      .set(adminHeaders)
+      .send({ teamId: labrador.body.id });
+    await request(app)
+      .post(`/v1/admin/cycles/${otherCycle.body.id}/openings`)
+      .set(adminHeaders)
+      .send({ teamId: design.body.id });
     const director = await seedStaff("design-director", {
       role: "committee_director",
       teamId: design.body.id,
@@ -159,12 +175,15 @@ describe("cycle and opening setup", () => {
   });
 
   it("requires an explicit legal cycle step and audits the actor and status change", async () => {
-    const cycle = await request(app).post("/v1/admin/cycles").set(adminHeaders).send({
-      slug: "fall-2027",
-      name: "Fall 2027",
-      opensAt: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
-      closesAt: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
-    });
+    const cycle = await request(app)
+      .post("/v1/admin/cycles")
+      .set(adminHeaders)
+      .send({
+        slug: "fall-2027",
+        name: "Fall 2027",
+        opensAt: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
+        closesAt: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
+      });
     const skipped = await request(app)
       .post(`/v1/admin/cycles/${cycle.body.id}/transition`)
       .set(adminHeaders)
@@ -179,15 +198,18 @@ describe("cycle and opening setup", () => {
       .post(`/v1/admin/cycles/${cycle.body.id}/openings`)
       .set(adminHeaders)
       .send({ teamId: teamResponse.body.id });
-    const [formRow] = await testDb.insert(form).values({
-      cycleId: cycle.body.id,
-      teamId: teamResponse.body.id,
-      openingId: opening.body.id,
-      kind: "committee",
-      title: "Design application",
-      createdAt: new Date(),
-      updatedAt: new Date(),
-    }).returning({ id: form.id });
+    const [formRow] = await testDb
+      .insert(form)
+      .values({
+        cycleId: cycle.body.id,
+        teamId: teamResponse.body.id,
+        openingId: opening.body.id,
+        kind: "committee",
+        title: "Design application",
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      })
+      .returning({ id: form.id });
     await testDb.insert(formVersion).values({
       formId: formRow!.id,
       version: 1,
@@ -283,12 +305,15 @@ describe("cycle and opening setup", () => {
   });
 
   it("opens a team only after its cycle is scheduled and its form is published", async () => {
-    const cycle = await request(app).post("/v1/admin/cycles").set(adminHeaders).send({
-      slug: "fall-2027",
-      name: "Fall 2027",
-      opensAt: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
-      closesAt: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
-    });
+    const cycle = await request(app)
+      .post("/v1/admin/cycles")
+      .set(adminHeaders)
+      .send({
+        slug: "fall-2027",
+        name: "Fall 2027",
+        opensAt: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
+        closesAt: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
+      });
     const teamResponse = await request(app).post("/v1/admin/teams").set(adminHeaders).send({
       slug: "design",
       name: "Design",
@@ -297,15 +322,18 @@ describe("cycle and opening setup", () => {
       .post(`/v1/admin/cycles/${cycle.body.id}/openings`)
       .set(adminHeaders)
       .send({ teamId: teamResponse.body.id });
-    const [formRow] = await testDb.insert(form).values({
-      cycleId: cycle.body.id,
-      teamId: teamResponse.body.id,
-      openingId: opening.body.id,
-      kind: "committee",
-      title: "Design application",
-      createdAt: new Date(),
-      updatedAt: new Date(),
-    }).returning({ id: form.id });
+    const [formRow] = await testDb
+      .insert(form)
+      .values({
+        cycleId: cycle.body.id,
+        teamId: teamResponse.body.id,
+        openingId: opening.body.id,
+        kind: "committee",
+        title: "Design application",
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      })
+      .returning({ id: form.id });
     await testDb.insert(formVersion).values({
       formId: formRow!.id,
       version: 1,
@@ -381,11 +409,14 @@ describe("cycle and opening setup", () => {
   });
 
   it("refuses to open an opening whose form is not published", async () => {
-    const cycle = await request(app).post("/v1/admin/cycles").set(adminHeaders).send({
-      slug: "fall-2027",
-      name: "Fall 2027",
-      opensAt: new Date(Date.now() - 60_000).toISOString(),
-    });
+    const cycle = await request(app)
+      .post("/v1/admin/cycles")
+      .set(adminHeaders)
+      .send({
+        slug: "fall-2027",
+        name: "Fall 2027",
+        opensAt: new Date(Date.now() - 60_000).toISOString(),
+      });
     const teamResponse = await request(app).post("/v1/admin/teams").set(adminHeaders).send({
       slug: "design",
       name: "Design",

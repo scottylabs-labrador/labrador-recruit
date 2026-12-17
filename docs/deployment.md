@@ -179,7 +179,6 @@ client is unregistered or `PASSWORD_SIGN_IN=on`; a deployment with a missing
 OIDC client must be fixed rather than opened to password login. Local password
 accounts remain a development convenience and do not grant staff permissions.
 
-
 ### The generated secret is not where the path suggests
 
 Goldador derives the OpenBao path from the client id by splitting on `-`:

@@ -3,7 +3,11 @@ import { Controller, Get, Path, Query, Request, Route, Security, SuccessResponse
 
 import { BEARER_AUTH, OIDC_AUTH } from "../lib/authentication.ts";
 import { getAbilityFor } from "../lib/authorize.ts";
-import { committeeService } from "../services/committeeService.ts";
+import {
+  committeeService,
+  type ApplicantRow,
+  type StaffApplicationDetail,
+} from "../services/committeeService.ts";
 
 @Route("cycles")
 export class CommitteeController extends Controller {
@@ -36,7 +40,10 @@ export class StaffApplicationController extends Controller {
   @Security(OIDC_AUTH)
   @Security(BEARER_AUTH)
   @SuccessResponse(200)
-  async getApplication(@Request() req: ExpressRequest, @Path() applicationId: string) {
+  async getApplication(
+    @Request() req: ExpressRequest,
+    @Path() applicationId: string,
+  ): Promise<StaffApplicationDetail> {
     const cycleId = await committeeService.applicationCycleId(applicationId);
     return await committeeService.getApplication(
       await getAbilityFor(req, cycleId),

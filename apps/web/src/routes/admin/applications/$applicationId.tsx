@@ -3,7 +3,13 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { DynamicFormRenderer } from "@/components/forms";
 import { Badge } from "@/components/ui/badge.tsx";
 import { Button, buttonVariants } from "@/components/ui/button.tsx";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card.tsx";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card.tsx";
 import { Skeleton } from "@/components/ui/skeleton.tsx";
 import { $api } from "@/lib/apiClient";
 import { cn } from "@/lib/utils";
@@ -47,7 +53,8 @@ function StaffApplicationPage() {
       <main className="mx-auto max-w-3xl px-5 py-12">
         <h1 className="text-xl font-semibold">Application unavailable</h1>
         <p className="mt-2 text-sm leading-6 text-muted-foreground">
-          This application may not exist, may belong to another committee, or may not be assigned to your reviewer account.
+          This application may not exist, may belong to another committee, or may not be assigned to
+          your reviewer account.
         </p>
       </main>
     );
@@ -68,12 +75,19 @@ function StaffApplicationPage() {
         </Link>
 
         <header className="mt-5 rounded-3xl bg-slate-950 px-6 py-7 text-white shadow-lg shadow-slate-950/10 sm:px-8">
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-cyan-300">{application.teamName} · {application.cycleName}</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-cyan-300">
+            {application.teamName} · {application.cycleName}
+          </p>
           <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
             <div>
-              <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{application.applicantName}</h1>
+              <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
+                {application.applicantName}
+              </h1>
               <p className="mt-2 text-sm text-slate-300">
-                Submitted {application.submittedAt ? new Date(application.submittedAt).toLocaleString() : "date unavailable"}
+                Submitted{" "}
+                {application.submittedAt
+                  ? new Date(application.submittedAt).toLocaleString()
+                  : "date unavailable"}
               </p>
             </div>
             <Badge className="w-fit border-cyan-300/30 bg-cyan-300/10 text-cyan-100">
@@ -84,17 +98,26 @@ function StaffApplicationPage() {
 
         <div className="mt-6 grid gap-5 lg:grid-cols-[minmax(0,1fr)_300px]">
           <section aria-labelledby="submitted-material-heading" className="space-y-5">
-            <h2 id="submitted-material-heading" className="sr-only">Applicant-submitted material</h2>
+            <h2 id="submitted-material-heading" className="sr-only">
+              Applicant-submitted material
+            </h2>
             <ResponseCard title="Shared application" response={application.commonResponse} />
-            <ResponseCard title={`${application.teamName} application`} response={application.committeeResponse} />
+            <ResponseCard
+              title={`${application.teamName} application`}
+              response={application.committeeResponse}
+            />
           </section>
 
           <aside aria-labelledby="evaluation-heading">
             <Card className="rounded-2xl border-amber-200 bg-amber-50/70 shadow-sm">
               <CardHeader>
-                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-amber-800">Staff only</p>
+                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-amber-800">
+                  Staff only
+                </p>
                 <CardTitle id="evaluation-heading">Internal evaluation</CardTitle>
-                <CardDescription>Reviewer assignment and progress for this application.</CardDescription>
+                <CardDescription>
+                  Reviewer assignment and progress for this application.
+                </CardDescription>
               </CardHeader>
               <CardContent>
                 {application.reviewerAssignments === null ? (
@@ -106,7 +129,10 @@ function StaffApplicationPage() {
                 ) : (
                   <ul className="space-y-3">
                     {application.reviewerAssignments.map((reviewer, index) => (
-                      <li key={`${reviewer.reviewerName}-${index}`} className="flex items-center justify-between gap-3 rounded-lg border border-amber-200 bg-white/80 px-3 py-2">
+                      <li
+                        key={`${reviewer.reviewerName}-${index}`}
+                        className="flex items-center justify-between gap-3 rounded-lg border border-amber-200 bg-white/80 px-3 py-2"
+                      >
                         <span className="text-sm font-medium">{reviewer.reviewerName}</span>
                         <Badge variant={reviewer.status === "cancelled" ? "muted" : "outline"}>
                           {humanStatus(reviewer.status)}
@@ -132,17 +158,27 @@ function ResponseCard({
   response,
 }: {
   title: string;
-  response: { title: string; questions: import("@recruit/common").QuestionDefinition[]; answers: import("@recruit/common").AnswerMap } | null;
+  response: {
+    title: string;
+    questions: import("@recruit/common").QuestionDefinition[];
+    answers: import("@recruit/common").AnswerMap;
+  } | null;
 }) {
   return (
     <Card className="rounded-2xl border-slate-200 shadow-sm">
       <CardHeader>
         <CardTitle>{title}</CardTitle>
-        <CardDescription>{response?.title ?? "No submitted response is available."}</CardDescription>
+        <CardDescription>
+          {response?.title ?? "No submitted response is available."}
+        </CardDescription>
       </CardHeader>
       <CardContent>
         {response ? (
-          <DynamicFormRenderer questions={response.questions} answers={response.answers} mode="readonly" />
+          <DynamicFormRenderer
+            questions={response.questions}
+            answers={response.answers}
+            mode="readonly"
+          />
         ) : (
           <p className="text-sm text-muted-foreground">No submitted answers.</p>
         )}

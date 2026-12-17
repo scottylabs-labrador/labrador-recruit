@@ -1,8 +1,8 @@
 import { screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
-import { renderApp } from "./render.tsx";
 import { setAvailableSurfaces, setSession } from "./msw/handlers.ts";
+import { renderApp } from "./render.tsx";
 
 describe("staff workspace landing", () => {
   it("shows each cycle the server says the caller can access", async () => {

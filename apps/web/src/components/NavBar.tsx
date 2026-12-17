@@ -60,20 +60,20 @@ export function NavBar() {
             ) : null}
             {auth?.user && available?.staff ? (
               <>
-              <Link
-                to="/admin"
-                className="inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-slate-300 transition hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300"
-              >
-                <BriefcaseBusiness className="size-4 text-slate-400" aria-hidden="true" />
-                Staff workspace
-              </Link>
-              <Link
-                to="/review"
-                className="inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-slate-300 transition hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300"
-              >
-                <Star className="size-4 text-slate-400" aria-hidden="true" />
-                Review queue
-              </Link>
+                <Link
+                  to="/admin"
+                  className="inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-slate-300 transition hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300"
+                >
+                  <BriefcaseBusiness className="size-4 text-slate-400" aria-hidden="true" />
+                  Staff workspace
+                </Link>
+                <Link
+                  to="/review"
+                  className="inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-slate-300 transition hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300"
+                >
+                  <Star className="size-4 text-slate-400" aria-hidden="true" />
+                  Review queue
+                </Link>
               </>
             ) : null}
             {auth?.user && available?.adminSetup ? (

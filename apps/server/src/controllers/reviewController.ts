@@ -80,7 +80,13 @@ export class ReviewController extends Controller {
     @Body() body: ReviewBody,
   ): Promise<ReviewAssignmentDetail> {
     const { ability, userId } = await getScope(req, cycleId);
-    return await reviewService.saveDraft(ability, userId, assignmentId, cycleId, body as SaveReviewInput);
+    return await reviewService.saveDraft(
+      ability,
+      userId,
+      assignmentId,
+      cycleId,
+      body as SaveReviewInput,
+    );
   }
 
   /** Submit is distinct from autosave and is the action that unblinds peers. */

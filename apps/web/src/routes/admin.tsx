@@ -95,7 +95,10 @@ function AdminHome() {
         </section>
       ) : (
         <section aria-labelledby="cycle-list" className="mt-8">
-          <h2 id="cycle-list" className="text-sm font-semibold uppercase tracking-wide text-slate-600">
+          <h2
+            id="cycle-list"
+            className="text-sm font-semibold uppercase tracking-wide text-slate-600"
+          >
             Your cycles
           </h2>
           <ul className="mt-3 grid gap-4 sm:grid-cols-2">
@@ -111,7 +114,9 @@ function AdminHome() {
                     </span>
                     <span className="mt-1 block text-sm text-slate-500">Manage team forms</span>
                   </span>
-                  <span aria-hidden="true" className="text-xl text-sky-700">→</span>
+                  <span aria-hidden="true" className="text-xl text-sky-700">
+                    →
+                  </span>
                 </Link>
               </li>
             ))}

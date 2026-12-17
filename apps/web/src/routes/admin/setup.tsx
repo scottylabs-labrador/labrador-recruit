@@ -4,7 +4,13 @@ import { toast } from "react-toastify";
 
 import { Badge } from "@/components/ui/badge.tsx";
 import { Button } from "@/components/ui/button.tsx";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card.tsx";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card.tsx";
 import { FieldHint, Input, Label, Select, Textarea } from "@/components/ui/field.tsx";
 import { Skeleton } from "@/components/ui/skeleton.tsx";
 import { $api } from "@/lib/apiClient";
@@ -72,16 +78,24 @@ function RecruitmentSetupPage() {
       void openings.refetch();
       toast.success("Cycle status updated.");
     },
-    onError: () => toast.error("The cycle could not move to that status. Check its dates and setup."),
+    onError: () =>
+      toast.error("The cycle could not move to that status. Check its dates and setup."),
   });
-  const transitionOpening = $api.useMutation("post", "/admin/cycles/{cycleId}/openings/{openingId}/transition", {
-    onSuccess: () => {
-      setConfirmOpeningId(null);
-      void openings.refetch();
-      toast.success("Team opening status updated.");
+  const transitionOpening = $api.useMutation(
+    "post",
+    "/admin/cycles/{cycleId}/openings/{openingId}/transition",
+    {
+      onSuccess: () => {
+        setConfirmOpeningId(null);
+        void openings.refetch();
+        toast.success("Team opening status updated.");
+      },
+      onError: () =>
+        toast.error(
+          "The opening could not move to that status. Check the cycle and published form.",
+        ),
     },
-    onError: () => toast.error("The opening could not move to that status. Check the cycle and published form."),
-  });
+  );
 
   const canManageSetup = !cycles.isPending && !cycles.isError && !teams.isPending && !teams.isError;
   const selectedCycle = cycles.data?.find((cycle) => cycle.id === selectedCycleId);
@@ -114,15 +128,22 @@ function RecruitmentSetupPage() {
     <main className="min-h-[calc(100vh-4rem)] bg-slate-50">
       <div className="mx-auto w-full max-w-6xl px-5 py-8 sm:px-8 sm:py-10">
         <header className="mb-8 overflow-hidden rounded-3xl bg-slate-950 px-6 py-7 text-white shadow-lg shadow-slate-950/10 sm:px-8">
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-cyan-300">ScottyLabs Recruit</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-cyan-300">
+            ScottyLabs Recruit
+          </p>
           <div className="mt-3 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div>
-              <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Recruitment setup</h1>
+              <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
+                Recruitment setup
+              </h1>
               <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-300">
-                Create a cycle, organize participating teams, then add one draft opening for each team.
+                Create a cycle, organize participating teams, then add one draft opening for each
+                team.
               </p>
             </div>
-            <Badge className="w-fit border-cyan-300/30 bg-cyan-300/10 text-cyan-100">Staff workspace</Badge>
+            <Badge className="w-fit border-cyan-300/30 bg-cyan-300/10 text-cyan-100">
+              Staff workspace
+            </Badge>
           </div>
         </header>
 
@@ -131,7 +152,9 @@ function RecruitmentSetupPage() {
             <div className="h-1 bg-gradient-to-r from-sky-500 via-cyan-400 to-emerald-400" />
             <CardHeader>
               <CardTitle>Create a recruitment cycle</CardTitle>
-              <CardDescription>Every new cycle begins in Draft and starts with no applicant access.</CardDescription>
+              <CardDescription>
+                Every new cycle begins in Draft and starts with no applicant access.
+              </CardDescription>
             </CardHeader>
             <CardContent>
               <form
@@ -157,17 +180,35 @@ function RecruitmentSetupPage() {
                   </div>
                   <div className="grid gap-1.5">
                     <Label htmlFor="cycle-slug">URL slug</Label>
-                    <Input id="cycle-slug" name="slug" required pattern="[a-z0-9]+(?:-[a-z0-9]+)*" placeholder="fall-2027" />
+                    <Input
+                      id="cycle-slug"
+                      name="slug"
+                      required
+                      pattern="[a-z0-9]+(?:-[a-z0-9]+)*"
+                      placeholder="fall-2027"
+                    />
                   </div>
                 </div>
                 <div className="grid gap-1.5">
                   <Label htmlFor="cycle-description">Description</Label>
-                  <Textarea id="cycle-description" name="description" placeholder="A short description for applicants." />
+                  <Textarea
+                    id="cycle-description"
+                    name="description"
+                    placeholder="A short description for applicants."
+                  />
                 </div>
                 <div className="grid gap-1.5">
                   <Label htmlFor="cycle-time-zone">Deadline time zone</Label>
-                  <Input id="cycle-time-zone" name="timeZone" required defaultValue="America/New_York" />
-                  <FieldHint>Use an IANA time zone such as America/New_York. Deadlines are enforced by the server.</FieldHint>
+                  <Input
+                    id="cycle-time-zone"
+                    name="timeZone"
+                    required
+                    defaultValue="America/New_York"
+                  />
+                  <FieldHint>
+                    Use an IANA time zone such as America/New_York. Deadlines are enforced by the
+                    server.
+                  </FieldHint>
                 </div>
                 <Button type="submit" disabled={createCycle.isPending}>
                   {createCycle.isPending ? "Creating…" : "Create draft cycle"}
@@ -180,7 +221,9 @@ function RecruitmentSetupPage() {
             <div className="h-1 bg-gradient-to-r from-emerald-500 via-cyan-400 to-sky-500" />
             <CardHeader>
               <CardTitle>Team directory</CardTitle>
-              <CardDescription>Teams can be reused across cycles. Parent teams are optional.</CardDescription>
+              <CardDescription>
+                Teams can be reused across cycles. Parent teams are optional.
+              </CardDescription>
             </CardHeader>
             <CardContent>
               <form
@@ -206,19 +249,31 @@ function RecruitmentSetupPage() {
                   </div>
                   <div className="grid gap-1.5">
                     <Label htmlFor="team-slug">URL slug</Label>
-                    <Input id="team-slug" name="slug" required pattern="[a-z0-9]+(?:-[a-z0-9]+)*" placeholder="design" />
+                    <Input
+                      id="team-slug"
+                      name="slug"
+                      required
+                      pattern="[a-z0-9]+(?:-[a-z0-9]+)*"
+                      placeholder="design"
+                    />
                   </div>
                 </div>
                 <div className="grid gap-1.5">
                   <Label htmlFor="team-description">Description</Label>
-                  <Textarea id="team-description" name="description" placeholder="What this team works on." />
+                  <Textarea
+                    id="team-description"
+                    name="description"
+                    placeholder="What this team works on."
+                  />
                 </div>
                 <div className="grid gap-1.5">
                   <Label htmlFor="parent-team">Parent team</Label>
                   <Select id="parent-team" name="parentTeamId" defaultValue="">
                     <option value="">No parent team</option>
                     {teams.data?.map((team) => (
-                      <option key={team.id} value={team.id}>{team.name}</option>
+                      <option key={team.id} value={team.id}>
+                        {team.name}
+                      </option>
                     ))}
                   </Select>
                 </div>
@@ -228,7 +283,10 @@ function RecruitmentSetupPage() {
               </form>
               <ul className="mt-6 divide-y divide-slate-100 rounded-xl border border-slate-100">
                 {teams.data?.map((team) => (
-                  <li key={team.id} className="flex items-center justify-between gap-3 px-3 py-2.5 text-sm">
+                  <li
+                    key={team.id}
+                    className="flex items-center justify-between gap-3 px-3 py-2.5 text-sm"
+                  >
                     <span className="font-medium text-slate-900">{team.name}</span>
                     <span className="text-xs text-slate-500">/{team.slug}</span>
                   </li>
@@ -242,16 +300,24 @@ function RecruitmentSetupPage() {
           <div className="h-1 bg-gradient-to-r from-violet-500 via-sky-400 to-cyan-400" />
           <CardHeader>
             <CardTitle>Cycle openings</CardTitle>
-            <CardDescription>Openings are created as drafts. Archived cycles stay read-only.</CardDescription>
+            <CardDescription>
+              Openings are created as drafts. Archived cycles stay read-only.
+            </CardDescription>
           </CardHeader>
           <CardContent>
             <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)]">
               <div className="grid gap-1.5">
                 <Label htmlFor="selected-cycle">Select a cycle</Label>
-                <Select id="selected-cycle" value={selectedCycleId} onChange={(event) => setSelectedCycleId(event.target.value)}>
+                <Select
+                  id="selected-cycle"
+                  value={selectedCycleId}
+                  onChange={(event) => setSelectedCycleId(event.target.value)}
+                >
                   <option value="">Choose a cycle</option>
                   {cycles.data?.map((cycle) => (
-                    <option key={cycle.id} value={cycle.id}>{cycle.name} · {cycle.status.replaceAll("_", " ")}</option>
+                    <option key={cycle.id} value={cycle.id}>
+                      {cycle.name} · {cycle.status.replaceAll("_", " ")}
+                    </option>
                   ))}
                 </Select>
               </div>
@@ -276,13 +342,20 @@ function RecruitmentSetupPage() {
                     <div className="grid gap-1.5">
                       <Label htmlFor="opening-team">Team for this opening</Label>
                       <Select id="opening-team" name="teamId" required defaultValue="">
-                        <option value="" disabled>Select a team</option>
+                        <option value="" disabled>
+                          Select a team
+                        </option>
                         {teams.data?.map((team) => (
-                          <option key={team.id} value={team.id}>{team.name}</option>
+                          <option key={team.id} value={team.id}>
+                            {team.name}
+                          </option>
                         ))}
                       </Select>
                     </div>
-                    <Button type="submit" disabled={createOpening.isPending || teams.data?.length === 0}>
+                    <Button
+                      type="submit"
+                      disabled={createOpening.isPending || teams.data?.length === 0}
+                    >
                       {createOpening.isPending ? "Adding…" : "Add draft opening"}
                     </Button>
                   </form>
@@ -291,7 +364,9 @@ function RecruitmentSetupPage() {
             </div>
 
             {selectedCycleId === "" ? (
-              <p className="mt-5 text-sm text-slate-500">Choose a cycle to see its openings and add teams.</p>
+              <p className="mt-5 text-sm text-slate-500">
+                Choose a cycle to see its openings and add teams.
+              </p>
             ) : openings.isPending ? (
               <Skeleton className="mt-5 h-20 w-full" />
             ) : openings.isError ? (
@@ -300,39 +375,69 @@ function RecruitmentSetupPage() {
               </p>
             ) : openings.data?.length === 0 ? (
               <p className="mt-5 rounded-xl border border-dashed border-slate-200 p-5 text-sm text-slate-500">
-                No openings yet. Add one for a team above; it will stay a draft until an authorized director opens it.
+                No openings yet. Add one for a team above; it will stay a draft until an authorized
+                director opens it.
               </p>
             ) : (
               <>
-                {selectedCycle !== undefined && !isArchived && nextCycleStatus(selectedCycle.status) !== null ? (
+                {selectedCycle !== undefined &&
+                !isArchived &&
+                nextCycleStatus(selectedCycle.status) !== null ? (
                   <div className="mt-5 rounded-xl border border-sky-100 bg-sky-50 p-4">
                     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                       <div>
                         <p className="text-sm font-semibold text-slate-900">Cycle status</p>
-                        <p className="mt-1 text-sm text-slate-600">Current: {selectedCycle.status.replaceAll("_", " ")}</p>
+                        <p className="mt-1 text-sm text-slate-600">
+                          Current: {selectedCycle.status.replaceAll("_", " ")}
+                        </p>
                       </div>
                       {confirmCycleStatus === null ? (
-                        <Button variant="outline" onClick={() => setConfirmCycleStatus(nextCycleStatus(selectedCycle.status))}>
+                        <Button
+                          variant="outline"
+                          onClick={() =>
+                            setConfirmCycleStatus(nextCycleStatus(selectedCycle.status))
+                          }
+                        >
                           Review next step
                         </Button>
                       ) : (
                         <div className="rounded-lg border border-sky-200 bg-white p-3 sm:max-w-md">
                           <p className="text-sm text-slate-800">
-                            Move this cycle from <strong>{selectedCycle.status.replaceAll("_", " ")}</strong> to <strong>{confirmCycleStatus.replaceAll("_", " ")}</strong>?
+                            Move this cycle from{" "}
+                            <strong>{selectedCycle.status.replaceAll("_", " ")}</strong> to{" "}
+                            <strong>{confirmCycleStatus.replaceAll("_", " ")}</strong>?
                           </p>
-                          <p className="mt-1 text-xs leading-5 text-slate-500">This action is checked and recorded in the audit log. Server time controls opening dates.</p>
+                          <p className="mt-1 text-xs leading-5 text-slate-500">
+                            This action is checked and recorded in the audit log. Server time
+                            controls opening dates.
+                          </p>
                           <div className="mt-3 flex gap-2">
                             <Button
                               size="sm"
                               disabled={transitionCycle.isPending}
-                              onClick={() => transitionCycle.mutate({
-                                params: { path: { cycleId: selectedCycleId } },
-                                body: { status: confirmCycleStatus as "scheduled" | "open" | "closed" | "reviewing" | "archived" },
-                              })}
+                              onClick={() =>
+                                transitionCycle.mutate({
+                                  params: { path: { cycleId: selectedCycleId } },
+                                  body: {
+                                    status: confirmCycleStatus as
+                                      | "scheduled"
+                                      | "open"
+                                      | "closed"
+                                      | "reviewing"
+                                      | "archived",
+                                  },
+                                })
+                              }
                             >
                               {transitionCycle.isPending ? "Updating…" : "Confirm transition"}
                             </Button>
-                            <Button size="sm" variant="ghost" onClick={() => setConfirmCycleStatus(null)}>Cancel</Button>
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              onClick={() => setConfirmCycleStatus(null)}
+                            >
+                              Cancel
+                            </Button>
                           </div>
                         </div>
                       )}
@@ -341,9 +446,17 @@ function RecruitmentSetupPage() {
                 ) : null}
                 <ul className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
                   {openings.data?.map((opening) => {
-                    const nextStatus = opening.status === "draft" ? "open" : opening.status === "open" ? "closed" : null;
+                    const nextStatus =
+                      opening.status === "draft"
+                        ? "open"
+                        : opening.status === "open"
+                          ? "closed"
+                          : null;
                     return (
-                      <li key={opening.openingId} className="rounded-xl border border-slate-200 bg-white p-4">
+                      <li
+                        key={opening.openingId}
+                        className="rounded-xl border border-slate-200 bg-white p-4"
+                      >
                         <div className="flex items-start justify-between gap-4">
                           <div>
                             <p className="font-semibold text-slate-900">{opening.teamName}</p>
@@ -366,21 +479,38 @@ function RecruitmentSetupPage() {
                                   <Button
                                     size="sm"
                                     disabled={transitionOpening.isPending}
-                                    onClick={() => transitionOpening.mutate({
-                                      params: { path: { cycleId: selectedCycleId, openingId: opening.openingId } },
-                                      body: { status: nextStatus },
-                                    })}
+                                    onClick={() =>
+                                      transitionOpening.mutate({
+                                        params: {
+                                          path: {
+                                            cycleId: selectedCycleId,
+                                            openingId: opening.openingId,
+                                          },
+                                        },
+                                        body: { status: nextStatus },
+                                      })
+                                    }
                                   >
                                     {transitionOpening.isPending ? "Updating…" : "Confirm"}
                                   </Button>
-                                  <Button size="sm" variant="ghost" onClick={() => setConfirmOpeningId(null)}>Cancel</Button>
+                                  <Button
+                                    size="sm"
+                                    variant="ghost"
+                                    onClick={() => setConfirmOpeningId(null)}
+                                  >
+                                    Cancel
+                                  </Button>
                                 </div>
                               </div>
                             ) : (
                               <Button
                                 size="sm"
                                 variant="outline"
-                                disabled={nextStatus === "open" && selectedCycle?.status !== "scheduled" && selectedCycle?.status !== "open"}
+                                disabled={
+                                  nextStatus === "open" &&
+                                  selectedCycle?.status !== "scheduled" &&
+                                  selectedCycle?.status !== "open"
+                                }
                                 onClick={() => setConfirmOpeningId(opening.openingId)}
                               >
                                 {nextStatus === "open" ? "Review opening" : "Review close"}

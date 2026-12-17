@@ -2,7 +2,14 @@ import type { AppAbility } from "@recruit/access-control";
 import { forSubject } from "@recruit/access-control";
 import type { QuestionConfig, QuestionDefinition, VisibilityRule } from "@recruit/common";
 import { CONTENT_ONLY_TYPES, validateFormRules } from "@recruit/common";
-import { form, formVersion, question, recruitmentCycle, recruitmentOpening, team } from "@recruit/db/schema";
+import {
+  form,
+  formVersion,
+  question,
+  recruitmentCycle,
+  recruitmentOpening,
+  team,
+} from "@recruit/db/schema";
 import { and, asc, desc, eq, max, sql } from "drizzle-orm";
 
 import { assertCan } from "../lib/authorize.ts";
@@ -369,9 +376,23 @@ export const formAuthoringService = {
     const now = new Date();
     const [created] = await db
       .insert(form)
-      .values({ cycleId, teamId, openingId: input.openingId ?? null, kind, title, createdAt: now, updatedAt: now })
+      .values({
+        cycleId,
+        teamId,
+        openingId: input.openingId ?? null,
+        kind,
+        title,
+        createdAt: now,
+        updatedAt: now,
+      })
       .onConflictDoNothing()
-      .returning({ formId: form.id, kind: form.kind, title: form.title, teamId: form.teamId, openingId: form.openingId });
+      .returning({
+        formId: form.id,
+        kind: form.kind,
+        title: form.title,
+        teamId: form.teamId,
+        openingId: form.openingId,
+      });
 
     if (!created) {
       throw new ConflictError("A form already exists for this opening or cycle.");

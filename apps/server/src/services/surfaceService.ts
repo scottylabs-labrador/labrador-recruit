@@ -58,7 +58,9 @@ export const surfaceService = {
       grants.some((grant) => {
         if (grant.cycleId !== null && grant.cycleId !== cycle.id) return false;
         if (grant.scope === "organization") return true;
-        return openings.some((opening) => opening.teamId === grant.teamId && opening.cycleId === cycle.id);
+        return openings.some(
+          (opening) => opening.teamId === grant.teamId && opening.cycleId === cycle.id,
+        );
       }),
     );
 
@@ -66,7 +68,9 @@ export const surfaceService = {
       applicant: true,
       staff: grants.length > 0,
       // Bootstrap access is intentionally separate from applicant-data access.
-      adminSetup: user.role === "admin" || grants.some((grant) => grant.role === "org_admin" && grant.cycleId === null),
+      adminSetup:
+        user.role === "admin" ||
+        grants.some((grant) => grant.role === "org_admin" && grant.cycleId === null),
       staffCycles,
     };
   },

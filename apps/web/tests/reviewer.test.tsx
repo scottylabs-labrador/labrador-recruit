@@ -63,7 +63,12 @@ describe("reviewer workspace", () => {
     await user.selectOptions(screen.getByRole("combobox", { name: /recommendation/i }), "yes");
     await user.selectOptions(screen.getByRole("combobox", { name: /confidence/i }), "high");
 
-    await waitFor(() => expect(screen.getByRole("button", { name: "Submit review" })).toHaveProperty("disabled", false));
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Submit review" })).toHaveProperty(
+        "disabled",
+        false,
+      ),
+    );
     expect(screen.queryByText("Peer review notes")).toBeNull();
     await user.click(screen.getByRole("button", { name: "Submit review" }));
 

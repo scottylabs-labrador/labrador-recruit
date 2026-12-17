@@ -1,3 +1,4 @@
+import type { CycleStatus } from "@recruit/common";
 import type { Request as ExpressRequest } from "express";
 import { Body, Controller, Get, Path, Post, Request, Route, Security, SuccessResponse } from "tsoa";
 
@@ -14,13 +15,83 @@ import type {
 } from "../services/cycleAdminService.ts";
 import { cycleAdminService } from "../services/cycleAdminService.ts";
 
+interface CycleDto {
+  id: string;
+  slug: string;
+  name: string;
+  description: string | null;
+  status: CycleStatus;
+  timeZone: string;
+  opensAt: Date | null;
+  closesAt: Date | null;
+  maxCommitteesPerApplicant: number | null;
+  requirePreferenceRanking: boolean;
+  reviewOpensAt: Date | null;
+  reviewClosesAt: Date | null;
+  decisionsReleasedAt: Date | null;
+  createdBy: string;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+interface TeamDto {
+  id: string;
+  slug: string;
+  name: string;
+  description: string | null;
+  parentTeamId: string | null;
+  active: boolean;
+  displayOrder: number;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+interface OpeningDto {
+  id: string;
+  cycleId: string;
+  teamId: string;
+  status: "draft" | "open" | "closed";
+  opensAt: Date | null;
+  closesAt: Date | null;
+  applicationLimit: number | null;
+  capacity: number | null;
+  minimumReviews: number | null;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+interface AdminOpeningDto {
+  openingId: string;
+  teamId: string;
+  teamSlug: string;
+  teamName: string;
+  status: "draft" | "open" | "closed";
+  opensAt: string | null;
+  closesAt: string | null;
+  applicationLimit: number | null;
+  capacity: number | null;
+  minimumReviews: number | null;
+  canManageApplicants: boolean;
+}
+
+interface CycleTransitionDto {
+  id: string;
+  status: CycleStatus;
+  updatedAt: string;
+}
+interface OpeningTransitionDto {
+  openingId: string;
+  status: "open" | "closed";
+  updatedAt: string;
+}
+
 @Route("admin")
 export class CycleAdminController extends Controller {
   @Get("cycles")
   @Security(OIDC_AUTH)
   @Security(BEARER_AUTH)
   @SuccessResponse(200)
-  async listCycles(@Request() req: ExpressRequest) {
+  async listCycles(@Request() req: ExpressRequest): Promise<CycleDto[]> {
     return await cycleAdminService.listCycles(await getAbilityFor(req, null));
   }
 
@@ -28,10 +99,17 @@ export class CycleAdminController extends Controller {
   @Security(OIDC_AUTH)
   @Security(BEARER_AUTH)
   @SuccessResponse(201)
-  async createCycle(@Request() req: ExpressRequest, @Body() body: CreateCycleInput) {
+  async createCycle(
+    @Request() req: ExpressRequest,
+    @Body() body: CreateCycleInput,
+  ): Promise<CycleDto> {
     const caller = await getAcUserFromRequest(req);
     if (caller.id === "") throw new AuthenticationError();
-    const result = await cycleAdminService.createCycle(await getAbilityFor(req, null), caller.id, body);
+    const result = await cycleAdminService.createCycle(
+      await getAbilityFor(req, null),
+      caller.id,
+      body,
+    );
     this.setStatus(201);
     return result;
   }
@@ -44,7 +122,7 @@ export class CycleAdminController extends Controller {
     @Request() req: ExpressRequest,
     @Path() cycleId: string,
     @Body() body: CycleTransitionInput,
-  ) {
+  ): Promise<CycleTransitionDto> {
     const caller = await getAcUserFromRequest(req);
     if (caller.id === "") throw new AuthenticationError();
     return await cycleAdminService.transitionCycle(
@@ -59,7 +137,7 @@ export class CycleAdminController extends Controller {
   @Security(OIDC_AUTH)
   @Security(BEARER_AUTH)
   @SuccessResponse(200)
-  async listTeams(@Request() req: ExpressRequest) {
+  async listTeams(@Request() req: ExpressRequest): Promise<TeamDto[]> {
     return await cycleAdminService.listTeams(await getAbilityFor(req, null));
   }
 
@@ -67,7 +145,10 @@ export class CycleAdminController extends Controller {
   @Security(OIDC_AUTH)
   @Security(BEARER_AUTH)
   @SuccessResponse(201)
-  async createTeam(@Request() req: ExpressRequest, @Body() body: CreateTeamInput) {
+  async createTeam(
+    @Request() req: ExpressRequest,
+    @Body() body: CreateTeamInput,
+  ): Promise<TeamDto> {
     const result = await cycleAdminService.createTeam(await getAbilityFor(req, null), body);
     this.setStatus(201);
     return result;
@@ -77,7 +158,10 @@ export class CycleAdminController extends Controller {
   @Security(OIDC_AUTH)
   @Security(BEARER_AUTH)
   @SuccessResponse(200)
-  async listOpenings(@Request() req: ExpressRequest, @Path() cycleId: string) {
+  async listOpenings(
+    @Request() req: ExpressRequest,
+    @Path() cycleId: string,
+  ): Promise<AdminOpeningDto[]> {
     return await cycleAdminService.listOpenings(await getAbilityFor(req, cycleId), cycleId);
   }
 
@@ -89,7 +173,7 @@ export class CycleAdminController extends Controller {
     @Request() req: ExpressRequest,
     @Path() cycleId: string,
     @Body() body: CreateOpeningInput,
-  ) {
+  ): Promise<OpeningDto> {
     const result = await cycleAdminService.createOpening(
       await getAbilityFor(req, cycleId),
       cycleId,
@@ -108,7 +192,7 @@ export class CycleAdminController extends Controller {
     @Path() cycleId: string,
     @Path() openingId: string,
     @Body() body: OpeningTransitionInput,
-  ) {
+  ): Promise<OpeningTransitionDto> {
     const caller = await getAcUserFromRequest(req);
     if (caller.id === "") throw new AuthenticationError();
     return await cycleAdminService.transitionOpening(

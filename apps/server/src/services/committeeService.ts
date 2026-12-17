@@ -1,6 +1,6 @@
-import type { AnswerMap, AnswerValue, QuestionDefinition } from "@recruit/common";
 import type { AppAbility } from "@recruit/access-control";
 import { drizzleWhere, forSubject, NotPermittedError } from "@recruit/access-control";
+import type { AnswerMap, AnswerValue, QuestionDefinition } from "@recruit/common";
 import {
   answer,
   application,
@@ -162,7 +162,12 @@ export const committeeService = {
     ability: AppAbility,
     teamId: string,
     cycleId: string,
-    opts: { search?: string; status?: string; sort?: "submittedAt" | "reviewProgress"; direction?: "asc" | "desc" },
+    opts: {
+      search?: string;
+      status?: string;
+      sort?: "submittedAt" | "reviewProgress";
+      direction?: "asc" | "desc";
+    },
   ): Promise<ApplicantRow[]> {
     validateUuid(teamId);
     validateUuid(cycleId);
@@ -175,7 +180,8 @@ export const committeeService = {
     const applicationWhere = visibleApplicationWhere(ability);
     const isDirector = ability.can("assign", forSubject("ReviewAssignment", { teamId }) as never);
     let sortOrder = desc(application.submittedAt);
-    if (opts.sort === "submittedAt" && opts.direction === "asc") sortOrder = asc(application.submittedAt);
+    if (opts.sort === "submittedAt" && opts.direction === "asc")
+      sortOrder = asc(application.submittedAt);
 
     const rows = await db
       .select({
@@ -195,31 +201,36 @@ export const committeeService = {
           eq(recruitmentOpening.cycleId, cycleId),
           eq(candidateProfile.cycleId, cycleId),
           isNotNull(application.submittedAt),
-          opts.status ? eq(application.status, opts.status as (typeof applicationStatus.enumValues)[number]) : undefined,
-          opts.search ? sql`lower(${user.name}) like ${`%${opts.search.toLowerCase()}%`}` : undefined,
+          opts.status
+            ? eq(application.status, opts.status as (typeof applicationStatus.enumValues)[number])
+            : undefined,
+          opts.search
+            ? sql`lower(${user.name}) like ${`%${opts.search.toLowerCase()}%`}`
+            : undefined,
         ),
       )
       .orderBy(sortOrder);
 
     const ids = rows.map((row) => row.applicationId);
-    const assignments = isDirector && ids.length > 0
-      ? await db
-          .select({
-            applicationId: reviewAssignment.applicationId,
-            status: review.status,
-            reviewerName: user.name,
-          })
-          .from(reviewAssignment)
-          .leftJoin(review, eq(review.assignmentId, reviewAssignment.id))
-          .innerJoin(user, eq(user.id, reviewAssignment.reviewerId))
-          .where(
-            and(
-              inArray(reviewAssignment.applicationId, ids),
-              eq(reviewAssignment.teamId, teamId),
-              ne(reviewAssignment.status, "cancelled"),
-            ),
-          )
-      : [];
+    const assignments =
+      isDirector && ids.length > 0
+        ? await db
+            .select({
+              applicationId: reviewAssignment.applicationId,
+              status: review.status,
+              reviewerName: user.name,
+            })
+            .from(reviewAssignment)
+            .leftJoin(review, eq(review.assignmentId, reviewAssignment.id))
+            .innerJoin(user, eq(user.id, reviewAssignment.reviewerId))
+            .where(
+              and(
+                inArray(reviewAssignment.applicationId, ids),
+                eq(reviewAssignment.teamId, teamId),
+                ne(reviewAssignment.status, "cancelled"),
+              ),
+            )
+        : [];
     const assigned = new Map<string, number>();
     const completed = new Map<string, number>();
     const reviewerNames = new Map<string, string[]>();
@@ -245,15 +256,23 @@ export const committeeService = {
     }));
     if (opts.sort === "reviewProgress") {
       result.sort((left, right) => {
-        const leftProgress = !left.assignedReviewers ? 0 : (left.completedReviews ?? 0) / left.assignedReviewers;
-        const rightProgress = !right.assignedReviewers ? 0 : (right.completedReviews ?? 0) / right.assignedReviewers;
+        const leftProgress = !left.assignedReviewers
+          ? 0
+          : (left.completedReviews ?? 0) / left.assignedReviewers;
+        const rightProgress = !right.assignedReviewers
+          ? 0
+          : (right.completedReviews ?? 0) / right.assignedReviewers;
         return (opts.direction === "asc" ? 1 : -1) * (leftProgress - rightProgress);
       });
     }
     return result;
   },
 
-  async getApplication(ability: AppAbility, applicationId: string, cycleId: string): Promise<StaffApplicationDetail> {
+  async getApplication(
+    ability: AppAbility,
+    applicationId: string,
+    cycleId: string,
+  ): Promise<StaffApplicationDetail> {
     const scope = visibleApplicationWhere(ability);
     const [row] = await db
       .select({
@@ -345,11 +364,14 @@ export const committeeService = {
       status: row.status,
       submittedAt: row.submittedAt?.toISOString() ?? null,
       commonResponse: commonResponseRow ? await readQuestionSet(commonResponseRow.id) : null,
-      committeeResponse: committeeResponseRow ? await readQuestionSet(committeeResponseRow.id) : null,
-      reviewerAssignments: assignments?.map((assignment) => ({
-        reviewerName: assignment.reviewerName,
-        status: assignment.status,
-      })) ?? null,
+      committeeResponse: committeeResponseRow
+        ? await readQuestionSet(committeeResponseRow.id)
+        : null,
+      reviewerAssignments:
+        assignments?.map((assignment) => ({
+          reviewerName: assignment.reviewerName,
+          status: assignment.status,
+        })) ?? null,
     };
   },
 };

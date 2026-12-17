@@ -266,9 +266,7 @@ describe("reviewer flow", () => {
       .send({ scores: [], recommendation: "yes", confidence: "high", comments: null });
     expect(incomplete.status).toBe(422);
 
-    await testDb
-      .update(candidateProfile)
-      .set({ userId: "reviewer" });
+    await testDb.update(candidateProfile).set({ userId: "reviewer" });
     const selfReview = await request(app)
       .get(`/v1/cycles/${cycleId}/review/assignments/${assignmentId}`)
       .set(reviewerHeaders);
