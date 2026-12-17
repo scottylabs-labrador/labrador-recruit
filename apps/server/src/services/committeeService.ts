@@ -1,6 +1,6 @@
 import type { AnswerMap, AnswerValue, QuestionDefinition } from "@recruit/common";
 import type { AppAbility } from "@recruit/access-control";
-import { drizzleWhere, forSubject } from "@recruit/access-control";
+import { drizzleWhere, forSubject, NotPermittedError } from "@recruit/access-control";
 import {
   answer,
   application,
@@ -31,6 +31,15 @@ const FILTERABLE_STATUSES = new Set([
   "decided",
   "withdrawn",
 ]);
+
+function visibleApplicationWhere(ability: AppAbility) {
+  try {
+    return drizzleWhere(ability, "read", "Application", application);
+  } catch (error) {
+    if (error instanceof NotPermittedError) throw new NotFoundError();
+    throw error;
+  }
+}
 
 export interface ApplicantRow {
   applicationId: string;
@@ -166,7 +175,7 @@ export const committeeService = {
     if (!ability.can("assign", forSubject("ReviewAssignment", { teamId }) as never)) {
       throw new NotFoundError();
     }
-    const applicationWhere = drizzleWhere(ability, "read", "Application", application);
+    const applicationWhere = visibleApplicationWhere(ability);
     const openingWhere = drizzleWhere(ability, "read", "RecruitmentOpening", recruitmentOpening);
     let sortOrder = desc(application.submittedAt);
     if (opts.sort === "submittedAt" && opts.direction === "asc") sortOrder = asc(application.submittedAt);
@@ -248,7 +257,7 @@ export const committeeService = {
   },
 
   async getApplication(ability: AppAbility, applicationId: string, cycleId: string): Promise<StaffApplicationDetail> {
-    const scope = drizzleWhere(ability, "read", "Application", application);
+    const scope = visibleApplicationWhere(ability);
     const [row] = await db
       .select({
         applicationId: application.id,

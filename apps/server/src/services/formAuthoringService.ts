@@ -6,6 +6,7 @@ import { form, formVersion, question, recruitmentCycle, recruitmentOpening, team
 import { and, asc, desc, eq, max, sql } from "drizzle-orm";
 
 import { assertCan } from "../lib/authorize.ts";
+import { assertCycleWritable } from "../lib/cycleWrites.ts";
 import { db } from "../lib/db.ts";
 import {
   ConflictError,
@@ -116,18 +117,21 @@ async function ownedForm(ability: AppAbility, formId: string, action: "update" |
     .select({
       id: form.id,
       cycleId: form.cycleId,
+      cycleStatus: recruitmentCycle.status,
       teamId: form.teamId,
       kind: form.kind,
       title: form.title,
       description: form.description,
     })
     .from(form)
+    .innerJoin(recruitmentCycle, eq(recruitmentCycle.id, form.cycleId))
     .where(eq(form.id, formId));
   if (!row) {
     throw new NotFoundError();
   }
 
   assertCan(ability, action, "Form", { teamId: row.teamId });
+  assertCycleWritable({ status: row.cycleStatus });
   return row;
 }
 
@@ -244,16 +248,19 @@ async function draftQuestion(ability: AppAbility, questionId: string) {
       versionStatus: formVersion.status,
       formId: formVersion.formId,
       teamId: form.teamId,
+      cycleStatus: recruitmentCycle.status,
     })
     .from(question)
     .innerJoin(formVersion, eq(question.formVersionId, formVersion.id))
     .innerJoin(form, eq(formVersion.formId, form.id))
+    .innerJoin(recruitmentCycle, eq(recruitmentCycle.id, form.cycleId))
     .where(eq(question.id, questionId));
   if (!row) {
     throw new NotFoundError();
   }
 
   assertCan(ability, "update", "Form", { teamId: row.teamId });
+  assertCycleWritable({ status: row.cycleStatus });
 
   if (row.versionStatus !== "draft") {
     /*
@@ -325,6 +332,12 @@ export const formAuthoringService = {
     cycleId: string,
     input: { openingId?: string; title?: string },
   ) => {
+    const [cycle] = await db
+      .select({ id: recruitmentCycle.id, status: recruitmentCycle.status })
+      .from(recruitmentCycle)
+      .where(eq(recruitmentCycle.id, cycleId));
+    if (!cycle) throw new NotFoundError();
+
     let teamId: string | null = null;
     let kind: "common" | "committee" = "common";
     let defaultTitle = "Shared application form";
@@ -343,18 +356,10 @@ export const formAuthoringService = {
       teamId = openingRow.teamId;
       kind = "committee";
       defaultTitle = `${openingRow.teamName} application form`;
-    } else {
-      const [cycle] = await db
-        .select({ id: recruitmentCycle.id })
-        .from(recruitmentCycle)
-        .where(eq(recruitmentCycle.id, cycleId));
-
-      if (!cycle) {
-        throw new NotFoundError();
-      }
     }
 
     assertCan(ability, "create", "Form", { teamId });
+    assertCycleWritable(cycle);
 
     const title = input.title?.trim() ?? defaultTitle;
     if (title === "") {

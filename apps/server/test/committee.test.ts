@@ -189,7 +189,7 @@ describe("committee applicant visibility", () => {
       .get(`/v1/applications/${applicationId}`)
       .set(headers.otherCycle);
     expect(wrongCycle.status).toBe(404);
-    for (const adversary of ["applicant", "reviewer", "revoked", "expired"] as const) {
+    for (const adversary of ["applicant", "keycloakAdmin", "reviewer", "revoked", "expired"] as const) {
       const response = await request(app)
         .get(`/v1/applications/${applicationId}`)
         .set(headers[adversary]);

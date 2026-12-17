@@ -697,4 +697,26 @@ describe("visibility rules are checked at publish", () => {
     // failure as a forward reference, by a different route.
     expect(res.status).toBe(422);
   });
+
+  it("keeps form creation and authoring read-only after cycle archival", async () => {
+    const staff = await editor();
+    await testDb.update(recruitmentCycle).set({ status: "archived" }).where(eq(recruitmentCycle.id, cycleId));
+
+    const created = await request(app)
+      .post(`/v1/cycles/${cycleId}/forms`)
+      .set(staff.headers)
+      .send({ openingId: labradorOpening });
+    const draft = await request(app).get(`/v1/forms/${labradorForm}/draft`).set(staff.headers);
+    const addedQuestion = await addQuestion(staff.headers, SHORT_TEXT);
+    const renamed = await request(app)
+      .patch(`/v1/forms/${labradorForm}/draft`)
+      .set(staff.headers)
+      .send({ title: "Changed after archive" });
+
+    expect(created.status).toBe(422);
+    expect(draft.status).toBe(422);
+    expect(addedQuestion.status).toBe(422);
+    expect(renamed.status).toBe(422);
+    expect(await testDb.select().from(formVersion)).toHaveLength(0);
+  });
 });
