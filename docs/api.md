@@ -190,6 +190,15 @@ The distinctions that matter:
   submitted** against the active version. Changing criteria means a new version.
 - **A question editor never has a route that returns an application.** Not a
   filtered one, not an anonymized one. None.
+- **`GET /v1/teams/:teamId/applications` derives the cycle on the server** from
+  the current applicant-visible cycle and also filters through the opening's
+  `cycle_id`. The client cannot name a cycle to widen a committee list. This is
+  the explicit-query safeguard described in proposed ADR 0008.
+- **`GET /v1/applications/:id` derives the cycle from the application's opening**
+  before resolving the caller's live grants, then applies the CASL application
+  predicate and the same opening-cycle predicate in SQL. It returns only
+  submitted form responses. Reviewers with an assignment do not receive peer
+  review comments or scores, or reviewer assignment identities.
 
 ---
 
