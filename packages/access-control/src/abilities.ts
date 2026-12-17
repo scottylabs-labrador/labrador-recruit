@@ -181,8 +181,8 @@ export function defineAbilityFor(user: ScopedUser): AppAbility {
     can(["read", "create", "update"], "RecruitmentCycle");
     can(["read", "create", "update"], "Team");
     can(["read", "create", "update"], "RecruitmentOpening");
-    can(["read", "grant"], "PermissionGrant");
-    can(["read", "create"], "Invitation");
+    can("read", "PermissionGrant");
+    can("grant", "PermissionGrant", { teamId: null, role: "org_admin" });
   }
 
   if (hasOrgRole(user, "org_admin")) {
@@ -203,8 +203,10 @@ export function defineAbilityFor(user: ScopedUser): AppAbility {
     // Releasing decisions is the organization's act and nobody else's: it is
     // what turns a recorded outcome into something an applicant can see.
     can("release", "Decision");
-    can(["read", "grant"], "PermissionGrant");
-    can(["read", "create", "delete"], "Invitation");
+    can(["read"], "PermissionGrant");
+    can("grant", "PermissionGrant", { teamId: { $ne: null }, role: "committee_director" });
+    can(["read", "delete"], "Invitation");
+    can("create", "Invitation", { teamId: { $ne: null }, role: "committee_director" });
     can("export", "RecruitmentCycle");
   }
 
@@ -247,6 +249,10 @@ export function defineAbilityFor(user: ScopedUser): AppAbility {
       role: { $in: ["question_editor", "reviewer"] },
     });
     can("create", "Invitation", {
+      teamId: { $in: directs },
+      role: { $in: ["question_editor", "reviewer"] },
+    });
+    can("delete", "Invitation", {
       teamId: { $in: directs },
       role: { $in: ["question_editor", "reviewer"] },
     });

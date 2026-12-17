@@ -124,6 +124,24 @@ The `GET` reveals nothing sensitive and does not consume the invitation. The
 invitation's recipient**, revalidates the **inviter's** current authority, and is
 single-use. See [`authorization.md`](authorization.md) section 6.
 
+Issuing an invitation is `POST /v1/teams/:teamId/invitations`; revoking a
+pending invitation is `DELETE /v1/cycles/:cycleId/invitations/:id`. Expiry
+defaults to 72 hours and can be set from 1 through 168 hours. The raw token is
+returned once at issue and only its SHA-256 hash is stored.
+
+## 3b. Grants and bootstrap
+
+| Method | Route | Function |
+| ------ | ----- | -------- |
+| POST | `/v1/admin/bootstrap/org-admin` | global admin grants the first org-admin role to themselves |
+| POST | `/v1/grants` | org admin grants a committee director, or director grants a helper |
+| DELETE | `/v1/cycles/:cycleId/grants/:id` | revoke a live grant |
+
+Bootstrap is a one-time audited action. A global admin cannot issue invitations
+or other grants. Org admins may grant director roles; committee directors may
+grant only question-editor and reviewer roles in their own team. Grant and
+revocation changes are audited.
+
 ---
 
 ## 4. Committee director and staff
