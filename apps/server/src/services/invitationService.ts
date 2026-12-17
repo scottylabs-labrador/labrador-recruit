@@ -5,6 +5,7 @@ import { and, eq, gt, isNull, or, sql } from "drizzle-orm";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 
 import { assertCan } from "../lib/authorize.ts";
+import { assertCycleWritable } from "../lib/cycleWrites.ts";
 import { db } from "../lib/db.ts";
 import type { Transaction } from "../lib/db.ts";
 import { ConflictError, NotFoundError, ValidationFailedError } from "../middlewares/errorHandler.ts";
@@ -61,8 +62,9 @@ export const invitationService = {
     const expiresAt = new Date(now.getTime() + expiryHours * 60 * 60 * 1000);
     await db.transaction(async (tx) => {
       const [teamRow] = await tx.select({ id: team.id }).from(team).where(eq(team.id, input.teamId));
-      const [cycleRow] = await tx.select({ id: recruitmentCycle.id }).from(recruitmentCycle).where(eq(recruitmentCycle.id, input.cycleId));
+      const [cycleRow] = await tx.select({ id: recruitmentCycle.id, status: recruitmentCycle.status }).from(recruitmentCycle).where(eq(recruitmentCycle.id, input.cycleId));
       if (!teamRow || !cycleRow) throw new NotFoundError();
+      assertCycleWritable(cycleRow);
       await tx.insert(invitation).values({ id, email, invitedBy: inviterId, teamId: input.teamId, cycleId: input.cycleId, tokenHash: hashToken(token), expiresAt, createdAt: now });
       await tx.insert(invitationRole).values(input.roles.map((role) => ({ invitationId: id, role })));
       await tx.insert(auditEvent).values({ actorUserId: inviterId, cycleId: input.cycleId, teamId: input.teamId, action: "invitation.issued", subjectType: "invitation", subjectId: id, metadataJson: { email, roles: input.roles }, createdAt: now });
@@ -79,8 +81,9 @@ export const invitationService = {
     await db.transaction(async (tx) => {
       const [recipient] = await tx.select({ id: user.id }).from(user).where(eq(user.id, input.userId));
       const [teamRow] = await tx.select({ id: team.id }).from(team).where(eq(team.id, input.teamId));
-      const [cycleRow] = await tx.select({ id: recruitmentCycle.id }).from(recruitmentCycle).where(eq(recruitmentCycle.id, input.cycleId));
+      const [cycleRow] = await tx.select({ id: recruitmentCycle.id, status: recruitmentCycle.status }).from(recruitmentCycle).where(eq(recruitmentCycle.id, input.cycleId));
       if (!recipient || !teamRow || !cycleRow) throw new NotFoundError();
+      assertCycleWritable(cycleRow);
       await tx.insert(permissionGrant).values({ id, userId: input.userId, role: input.role as GrantRole, scope: "team", teamId: input.teamId, cycleId: input.cycleId, grantedBy: actorId, createdAt: now });
       await tx.insert(auditEvent).values({ actorUserId: actorId, cycleId: input.cycleId, teamId: input.teamId, action: "grant.created", subjectType: "permission_grant", subjectId: id, metadataJson: { userId: input.userId, role: input.role }, createdAt: now });
     });
@@ -100,6 +103,10 @@ export const invitationService = {
     return await db.transaction(async (tx) => {
       const [row] = await tx.select().from(invitation).where(and(eq(invitation.tokenHash, hashToken(token)), isNull(invitation.acceptedAt), isNull(invitation.revokedAt), gt(invitation.expiresAt, now))).for("update");
       if (!row) throw new NotFoundError();
+      const [cycle] = await tx.select({ id: recruitmentCycle.id, status: recruitmentCycle.status })
+        .from(recruitmentCycle).where(eq(recruitmentCycle.id, row.cycleId));
+      if (!cycle) throw new NotFoundError();
+      assertCycleWritable(cycle);
       const [recipient] = await tx.select({ email: user.email, emailVerified: user.emailVerified }).from(user).where(eq(user.id, acceptingUserId));
       if (!recipient || !recipient.emailVerified || recipient.email.toLowerCase() !== row.email.toLowerCase()) throw new NotFoundError();
       const roles = await tx.select({ role: invitationRole.role }).from(invitationRole).where(eq(invitationRole.invitationId, row.id));

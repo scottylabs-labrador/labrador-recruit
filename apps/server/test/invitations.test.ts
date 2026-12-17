@@ -76,6 +76,20 @@ describe("invitation and grant lifecycle", () => {
     expect((await testDb.select().from(permissionGrant).where(eq(permissionGrant.userId, "newperson"))).length).toBe(0);
   });
 
+  it("does not issue or accept cycle grants after the cycle is archived", async () => {
+    const issued = await issueAsDirector();
+    expect(issued.status).toBe(201);
+    await testDb.update(recruitmentCycle).set({ status: "archived" }).where(eq(recruitmentCycle.id, cycleId));
+
+    const secondIssue = await issueAsDirector("another@andrew.cmu.edu");
+    expect(secondIssue.status).toBe(422);
+    const { token } = issued.body as { token: string };
+    const recipient = await seedApplicant("newperson");
+    const accepted = await request(app).post(`/api/v1/invitations/${token}/accept`).set(recipient.headers);
+    expect(accepted.status).toBe(422);
+    expect(await testDb.select().from(permissionGrant).where(eq(permissionGrant.userId, "newperson"))).toHaveLength(0);
+  });
+
   it("allows only org admins to create director grants and records the bootstrap", async () => {
     const root = await seedApplicant("root");
     const rootHeaders = authHeader({ sub: "root-sub", groups: [process.env["ADMIN_GROUP"]!] });

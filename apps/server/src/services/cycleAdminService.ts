@@ -285,8 +285,13 @@ export const cycleAdminService = {
       cycleId: row.opening.cycleId,
     });
     assertCycleWritable({ status: row.cycleStatus });
-    if (row.opening.status === nextStatus || row.opening.status === "closed") {
-      throw new ConflictError("The opening is already closed or in that status.");
+    if (
+      row.opening.status === "closed" ||
+      row.opening.status === nextStatus ||
+      (row.opening.status === "draft" && nextStatus !== "open") ||
+      (row.opening.status === "open" && nextStatus !== "closed")
+    ) {
+      throw new ConflictError("That opening transition is not legal from its current status.");
     }
 
     const now = new Date();

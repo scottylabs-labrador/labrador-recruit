@@ -213,6 +213,29 @@ describe("cycle and opening setup", () => {
     expect(response.status).toBe(404);
   });
 
+  it("does not allow a draft opening to be closed directly", async () => {
+    const cycle = await request(app).post("/v1/admin/cycles").set(adminHeaders).send({
+      slug: "fall-2027",
+      name: "Fall 2027",
+    });
+    const teamResponse = await request(app).post("/v1/admin/teams").set(adminHeaders).send({
+      slug: "design",
+      name: "Design",
+    });
+    const opening = await request(app)
+      .post(`/v1/admin/cycles/${cycle.body.id}/openings`)
+      .set(adminHeaders)
+      .send({ teamId: teamResponse.body.id });
+
+    const response = await request(app)
+      .post(`/v1/admin/cycles/${cycle.body.id}/openings/${opening.body.id}/transition`)
+      .set(adminHeaders)
+      .send({ status: "closed" });
+
+    expect(response.status).toBe(409);
+    expect(await testDb.select().from(auditEvent)).toHaveLength(0);
+  });
+
   it("keeps an archived cycle read-only", async () => {
     const cycle = await request(app).post("/v1/admin/cycles").set(adminHeaders).send({
       slug: "fall-2027",

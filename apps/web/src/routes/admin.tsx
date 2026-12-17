@@ -74,6 +74,14 @@ function AdminHome() {
           Choose a recruitment cycle to manage its team forms. Your access is checked by the server
           for each cycle.
         </p>
+        {surfaces.data?.adminSetup ? (
+          <Link
+            to={"/admin/setup" as never}
+            className="mt-5 inline-flex h-10 items-center justify-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          >
+            Recruitment setup
+          </Link>
+        ) : null}
       </header>
 
       {cycles.length === 0 ? (
@@ -84,14 +92,6 @@ function AdminHome() {
           <p className="mt-2 max-w-[62ch] text-sm leading-6 text-muted-foreground">
             A recruitment administrator needs to grant you access to a cycle before it appears here.
           </p>
-          {surfaces.data?.adminSetup ? (
-            <Link
-              to={"/admin/setup" as never}
-              className="mt-5 inline-flex h-10 items-center justify-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-            >
-              Open recruitment setup
-            </Link>
-          ) : null}
         </section>
       ) : (
         <section aria-labelledby="cycle-list" className="mt-8">

@@ -18,6 +18,7 @@ export const surfaceService = {
     const grants = await db
       .select({
         cycleId: permissionGrant.cycleId,
+        role: permissionGrant.role,
         scope: permissionGrant.scope,
         teamId: permissionGrant.teamId,
       })
@@ -65,7 +66,7 @@ export const surfaceService = {
       applicant: true,
       staff: grants.length > 0,
       // Bootstrap access is intentionally separate from applicant-data access.
-      adminSetup: user.role === "admin",
+      adminSetup: user.role === "admin" || grants.some((grant) => grant.role === "org_admin"),
       staffCycles,
     };
   },

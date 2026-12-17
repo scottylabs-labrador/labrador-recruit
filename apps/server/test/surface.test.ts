@@ -136,6 +136,25 @@ describe("GET /v1/me", () => {
     });
   });
 
+  it("shows cycle setup to organization admins", async () => {
+    const admin = await seedApplicant("surface-org-admin");
+    const cycleId = await createCycle("surface-org-cycle", "Spring 2027", admin.andrewId);
+    await testDb.insert(permissionGrant).values({
+      userId: admin.andrewId,
+      role: "org_admin",
+      scope: "organization",
+      teamId: null,
+      cycleId,
+      grantedBy: admin.andrewId,
+      createdAt: new Date(),
+    });
+
+    const response = await request(app).get("/v1/me").set(admin.headers);
+
+    expect(response.body.adminSetup).toBe(true);
+    expect(response.body.staffCycles).toEqual([{ id: cycleId, name: "Spring 2027" }]);
+  });
+
   it("requires authentication", async () => {
     const response = await request(app).get("/v1/me");
 
