@@ -1,5 +1,5 @@
 import type { AppAbility } from "@recruit/access-control";
-import { drizzleWhere } from "@recruit/access-control";
+import { drizzleWhere, NotPermittedError } from "@recruit/access-control";
 import { recruitmentCycle, recruitmentOpening, team } from "@recruit/db/schema";
 import { and, asc, desc, eq, type SQL } from "drizzle-orm";
 
@@ -54,6 +54,12 @@ function validateTimeZone(timeZone: string): void {
     new Intl.DateTimeFormat("en", { timeZone }).format();
   } catch {
     throw new ValidationFailedError("timeZone must be a valid IANA time zone.");
+  }
+}
+
+function validateId(id: string): void {
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
+    throw new NotFoundError();
   }
 }
 
@@ -124,8 +130,14 @@ export const cycleAdminService = {
   },
 
   async listOpenings(ability: AppAbility, cycleId: string) {
-    assertCan(ability, "read", "RecruitmentCycle", { id: cycleId });
-    const where = rowFilter(ability, "RecruitmentOpening", recruitmentOpening);
+    validateId(cycleId);
+    let where: SQL | undefined;
+    try {
+      where = rowFilter(ability, "RecruitmentOpening", recruitmentOpening);
+    } catch (error) {
+      if (error instanceof NotPermittedError) throw new NotFoundError();
+      throw error;
+    }
     const filter = and(eq(recruitmentOpening.cycleId, cycleId), where);
     const rows = await db
       .select({
@@ -148,6 +160,7 @@ export const cycleAdminService = {
   },
 
   async createOpening(ability: AppAbility, cycleId: string, input: CreateOpeningInput) {
+    validateId(cycleId);
     const [cycle] = await db
       .select({ id: recruitmentCycle.id, status: recruitmentCycle.status })
       .from(recruitmentCycle)

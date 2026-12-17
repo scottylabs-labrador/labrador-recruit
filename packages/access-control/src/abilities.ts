@@ -23,6 +23,7 @@ export interface SubjectAttributes {
   id?: string;
   /** Null is meaningful: a `Form` with no team is the common form. */
   teamId?: string | null;
+  cycleId?: string;
   applicationId?: string;
   reviewerId?: string;
   role?: GrantRole;
@@ -209,6 +210,10 @@ export function defineAbilityFor(user: ScopedUser): AppAbility {
 
   const directs = teamsFor(user, "committee_director");
   if (directs.length > 0) {
+    can("read", "RecruitmentOpening", {
+      teamId: { $in: directs },
+      cycleId: user.cycleId ?? "",
+    });
     can(["read", "create", "update", "publish"], "Form", { teamId: { $in: directs } });
     can(["read", "create", "update", "publish"], "FormVersion", { teamId: { $in: directs } });
     can(["read", "update"], "Application", { teamId: { $in: directs } });
@@ -249,6 +254,10 @@ export function defineAbilityFor(user: ScopedUser): AppAbility {
 
   const edits = teamsFor(user, "question_editor");
   if (edits.length > 0) {
+    can("read", "RecruitmentOpening", {
+      teamId: { $in: edits },
+      cycleId: user.cycleId ?? "",
+    });
     /*
      * The narrowest grant in the model: the questions, and nothing else.
      *

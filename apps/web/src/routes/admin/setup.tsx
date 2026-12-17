@@ -1,0 +1,289 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { useState } from "react";
+import { toast } from "react-toastify";
+
+import { Badge } from "@/components/ui/badge.tsx";
+import { Button } from "@/components/ui/button.tsx";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card.tsx";
+import { FieldHint, Input, Label, Select, Textarea } from "@/components/ui/field.tsx";
+import { Skeleton } from "@/components/ui/skeleton.tsx";
+import { $api } from "@/lib/apiClient";
+
+export const Route = createFileRoute("/admin/setup")({
+  component: RecruitmentSetupPage,
+});
+
+function RecruitmentSetupPage() {
+  const cycles = $api.useQuery("get", "/admin/cycles", {});
+  const teams = $api.useQuery("get", "/admin/teams", {});
+  const [selectedCycleId, setSelectedCycleId] = useState("");
+  const openings = $api.useQuery(
+    "get",
+    "/admin/cycles/{cycleId}/openings",
+    { params: { path: { cycleId: selectedCycleId } } },
+    { enabled: selectedCycleId !== "" },
+  );
+
+  const createCycle = $api.useMutation("post", "/admin/cycles", {
+    onSuccess: (data) => {
+      void cycles.refetch();
+      setSelectedCycleId(data.id);
+      toast.success("Recruitment cycle created as a draft.");
+    },
+    onError: () => toast.error("Could not create this cycle. Check your access and try again."),
+  });
+  const createTeam = $api.useMutation("post", "/admin/teams", {
+    onSuccess: () => {
+      void teams.refetch();
+      toast.success("Team added.");
+    },
+    onError: () => toast.error("Could not add this team. Check your access and try again."),
+  });
+  const createOpening = $api.useMutation("post", "/admin/cycles/{cycleId}/openings", {
+    onSuccess: () => {
+      void openings.refetch();
+      toast.success("Opening created as a draft.");
+    },
+    onError: () => toast.error("Could not create this opening. Check your access and try again."),
+  });
+
+  const canManageSetup = !cycles.isPending && !cycles.isError && !teams.isPending && !teams.isError;
+  const selectedCycle = cycles.data?.find((cycle) => cycle.id === selectedCycleId);
+  const isArchived = selectedCycle?.status === "archived";
+
+  if (cycles.isPending || teams.isPending) {
+    return (
+      <div className="mx-auto w-full max-w-6xl px-5 py-10 sm:px-8">
+        <Skeleton className="h-9 w-72" />
+        <Skeleton className="mt-6 h-52 w-full" />
+      </div>
+    );
+  }
+
+  if (!canManageSetup) {
+    return (
+      <div className="mx-auto w-full max-w-3xl px-5 py-12 sm:px-8">
+        <div className="rounded-2xl border border-rose-200 bg-rose-50 p-6 text-rose-950">
+          <h1 className="text-xl font-semibold">Setup access unavailable</h1>
+          <p className="mt-2 text-sm leading-6">
+            This workspace could not load the cycle and team setup data for your account. Ask a
+            ScottyLabs organization admin to grant the appropriate access.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <main className="min-h-[calc(100vh-4rem)] bg-slate-50">
+      <div className="mx-auto w-full max-w-6xl px-5 py-8 sm:px-8 sm:py-10">
+        <header className="mb-8 overflow-hidden rounded-3xl bg-slate-950 px-6 py-7 text-white shadow-lg shadow-slate-950/10 sm:px-8">
+          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-cyan-300">ScottyLabs Recruit</p>
+          <div className="mt-3 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Recruitment setup</h1>
+              <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-300">
+                Create a cycle, organize participating teams, then add one draft opening for each team.
+              </p>
+            </div>
+            <Badge className="w-fit border-cyan-300/30 bg-cyan-300/10 text-cyan-100">Staff workspace</Badge>
+          </div>
+        </header>
+
+        <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+          <Card className="overflow-hidden rounded-2xl border-slate-200 shadow-sm">
+            <div className="h-1 bg-gradient-to-r from-sky-500 via-cyan-400 to-emerald-400" />
+            <CardHeader>
+              <CardTitle>Create a recruitment cycle</CardTitle>
+              <CardDescription>Every new cycle begins in Draft and starts with no applicant access.</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <form
+                className="grid gap-4"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  const data = new FormData(event.currentTarget);
+                  createCycle.mutate({
+                    body: {
+                      name: String(data.get("name")),
+                      slug: String(data.get("slug")),
+                      description: String(data.get("description")) || null,
+                      timeZone: String(data.get("timeZone")),
+                    },
+                  });
+                  event.currentTarget.reset();
+                }}
+              >
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div className="grid gap-1.5">
+                    <Label htmlFor="cycle-name">Cycle name</Label>
+                    <Input id="cycle-name" name="name" required placeholder="Fall 2027" />
+                  </div>
+                  <div className="grid gap-1.5">
+                    <Label htmlFor="cycle-slug">URL slug</Label>
+                    <Input id="cycle-slug" name="slug" required pattern="[a-z0-9]+(?:-[a-z0-9]+)*" placeholder="fall-2027" />
+                  </div>
+                </div>
+                <div className="grid gap-1.5">
+                  <Label htmlFor="cycle-description">Description</Label>
+                  <Textarea id="cycle-description" name="description" placeholder="A short description for applicants." />
+                </div>
+                <div className="grid gap-1.5">
+                  <Label htmlFor="cycle-time-zone">Deadline time zone</Label>
+                  <Input id="cycle-time-zone" name="timeZone" required defaultValue="America/New_York" />
+                  <FieldHint>Use an IANA time zone such as America/New_York. Deadlines are enforced by the server.</FieldHint>
+                </div>
+                <Button type="submit" disabled={createCycle.isPending}>
+                  {createCycle.isPending ? "Creating…" : "Create draft cycle"}
+                </Button>
+              </form>
+            </CardContent>
+          </Card>
+
+          <Card className="overflow-hidden rounded-2xl border-slate-200 shadow-sm">
+            <div className="h-1 bg-gradient-to-r from-emerald-500 via-cyan-400 to-sky-500" />
+            <CardHeader>
+              <CardTitle>Team directory</CardTitle>
+              <CardDescription>Teams can be reused across cycles. Parent teams are optional.</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <form
+                className="grid gap-4"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  const data = new FormData(event.currentTarget);
+                  createTeam.mutate({
+                    body: {
+                      name: String(data.get("name")),
+                      slug: String(data.get("slug")),
+                      description: String(data.get("description")) || null,
+                      parentTeamId: String(data.get("parentTeamId")) || null,
+                    },
+                  });
+                  event.currentTarget.reset();
+                }}
+              >
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div className="grid gap-1.5">
+                    <Label htmlFor="team-name">Team name</Label>
+                    <Input id="team-name" name="name" required placeholder="Design" />
+                  </div>
+                  <div className="grid gap-1.5">
+                    <Label htmlFor="team-slug">URL slug</Label>
+                    <Input id="team-slug" name="slug" required pattern="[a-z0-9]+(?:-[a-z0-9]+)*" placeholder="design" />
+                  </div>
+                </div>
+                <div className="grid gap-1.5">
+                  <Label htmlFor="team-description">Description</Label>
+                  <Textarea id="team-description" name="description" placeholder="What this team works on." />
+                </div>
+                <div className="grid gap-1.5">
+                  <Label htmlFor="parent-team">Parent team</Label>
+                  <Select id="parent-team" name="parentTeamId" defaultValue="">
+                    <option value="">No parent team</option>
+                    {teams.data?.map((team) => (
+                      <option key={team.id} value={team.id}>{team.name}</option>
+                    ))}
+                  </Select>
+                </div>
+                <Button type="submit" variant="outline" disabled={createTeam.isPending}>
+                  {createTeam.isPending ? "Adding…" : "Add team"}
+                </Button>
+              </form>
+              <ul className="mt-6 divide-y divide-slate-100 rounded-xl border border-slate-100">
+                {teams.data?.map((team) => (
+                  <li key={team.id} className="flex items-center justify-between gap-3 px-3 py-2.5 text-sm">
+                    <span className="font-medium text-slate-900">{team.name}</span>
+                    <span className="text-xs text-slate-500">/{team.slug}</span>
+                  </li>
+                ))}
+              </ul>
+            </CardContent>
+          </Card>
+        </div>
+
+        <Card className="mt-5 overflow-hidden rounded-2xl border-slate-200 shadow-sm">
+          <div className="h-1 bg-gradient-to-r from-violet-500 via-sky-400 to-cyan-400" />
+          <CardHeader>
+            <CardTitle>Cycle openings</CardTitle>
+            <CardDescription>Openings are created as drafts. Archived cycles stay read-only.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)]">
+              <div className="grid gap-1.5">
+                <Label htmlFor="selected-cycle">Select a cycle</Label>
+                <Select id="selected-cycle" value={selectedCycleId} onChange={(event) => setSelectedCycleId(event.target.value)}>
+                  <option value="">Choose a cycle</option>
+                  {cycles.data?.map((cycle) => (
+                    <option key={cycle.id} value={cycle.id}>{cycle.name} · {cycle.status.replaceAll("_", " ")}</option>
+                  ))}
+                </Select>
+              </div>
+              {selectedCycleId !== "" && selectedCycle !== undefined ? (
+                isArchived ? (
+                  <p className="self-end rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm leading-6 text-amber-950">
+                    This cycle is archived. Its setup is read-only.
+                  </p>
+                ) : (
+                  <form
+                    className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end"
+                    onSubmit={(event) => {
+                      event.preventDefault();
+                      const formData = new FormData(event.currentTarget);
+                      createOpening.mutate({
+                        params: { path: { cycleId: selectedCycleId } },
+                        body: { teamId: String(formData.get("teamId")) },
+                      });
+                      event.currentTarget.reset();
+                    }}
+                  >
+                    <div className="grid gap-1.5">
+                      <Label htmlFor="opening-team">Team for this opening</Label>
+                      <Select id="opening-team" name="teamId" required defaultValue="">
+                        <option value="" disabled>Select a team</option>
+                        {teams.data?.map((team) => (
+                          <option key={team.id} value={team.id}>{team.name}</option>
+                        ))}
+                      </Select>
+                    </div>
+                    <Button type="submit" disabled={createOpening.isPending || teams.data?.length === 0}>
+                      {createOpening.isPending ? "Adding…" : "Add draft opening"}
+                    </Button>
+                  </form>
+                )
+              ) : null}
+            </div>
+
+            {selectedCycleId === "" ? (
+              <p className="mt-5 text-sm text-slate-500">Choose a cycle to see its openings and add teams.</p>
+            ) : openings.isPending ? (
+              <Skeleton className="mt-5 h-20 w-full" />
+            ) : openings.isError ? (
+              <p className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950">
+                You do not have access to openings in this cycle, or they could not be loaded.
+              </p>
+            ) : openings.data?.length === 0 ? (
+              <p className="mt-5 rounded-xl border border-dashed border-slate-200 p-5 text-sm text-slate-500">
+                No openings yet. Add one for a team above; it will stay a draft until an authorized director opens it.
+              </p>
+            ) : (
+              <ul className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                {openings.data?.map((opening) => (
+                  <li key={opening.openingId} className="flex items-start justify-between gap-4 rounded-xl border border-slate-200 bg-white p-4">
+                    <div>
+                      <p className="font-semibold text-slate-900">{opening.teamName}</p>
+                      <p className="mt-1 text-xs text-slate-500">/{opening.teamSlug}</p>
+                    </div>
+                    <Badge variant={opening.status === "open" ? "success" : "muted"}>
+                      {opening.status.replaceAll("_", " ")}
+                    </Badge>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+    </main>
+  );
+}

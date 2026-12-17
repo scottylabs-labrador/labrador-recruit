@@ -105,4 +105,43 @@ describe("cycle and opening setup", () => {
 
     expect(response.status).toBe(404);
   });
+
+  it("shows directors only openings in their team and active cycle", async () => {
+    const cycle = await request(app).post("/v1/admin/cycles").set(adminHeaders).send({
+      slug: "fall-2027",
+      name: "Fall 2027",
+    });
+    const otherCycle = await request(app).post("/v1/admin/cycles").set(adminHeaders).send({
+      slug: "spring-2028",
+      name: "Spring 2028",
+    });
+    const design = await request(app).post("/v1/admin/teams").set(adminHeaders).send({
+      slug: "design",
+      name: "Design",
+    });
+    const labrador = await request(app).post("/v1/admin/teams").set(adminHeaders).send({
+      slug: "labrador",
+      name: "Labrador",
+    });
+    await request(app).post(`/v1/admin/cycles/${cycle.body.id}/openings`).set(adminHeaders).send({ teamId: design.body.id });
+    await request(app).post(`/v1/admin/cycles/${cycle.body.id}/openings`).set(adminHeaders).send({ teamId: labrador.body.id });
+    await request(app).post(`/v1/admin/cycles/${otherCycle.body.id}/openings`).set(adminHeaders).send({ teamId: design.body.id });
+    const director = await seedStaff("design-director", {
+      role: "committee_director",
+      teamId: design.body.id,
+      cycleId: cycle.body.id,
+    });
+
+    const visible = await request(app)
+      .get(`/v1/admin/cycles/${cycle.body.id}/openings`)
+      .set(director.headers);
+    expect(visible.status).toBe(200);
+    expect(visible.body.map((row: { teamName: string }) => row.teamName)).toEqual(["Design"]);
+
+    const wrongCycle = await request(app)
+      .get(`/v1/admin/cycles/${otherCycle.body.id}/openings`)
+      .set(director.headers);
+    expect(wrongCycle.status).toBe(200);
+    expect(wrongCycle.body).toEqual([]);
+  });
 });
