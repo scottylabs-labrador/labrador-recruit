@@ -151,7 +151,7 @@ Team-scoped. The caller needs a live grant for the team and cycle in question.
 | Method | Route                              | Minimum role                                           |
 | ------ | ---------------------------------- | ------------------------------------------------------ |
 | GET    | `/v1/teams/:teamId/dashboard`      | reviewer                                               |
-| GET    | `/v1/teams/:teamId/applications`   | committee_director                                     |
+| GET    | `/v1/teams/:teamId/applications`   | committee_director, or reviewer **for assigned applications** |
 | GET    | `/v1/applications/:id`             | committee_director, or reviewer **with an assignment** |
 | GET    | `/v1/teams/:teamId/forms`          | question_editor                                        |
 | GET    | `/v1/forms/:id/draft`              | question_editor                                        |
@@ -199,6 +199,10 @@ The distinctions that matter:
   predicate and the same opening-cycle predicate in SQL. It returns only
   submitted form responses. Reviewers with an assignment do not receive peer
   review comments or scores, or reviewer assignment identities.
+- **`GET /v1/teams/:teamId/applications` only returns submitted applications**
+  admitted by the compiled `Application` rule. A reviewer therefore sees only
+  their assigned applications. Assignment names and review counts are returned
+  only to committee directors; those fields are null for reviewers.
 
 ---
 

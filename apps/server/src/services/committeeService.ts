@@ -46,9 +46,9 @@ export interface ApplicantRow {
   applicantName: string;
   submittedAt: string | null;
   status: string;
-  completedReviews: number;
-  assignedReviewers: number;
-  assignedReviewerNames: string[];
+  completedReviews: number | null;
+  assignedReviewers: number | null;
+  assignedReviewerNames: string[] | null;
 }
 
 export interface ApplicationQuestionSet {
@@ -172,11 +172,8 @@ export const committeeService = {
     if ((opts.search?.length ?? 0) > 120) {
       throw new ValidationFailedError("Search text must be 120 characters or fewer.");
     }
-    if (!ability.can("assign", forSubject("ReviewAssignment", { teamId }) as never)) {
-      throw new NotFoundError();
-    }
     const applicationWhere = visibleApplicationWhere(ability);
-    const openingWhere = drizzleWhere(ability, "read", "RecruitmentOpening", recruitmentOpening);
+    const isDirector = ability.can("assign", forSubject("ReviewAssignment", { teamId }) as never);
     let sortOrder = desc(application.submittedAt);
     if (opts.sort === "submittedAt" && opts.direction === "asc") sortOrder = asc(application.submittedAt);
 
@@ -194,7 +191,6 @@ export const committeeService = {
       .where(
         and(
           applicationWhere,
-          openingWhere,
           eq(application.teamId, teamId),
           eq(recruitmentOpening.cycleId, cycleId),
           isNotNull(application.submittedAt),
@@ -205,7 +201,7 @@ export const committeeService = {
       .orderBy(sortOrder);
 
     const ids = rows.map((row) => row.applicationId);
-    const assignments = ids.length
+    const assignments = isDirector && ids.length > 0
       ? await db
           .select({
             applicationId: reviewAssignment.applicationId,
@@ -242,14 +238,14 @@ export const committeeService = {
       applicantName: row.applicantName ?? "Applicant",
       submittedAt: row.submittedAt?.toISOString() ?? null,
       status: row.status,
-      completedReviews: completed.get(row.applicationId) ?? 0,
-      assignedReviewers: assigned.get(row.applicationId) ?? 0,
-      assignedReviewerNames: reviewerNames.get(row.applicationId) ?? [],
+      completedReviews: isDirector ? (completed.get(row.applicationId) ?? 0) : null,
+      assignedReviewers: isDirector ? (assigned.get(row.applicationId) ?? 0) : null,
+      assignedReviewerNames: isDirector ? (reviewerNames.get(row.applicationId) ?? []) : null,
     }));
     if (opts.sort === "reviewProgress") {
       result.sort((left, right) => {
-        const leftProgress = left.assignedReviewers === 0 ? 0 : left.completedReviews / left.assignedReviewers;
-        const rightProgress = right.assignedReviewers === 0 ? 0 : right.completedReviews / right.assignedReviewers;
+        const leftProgress = !left.assignedReviewers ? 0 : (left.completedReviews ?? 0) / left.assignedReviewers;
+        const rightProgress = !right.assignedReviewers ? 0 : (right.completedReviews ?? 0) / right.assignedReviewers;
         return (opts.direction === "asc" ? 1 : -1) * (leftProgress - rightProgress);
       });
     }

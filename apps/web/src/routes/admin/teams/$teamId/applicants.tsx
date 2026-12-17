@@ -148,8 +148,18 @@ function ApplicantListPage() {
                   <TableCell className="font-medium">{applicant.applicantName}</TableCell>
                   <TableCell>{applicant.submittedAt ? new Date(applicant.submittedAt).toLocaleDateString() : "—"}</TableCell>
                   <TableCell><Badge variant="outline">{humanStatus(applicant.status)}</Badge></TableCell>
-                  <TableCell>{applicant.completedReviews} / {applicant.assignedReviewers} reviews</TableCell>
-                  <TableCell>{applicant.assignedReviewerNames.length > 0 ? applicant.assignedReviewerNames.join(", ") : "None"}</TableCell>
+                  <TableCell>
+                    {applicant.completedReviews === null || applicant.assignedReviewers === null
+                      ? "Director-only"
+                      : `${applicant.completedReviews} / ${applicant.assignedReviewers} reviews`}
+                  </TableCell>
+                  <TableCell>
+                    {applicant.assignedReviewerNames === null
+                      ? "Director-only"
+                      : applicant.assignedReviewerNames.length > 0
+                        ? applicant.assignedReviewerNames.join(", ")
+                        : "None"}
+                  </TableCell>
                   <TableCell className="text-right">
                     <Link
                       to="/admin/applications/$applicationId"

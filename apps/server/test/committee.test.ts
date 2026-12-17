@@ -155,7 +155,7 @@ beforeEach(async () => {
 
 describe("committee applicant visibility", () => {
   it("hides the list from no-grant, wrong-team, wrong-cycle, and question-editor callers", async () => {
-    const invisible: Adversary[] = ["applicant", "keycloakAdmin", "otherTeam", "otherCycle", "reviewer", "revoked", "expired"];
+    const invisible: Adversary[] = ["applicant", "keycloakAdmin", "otherCycle", "revoked", "expired"];
     for (const adversary of invisible) {
       const response = await request(app)
         .get(`/v1/teams/${teamId}/applications`)
@@ -167,6 +167,13 @@ describe("committee applicant visibility", () => {
       .get(`/v1/teams/${teamId}/applications`)
       .set(questionEditorHeaders);
     expect(questionEditor.status).toBe(404);
+    for (const adversary of ["otherTeam", "reviewer"] as const) {
+      const empty = await request(app)
+        .get(`/v1/teams/${teamId}/applications`)
+        .set(headers[adversary]);
+      expect(empty.status, adversary).toBe(200);
+      expect(empty.body).toEqual([]);
+    }
     const noGrant = await request(app).get(`/v1/teams/${teamId}/applications`);
     expect(noGrant.status).toBe(401);
   });
@@ -178,6 +185,21 @@ describe("committee applicant visibility", () => {
     expect(response.status).toBe(200);
     expect(response.body).toHaveLength(1);
     expect(response.body[0]).toMatchObject({ applicationId, applicantName: "committee-applicant" });
+  });
+
+  it("limits reviewers to assigned applicants and omits assignment names and counts", async () => {
+    const response = await request(app)
+      .get(`/v1/teams/${teamId}/applications`)
+      .set(assignedReviewerHeaders);
+    expect(response.status).toBe(200);
+    expect(response.body).toHaveLength(1);
+    expect(response.body[0]).toMatchObject({
+      applicationId,
+      completedReviews: null,
+      assignedReviewers: null,
+      assignedReviewerNames: null,
+    });
+    expect(JSON.stringify(response.body)).not.toContain("committee-assigned-reviewer");
   });
 
   it("returns 404 for a wrong-team detail id and exposes no peer review payload", async () => {
