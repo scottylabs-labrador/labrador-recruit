@@ -212,7 +212,7 @@ export function defineAbilityFor(user: ScopedUser): AppAbility {
 
   const directs = teamsFor(user, "committee_director");
   if (directs.length > 0) {
-    can("read", "RecruitmentOpening", {
+    can(["read", "update"], "RecruitmentOpening", {
       teamId: { $in: directs },
       cycleId: user.cycleId ?? "",
     });

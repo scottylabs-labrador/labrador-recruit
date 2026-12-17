@@ -9,6 +9,23 @@ import { FieldHint, Input, Label, Select, Textarea } from "@/components/ui/field
 import { Skeleton } from "@/components/ui/skeleton.tsx";
 import { $api } from "@/lib/apiClient";
 
+function nextCycleStatus(status: string): string | null {
+  switch (status) {
+    case "draft":
+      return "scheduled";
+    case "scheduled":
+      return "open";
+    case "open":
+      return "closed";
+    case "closed":
+      return "reviewing";
+    case "decisions_released":
+      return "archived";
+    default:
+      return null;
+  }
+}
+
 export const Route = createFileRoute("/admin/setup")({
   component: RecruitmentSetupPage,
 });
@@ -17,6 +34,8 @@ function RecruitmentSetupPage() {
   const cycles = $api.useQuery("get", "/admin/cycles", {});
   const teams = $api.useQuery("get", "/admin/teams", {});
   const [selectedCycleId, setSelectedCycleId] = useState("");
+  const [confirmCycleStatus, setConfirmCycleStatus] = useState<string | null>(null);
+  const [confirmOpeningId, setConfirmOpeningId] = useState<string | null>(null);
   const openings = $api.useQuery(
     "get",
     "/admin/cycles/{cycleId}/openings",
@@ -45,6 +64,23 @@ function RecruitmentSetupPage() {
       toast.success("Opening created as a draft.");
     },
     onError: () => toast.error("Could not create this opening. Check your access and try again."),
+  });
+  const transitionCycle = $api.useMutation("post", "/admin/cycles/{cycleId}/transition", {
+    onSuccess: () => {
+      setConfirmCycleStatus(null);
+      void cycles.refetch();
+      void openings.refetch();
+      toast.success("Cycle status updated.");
+    },
+    onError: () => toast.error("The cycle could not move to that status. Check its dates and setup."),
+  });
+  const transitionOpening = $api.useMutation("post", "/admin/cycles/{cycleId}/openings/{openingId}/transition", {
+    onSuccess: () => {
+      setConfirmOpeningId(null);
+      void openings.refetch();
+      toast.success("Team opening status updated.");
+    },
+    onError: () => toast.error("The opening could not move to that status. Check the cycle and published form."),
   });
 
   const canManageSetup = !cycles.isPending && !cycles.isError && !teams.isPending && !teams.isError;
@@ -267,19 +303,96 @@ function RecruitmentSetupPage() {
                 No openings yet. Add one for a team above; it will stay a draft until an authorized director opens it.
               </p>
             ) : (
-              <ul className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-                {openings.data?.map((opening) => (
-                  <li key={opening.openingId} className="flex items-start justify-between gap-4 rounded-xl border border-slate-200 bg-white p-4">
-                    <div>
-                      <p className="font-semibold text-slate-900">{opening.teamName}</p>
-                      <p className="mt-1 text-xs text-slate-500">/{opening.teamSlug}</p>
+              <>
+                {selectedCycle !== undefined && !isArchived && nextCycleStatus(selectedCycle.status) !== null ? (
+                  <div className="mt-5 rounded-xl border border-sky-100 bg-sky-50 p-4">
+                    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                      <div>
+                        <p className="text-sm font-semibold text-slate-900">Cycle status</p>
+                        <p className="mt-1 text-sm text-slate-600">Current: {selectedCycle.status.replaceAll("_", " ")}</p>
+                      </div>
+                      {confirmCycleStatus === null ? (
+                        <Button variant="outline" onClick={() => setConfirmCycleStatus(nextCycleStatus(selectedCycle.status))}>
+                          Review next step
+                        </Button>
+                      ) : (
+                        <div className="rounded-lg border border-sky-200 bg-white p-3 sm:max-w-md">
+                          <p className="text-sm text-slate-800">
+                            Move this cycle from <strong>{selectedCycle.status.replaceAll("_", " ")}</strong> to <strong>{confirmCycleStatus.replaceAll("_", " ")}</strong>?
+                          </p>
+                          <p className="mt-1 text-xs leading-5 text-slate-500">This action is checked and recorded in the audit log. Server time controls opening dates.</p>
+                          <div className="mt-3 flex gap-2">
+                            <Button
+                              size="sm"
+                              disabled={transitionCycle.isPending}
+                              onClick={() => transitionCycle.mutate({
+                                params: { path: { cycleId: selectedCycleId } },
+                                body: { status: confirmCycleStatus as "scheduled" | "open" | "closed" | "reviewing" | "archived" },
+                              })}
+                            >
+                              {transitionCycle.isPending ? "Updating…" : "Confirm transition"}
+                            </Button>
+                            <Button size="sm" variant="ghost" onClick={() => setConfirmCycleStatus(null)}>Cancel</Button>
+                          </div>
+                        </div>
+                      )}
                     </div>
-                    <Badge variant={opening.status === "open" ? "success" : "muted"}>
-                      {opening.status.replaceAll("_", " ")}
-                    </Badge>
-                  </li>
-                ))}
-              </ul>
+                  </div>
+                ) : null}
+                <ul className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                  {openings.data?.map((opening) => {
+                    const nextStatus = opening.status === "draft" ? "open" : opening.status === "open" ? "closed" : null;
+                    return (
+                      <li key={opening.openingId} className="rounded-xl border border-slate-200 bg-white p-4">
+                        <div className="flex items-start justify-between gap-4">
+                          <div>
+                            <p className="font-semibold text-slate-900">{opening.teamName}</p>
+                            <p className="mt-1 text-xs text-slate-500">/{opening.teamSlug}</p>
+                          </div>
+                          <Badge variant={opening.status === "open" ? "success" : "muted"}>
+                            {opening.status.replaceAll("_", " ")}
+                          </Badge>
+                        </div>
+                        {nextStatus !== null && !isArchived ? (
+                          <div className="mt-4 border-t border-slate-100 pt-3">
+                            {confirmOpeningId === opening.openingId ? (
+                              <div>
+                                <p className="text-xs leading-5 text-slate-600">
+                                  {nextStatus === "open"
+                                    ? "Opening makes this committee visible to applicants when the cycle is open. A published form and server-approved dates are required."
+                                    : "Closing stops new applications for this team."}
+                                </p>
+                                <div className="mt-2 flex gap-2">
+                                  <Button
+                                    size="sm"
+                                    disabled={transitionOpening.isPending}
+                                    onClick={() => transitionOpening.mutate({
+                                      params: { path: { cycleId: selectedCycleId, openingId: opening.openingId } },
+                                      body: { status: nextStatus },
+                                    })}
+                                  >
+                                    {transitionOpening.isPending ? "Updating…" : "Confirm"}
+                                  </Button>
+                                  <Button size="sm" variant="ghost" onClick={() => setConfirmOpeningId(null)}>Cancel</Button>
+                                </div>
+                              </div>
+                            ) : (
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                disabled={nextStatus === "open" && selectedCycle?.status !== "scheduled" && selectedCycle?.status !== "open"}
+                                onClick={() => setConfirmOpeningId(opening.openingId)}
+                              >
+                                {nextStatus === "open" ? "Review opening" : "Review close"}
+                              </Button>
+                            )}
+                          </div>
+                        ) : null}
+                      </li>
+                    );
+                  })}
+                </ul>
+              </>
             )}
           </CardContent>
         </Card>

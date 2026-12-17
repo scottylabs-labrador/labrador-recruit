@@ -1,9 +1,11 @@
 import type { AppAbility } from "@recruit/access-control";
 import { drizzleWhere, NotPermittedError } from "@recruit/access-control";
-import { recruitmentCycle, recruitmentOpening, team } from "@recruit/db/schema";
+import { isLegalCycleTransition, type CycleStatus } from "@recruit/common";
+import { auditEvent, form, formVersion, recruitmentCycle, recruitmentOpening, team } from "@recruit/db/schema";
 import { and, asc, desc, eq, type SQL } from "drizzle-orm";
 
 import { assertCan } from "../lib/authorize.ts";
+import { assertCycleWritable } from "../lib/cycleWrites.ts";
 import { db } from "../lib/db.ts";
 import { ConflictError, NotFoundError, ValidationFailedError } from "../middlewares/errorHandler.ts";
 
@@ -32,6 +34,14 @@ export interface CreateOpeningInput {
   applicationLimit?: number | null;
   capacity?: number | null;
   minimumReviews?: number | null;
+}
+
+export interface CycleTransitionInput {
+  status: CycleStatus;
+}
+
+export interface OpeningTransitionInput {
+  status: "open" | "closed";
 }
 
 function parseInstant(value: string | null | undefined, field: string): Date | null {
@@ -168,9 +178,7 @@ export const cycleAdminService = {
     if (!cycle) throw new NotFoundError();
     assertCan(ability, "read", "RecruitmentCycle", { id: cycleId });
     assertCan(ability, "create", "RecruitmentOpening", { teamId: input.teamId });
-    if (cycle.status === "archived") {
-      throw new ValidationFailedError("Archived cycles are read-only.");
-    }
+    assertCycleWritable(cycle);
     const [selectedTeam] = await db.select({ id: team.id }).from(team).where(and(eq(team.id, input.teamId), eq(team.active, true)));
     if (!selectedTeam) throw new NotFoundError();
     const opensAt = parseInstant(input.opensAt, "opensAt");
@@ -189,5 +197,138 @@ export const cycleAdminService = {
       minimumReviews: input.minimumReviews ?? null, createdAt: now, updatedAt: now,
     }).returning();
     return created;
+  },
+
+  async transitionCycle(ability: AppAbility, actorUserId: string, cycleId: string, nextStatus: CycleStatus) {
+    validateId(cycleId);
+    const [cycle] = await db.select().from(recruitmentCycle).where(eq(recruitmentCycle.id, cycleId));
+    if (!cycle) throw new NotFoundError();
+    assertCan(ability, "update", "RecruitmentCycle", { id: cycle.id });
+    assertCycleWritable(cycle);
+    if (!isLegalCycleTransition(cycle.status, nextStatus)) {
+      throw new ConflictError("That cycle transition is not legal from its current status.");
+    }
+
+    const now = new Date();
+    if (cycle.status === "draft") {
+      if (cycle.opensAt === null || cycle.opensAt <= now) {
+        throw new ValidationFailedError("Set a future application opening date before scheduling this cycle.");
+      }
+      const [published] = await db.select({ id: form.id })
+        .from(form)
+        .innerJoin(formVersion, and(eq(formVersion.formId, form.id), eq(formVersion.status, "published")))
+        .where(and(eq(form.cycleId, cycleId), eq(form.kind, "committee")))
+        .limit(1);
+      if (!published) throw new ValidationFailedError("Publish at least one team form before scheduling the cycle.");
+    }
+    if (cycle.status === "scheduled") {
+      if (cycle.opensAt !== null && cycle.opensAt > now) {
+        throw new ValidationFailedError("The cycle opening time has not arrived yet.");
+      }
+      if (cycle.closesAt !== null && cycle.closesAt <= now) {
+        throw new ValidationFailedError("The cycle closing time has already passed.");
+      }
+      const [openOpening] = await db.select({ id: recruitmentOpening.id })
+        .from(recruitmentOpening)
+        .where(and(eq(recruitmentOpening.cycleId, cycleId), eq(recruitmentOpening.status, "open")))
+        .limit(1);
+      if (!openOpening) throw new ValidationFailedError("Open at least one team opening before opening the cycle.");
+    }
+    if (cycle.status === "reviewing" && nextStatus === "decisions_released") {
+      throw new ConflictError("Decision release is unavailable until the decision workflow is implemented.");
+    }
+
+    await db.transaction(async (tx) => {
+      const [updated] = await tx.update(recruitmentCycle)
+        .set({
+          status: nextStatus,
+          ...(nextStatus === "decisions_released" ? { decisionsReleasedAt: now } : {}),
+        })
+        .where(and(eq(recruitmentCycle.id, cycleId), eq(recruitmentCycle.status, cycle.status)))
+        .returning({ id: recruitmentCycle.id });
+      if (!updated) throw new ConflictError("The cycle changed during this action. Reload and try again.");
+      await tx.insert(auditEvent).values({
+        actorUserId,
+        cycleId,
+        teamId: null,
+        action: "cycle.status.changed",
+        subjectType: "RecruitmentCycle",
+        subjectId: cycleId,
+        metadataJson: { oldStatus: cycle.status, newStatus: nextStatus },
+        createdAt: now,
+      });
+    });
+    return { id: cycleId, status: nextStatus, updatedAt: now.toISOString() };
+  },
+
+  async transitionOpening(
+    ability: AppAbility,
+    actorUserId: string,
+    cycleId: string,
+    openingId: string,
+    nextStatus: "open" | "closed",
+  ) {
+    validateId(cycleId);
+    validateId(openingId);
+    const [row] = await db.select({
+      opening: recruitmentOpening,
+      cycleStatus: recruitmentCycle.status,
+      cycleOpensAt: recruitmentCycle.opensAt,
+      cycleClosesAt: recruitmentCycle.closesAt,
+    })
+      .from(recruitmentOpening)
+      .innerJoin(recruitmentCycle, eq(recruitmentCycle.id, recruitmentOpening.cycleId))
+      .where(and(eq(recruitmentOpening.id, openingId), eq(recruitmentOpening.cycleId, cycleId)));
+    if (!row) throw new NotFoundError();
+    assertCan(ability, "update", "RecruitmentOpening", {
+      teamId: row.opening.teamId,
+      cycleId: row.opening.cycleId,
+    });
+    assertCycleWritable({ status: row.cycleStatus });
+    if (row.opening.status === nextStatus || row.opening.status === "closed") {
+      throw new ConflictError("The opening is already closed or in that status.");
+    }
+
+    const now = new Date();
+    if (nextStatus === "open") {
+      if (row.cycleStatus !== "scheduled" && row.cycleStatus !== "open") {
+        throw new ValidationFailedError("Schedule the cycle before opening a team.");
+      }
+      if ((row.cycleOpensAt !== null && row.cycleOpensAt > now) || (row.opening.opensAt !== null && row.opening.opensAt > now)) {
+        throw new ValidationFailedError("The application opening time has not arrived yet.");
+      }
+      if ((row.cycleClosesAt !== null && row.cycleClosesAt <= now) || (row.opening.closesAt !== null && row.opening.closesAt <= now)) {
+        throw new ValidationFailedError("The application closing time has already passed.");
+      }
+      const [published] = await db.select({ id: form.id })
+        .from(form)
+        .innerJoin(formVersion, and(eq(formVersion.formId, form.id), eq(formVersion.status, "published")))
+        .where(and(eq(form.openingId, openingId), eq(form.cycleId, cycleId)))
+        .limit(1);
+      if (!published) throw new ValidationFailedError("Publish this team's application form before opening it.");
+    }
+
+    await db.transaction(async (tx) => {
+      const [updated] = await tx.update(recruitmentOpening)
+        .set({ status: nextStatus })
+        .where(and(
+          eq(recruitmentOpening.id, openingId),
+          eq(recruitmentOpening.cycleId, cycleId),
+          eq(recruitmentOpening.status, row.opening.status),
+        ))
+        .returning({ id: recruitmentOpening.id });
+      if (!updated) throw new ConflictError("The opening changed during this action. Reload and try again.");
+      await tx.insert(auditEvent).values({
+        actorUserId,
+        cycleId,
+        teamId: row.opening.teamId,
+        action: "recruitment_opening.status.changed",
+        subjectType: "RecruitmentOpening",
+        subjectId: openingId,
+        metadataJson: { oldStatus: row.opening.status, newStatus: nextStatus },
+        createdAt: now,
+      });
+    });
+    return { openingId, status: nextStatus, updatedAt: now.toISOString() };
   },
 };
