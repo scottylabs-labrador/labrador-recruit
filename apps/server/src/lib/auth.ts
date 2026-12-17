@@ -10,11 +10,9 @@ import { eq } from "drizzle-orm";
 
 import { env } from "../env.ts";
 import {
+  identityProfileToUser,
   isClientIdRegistered,
-  isInAllowedGroup,
   isPasswordSignInEnabled,
-  parseAllowedGroups,
-  signInEmail,
 } from "./authConfig.ts";
 import { getJwtPayloadFromHeaders } from "./authUtils.ts";
 import { db } from "./db.ts";
@@ -60,17 +58,12 @@ const isCrossSite =
  */
 const identityProviderConfigured = isClientIdRegistered(env.AUTH_CLIENT_ID);
 
-/**
- * The Goldador groups permitted to sign in.
- *
- * `ADMIN_GROUP` is appended unconditionally: it is the group Goldador puts the
- * project's admins in, and including it means a mistyped allow-list degrades to
- * "only admins can sign in" rather than "nobody can".
- */
-const allowedGroups = [...parseAllowedGroups(env.AUTH_ALLOWED_GROUPS), env.ADMIN_GROUP];
-
 /** Resolved once, because Better Auth is configured at module load. */
-const passwordSignIn = isPasswordSignInEnabled(env.PASSWORD_SIGN_IN, identityProviderConfigured);
+const passwordSignIn = isPasswordSignInEnabled(
+  env.PASSWORD_SIGN_IN,
+  identityProviderConfigured,
+  process.env.NODE_ENV,
+);
 
 // https://www.better-auth.com/docs/installation#create-a-better-auth-instance
 export const auth = betterAuth({
@@ -181,32 +174,7 @@ export const auth = betterAuth({
           redirectURI: `${env.SERVER_URL}/api/auth/oauth2/callback/keycloak`,
           scopes: ["openid", "email", "profile", "offline_access"],
 
-          /**
-           * Refuses anyone Goldador has not put on this project.
-           *
-           * Without this, implicit sign-up is on - Better Auth computes the
-           * gate purely from this provider config - and the realm brokers
-           * straight to CMU SAML with no local login form. So every Andrew ID
-           * at the university could authenticate and get a row created. They
-           * would see nothing, because every screen is gated on cycle
-           * membership, but an account on a system holding applicant essays
-           * should not be one CMU login away.
-           *
-           * Rejecting here rather than with `disableImplicitSignUp` is what
-           * keeps Goldador authoritative: a reviewer added to the team group
-           * signs in and is provisioned on first login, with no separate step
-           * here to remember. Turning implicit sign-up off outright would
-           * refuse them until somebody created a row by hand.
-           */
           mapProfileToUser: (profile) => {
-            if (!isInAllowedGroup(profile["groups"], allowedGroups)) {
-              throw new APIError("FORBIDDEN", {
-                code: "NOT_IN_PROJECT_GROUP",
-                message:
-                  "Your CMU account is not on this project in Goldador, so it cannot sign in. " +
-                  "Ask a ScottyLabs administrator to add your Andrew ID to the team.",
-              });
-            }
             /**
              * The Andrew address, not the CMU alias.
              *
@@ -216,8 +184,7 @@ export const auth = betterAuth({
              * people by `email` - the alias. Setting it here is what makes the
              * lookup, the row and the derived id all agree on one address.
              */
-            const email = signInEmail(profile["full_email"], String(profile["email"] ?? ""));
-            return email === "" ? {} : { email };
+            return identityProfileToUser(profile);
           },
         },
       ],

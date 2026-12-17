@@ -96,7 +96,6 @@ Railway holds and the file only preserves.
 | `SERVER_PORT`           | `8080`, pinned so `API_ORIGIN` can name it                |
 | `ALLOWED_ORIGINS_REGEX` | anchored to the public origin                             |
 | `ADMIN_GROUP`           | `labrador-recruit-admins`                                 |
-| `AUTH_ALLOWED_GROUPS`   | `labrador-recruit`                                        |
 | `AUTH_ISSUER`           | `https://idp.scottylabs.org/realms/labrador`              |
 | `AUTH_JWKS_URI`         | the realm's JWKS endpoint                                 |
 | `AUTH_CLIENT_ID`        | `not-yet-registered` until an OIDC client exists          |
@@ -119,9 +118,10 @@ bundle, so changing it needs a rebuild of the web service, not a restart.
 
 ## Accounts
 
-Sign-in is by Andrew ID and password. Registration is closed: the Andrew ID is
-the primary key every membership, assignment and review points at, so it is
-granted by an administrator rather than asserted by whoever fills in a form.
+Production accounts are created on first CMU SAML sign-in. Their Andrew ID
+comes from the verified `full_email` claim, and every new account starts with
+no recruitment grants. Local password accounts are available only in explicit
+development mode; they are not an authentication fallback for deployments.
 
 The first account has to come from outside the application, because the admin
 endpoint needs an administrator to call it:
@@ -163,39 +163,22 @@ https://<domain>/api/auth/oauth2/callback/keycloak
 That path comes from the `genericOAuth` provider id in
 `apps/server/src/lib/auth.ts`. Changing `providerId` changes the callback URL.
 
-### Who is allowed in
+### Who can sign in
 
-The realm has no local login form: the authorize endpoint redirects straight to
-a single CMU SAML provider, so every Andrew ID at the university authenticates
-successfully. Access is therefore decided by Goldador group membership, not by
-authentication.
+Any CMU account can sign in through Keycloak. A successful sign-in creates an
+account with no recruitment permissions. Access to staff and applicant data is
+decided by live `permission_grant` rows and, for reviewers, assignments. The
+`labrador-recruit-admins` Goldador group grants only the global bootstrap role;
+it does not grant access to applicant data.
 
-`infra/keycloak/teams.tf` in Goldador puts every `teams[<slug>].members.andrew_ids`
-into a Keycloak group named after the slug, every admin into `<slug>-admins`, and
-emits both in a `groups` claim. Set `AUTH_ALLOWED_GROUPS` to the slug. Anyone
-whose claim carries none of the allowed groups is refused with an explanation.
-`ADMIN_GROUP` is always allowed on top of the list, so a mistyped value degrades
-to admins-only rather than locking everybody out.
+### Password sign-in is local only
 
-Adding a reviewer is a Goldador change, nothing here: they sign in and are
-provisioned on first login.
+`PASSWORD_SIGN_IN` defaults to `auto`, but the server honors it only when
+`NODE_ENV=development`. Production disables password sign-in even if the OIDC
+client is unregistered or `PASSWORD_SIGN_IN=on`; a deployment with a missing
+OIDC client must be fixed rather than opened to password login. Local password
+accounts remain a development convenience and do not grant staff permissions.
 
-### Password accounts stop working
-
-`PASSWORD_SIGN_IN` defaults to `auto`, which means Andrew ID and password work
-only while `AUTH_CLIENT_ID` is still `not-yet-registered`. Registering a client
-switches them off in the same change.
-
-That is deliberate rather than tidy-minded. Password accounts exist so a cycle
-can run before an identity provider does, and the passwords issued in that
-window are shared temporary credentials; leaving them enabled afterwards would
-be a way around the group gate above. The global role still prefers the `groups`
-claim and falls back to the role stored on the user row, so the accounts
-themselves keep their access - they just cannot be signed into with a password.
-
-If single sign-on turns out to be misconfigured, returning `AUTH_CLIENT_ID` to
-`not-yet-registered` restores password sign-in immediately. That is the escape
-hatch, and it is why the group gate can safely fail closed.
 
 ### The generated secret is not where the path suggests
 

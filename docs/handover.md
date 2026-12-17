@@ -69,7 +69,7 @@ Names only. Values are in Railway; the descriptions in
 `SERVER_URL`, `SERVER_PORT`, `ALLOWED_ORIGINS_REGEX`, `ADMIN_GROUP`,
 `AUTH_ISSUER`, `AUTH_JWKS_URI`, `AUTH_CLIENT_ID`, `AUTH_CLIENT_SECRET`.
 
-**Optional on `api`:** `AUTH_ALLOWED_GROUPS`, `PASSWORD_SIGN_IN`,
+**Optional on `api`:** `PASSWORD_SIGN_IN`,
 `GOOGLE_SERVICE_ACCOUNT_KEY`, `SHEET_SYNC_INTERVAL_MINUTES`, `GITHUB_ENRICHMENT`,
 `SENTRY_DSN`.
 
@@ -86,27 +86,15 @@ Two traps, both of which cost real time:
 
 ## How people sign in
 
-Today: Andrew ID and password, because no OIDC client is registered for this
-deployment. `AUTH_CLIENT_ID` is the sentinel `not-yet-registered`, and
-`/auth/config` reports that so the interface withholds a single sign-on button
-that would only fail at Keycloak.
+Production sign-in is through Keycloak and CMU SAML. Any CMU account can sign
+in, but receives no staff permission by default. A global admin group member
+can bootstrap cycles; access to applicant records still requires an explicit,
+audited database grant. Add staff through product invitations and grants, not
+through Goldador team groups.
 
-`PASSWORD_SIGN_IN` defaults to `auto`, meaning passwords work **only** while
-that sentinel is in place. Registering a real client switches them off in the
-same change, which is the point: the passwords issued in this window are shared
-temporary credentials and would otherwise be a way around the group gate below.
-
-Once an OIDC client exists, the realm brokers straight to CMU SAML with no local
-login form, so every Andrew ID at the university can authenticate. Access is
-therefore decided by **Goldador group membership**: `AUTH_ALLOWED_GROUPS` names
-the groups allowed in, `ADMIN_GROUP` is always allowed on top, and anyone whose
-`groups` claim carries neither is refused with an explanation. Adding a reviewer
-is a Goldador change and nothing here — they sign in and are provisioned on
-first login.
-
-If single sign-on misbehaves, setting `AUTH_CLIENT_ID` back to
-`not-yet-registered` restores password sign-in immediately. That escape hatch is
-why the group gate can safely fail closed.
+Local password sign-in is available only when `NODE_ENV=development` and the
+OIDC client is unregistered. Missing or unexpected `NODE_ENV` values disable
+it, and setting `PASSWORD_SIGN_IN=on` cannot enable it in production.
 
 ## Working on it
 

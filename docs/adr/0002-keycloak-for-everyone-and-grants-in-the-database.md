@@ -53,6 +53,15 @@ session models, and `auth_identities` doing real work on day one — and it woul
 lose the SAML-verified CMU identity that makes an Andrew ID trustworthy as a
 primary key.
 
+### Local password sign-in
+
+Password sign-in is retained only as a local-development convenience while the
+OIDC client is not configured. The server enables it only when
+`NODE_ENV=development`; missing or unexpected environment values fail closed,
+and production disables it even if `PASSWORD_SIGN_IN=on`. Production sign-in
+therefore has one door: CMU SAML through Keycloak. This preserves a useful local
+workflow without creating a second authentication path in any deployment.
+
 ## Consequences
 
 Good:
