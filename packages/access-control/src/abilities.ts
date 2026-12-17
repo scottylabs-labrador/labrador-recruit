@@ -252,10 +252,7 @@ export function defineAbilityFor(user: ScopedUser): AppAbility {
       teamId: { $in: directs },
       role: { $in: ["question_editor", "reviewer"] },
     });
-    can("delete", "Invitation", {
-      teamId: { $in: directs },
-      role: { $in: ["question_editor", "reviewer"] },
-    });
+    can("delete", "Invitation", { teamId: { $in: directs } });
   }
 
   const edits = teamsFor(user, "question_editor");

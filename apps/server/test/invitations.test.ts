@@ -19,16 +19,14 @@ let teamId: string;
 const now = new Date();
 
 beforeEach(async () => {
-  await testDb
-    .insert(user)
-    .values({
-      id: "owner",
-      name: "Owner",
-      email: "owner@andrew.cmu.edu",
-      emailVerified: true,
-      createdAt: now,
-      updatedAt: now,
-    });
+  await testDb.insert(user).values({
+    id: "owner",
+    name: "Owner",
+    email: "owner@andrew.cmu.edu",
+    emailVerified: true,
+    createdAt: now,
+    updatedAt: now,
+  });
   const [cycle] = await testDb
     .insert(recruitmentCycle)
     .values({

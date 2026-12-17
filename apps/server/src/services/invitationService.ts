@@ -1,7 +1,7 @@
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 
 import type { AppAbility, GrantRole, ScopedUser } from "@recruit/access-control";
-import { defineAbilityFor } from "@recruit/access-control";
+import { defineAbilityFor, forSubject } from "@recruit/access-control";
 import {
   auditEvent,
   invitation,
@@ -119,30 +119,26 @@ export const invitationService = {
         .limit(1);
       if (existing)
         throw new ConflictError("Organization administration has already been bootstrapped.");
-      await tx
-        .insert(permissionGrant)
-        .values({
-          id,
-          userId,
-          role: "org_admin",
-          scope: "organization",
-          teamId: null,
-          cycleId: null,
-          grantedBy: actorId,
-          createdAt: now,
-        });
-      await tx
-        .insert(auditEvent)
-        .values({
-          actorUserId: actorId,
-          cycleId: null,
-          teamId: null,
-          action: "grant.bootstrap_created",
-          subjectType: "permission_grant",
-          subjectId: id,
-          metadataJson: { userId, role: "org_admin" },
-          createdAt: now,
-        });
+      await tx.insert(permissionGrant).values({
+        id,
+        userId,
+        role: "org_admin",
+        scope: "organization",
+        teamId: null,
+        cycleId: null,
+        grantedBy: actorId,
+        createdAt: now,
+      });
+      await tx.insert(auditEvent).values({
+        actorUserId: actorId,
+        cycleId: null,
+        teamId: null,
+        action: "grant.bootstrap_created",
+        subjectType: "permission_grant",
+        subjectId: id,
+        metadataJson: { userId, role: "org_admin" },
+        createdAt: now,
+      });
     });
     return { grantId: id, role: "org_admin" as const };
   },
@@ -179,33 +175,29 @@ export const invitationService = {
         if (!cycleRow) throw new NotFoundError();
         assertCycleWritable(cycleRow);
       }
-      await tx
-        .insert(invitation)
-        .values({
-          id,
-          email,
-          invitedBy: inviterId,
-          teamId: input.teamId,
-          cycleId: input.cycleId,
-          tokenHash: hashToken(token),
-          expiresAt,
-          createdAt: now,
-        });
+      await tx.insert(invitation).values({
+        id,
+        email,
+        invitedBy: inviterId,
+        teamId: input.teamId,
+        cycleId: input.cycleId,
+        tokenHash: hashToken(token),
+        expiresAt,
+        createdAt: now,
+      });
       await tx
         .insert(invitationRole)
         .values(input.roles.map((role) => ({ invitationId: id, role })));
-      await tx
-        .insert(auditEvent)
-        .values({
-          actorUserId: inviterId,
-          cycleId: input.cycleId,
-          teamId: input.teamId,
-          action: "invitation.issued",
-          subjectType: "invitation",
-          subjectId: id,
-          metadataJson: { email, roles: input.roles },
-          createdAt: now,
-        });
+      await tx.insert(auditEvent).values({
+        actorUserId: inviterId,
+        cycleId: input.cycleId,
+        teamId: input.teamId,
+        action: "invitation.issued",
+        subjectType: "invitation",
+        subjectId: id,
+        metadataJson: { email, roles: input.roles },
+        createdAt: now,
+      });
     });
     return { invitationId: id, token, expiresAt: expiresAt.toISOString() };
   },
@@ -241,30 +233,26 @@ export const invitationService = {
         if (!cycleRow) throw new NotFoundError();
         assertCycleWritable(cycleRow);
       }
-      await tx
-        .insert(permissionGrant)
-        .values({
-          id,
-          userId: input.userId,
-          role: input.role as GrantRole,
-          scope: "team",
-          teamId: input.teamId,
-          cycleId: input.cycleId,
-          grantedBy: actorId,
-          createdAt: now,
-        });
-      await tx
-        .insert(auditEvent)
-        .values({
-          actorUserId: actorId,
-          cycleId: input.cycleId,
-          teamId: input.teamId,
-          action: "grant.created",
-          subjectType: "permission_grant",
-          subjectId: id,
-          metadataJson: { userId: input.userId, role: input.role },
-          createdAt: now,
-        });
+      await tx.insert(permissionGrant).values({
+        id,
+        userId: input.userId,
+        role: input.role as GrantRole,
+        scope: "team",
+        teamId: input.teamId,
+        cycleId: input.cycleId,
+        grantedBy: actorId,
+        createdAt: now,
+      });
+      await tx.insert(auditEvent).values({
+        actorUserId: actorId,
+        cycleId: input.cycleId,
+        teamId: input.teamId,
+        action: "grant.created",
+        subjectType: "permission_grant",
+        subjectId: id,
+        metadataJson: { userId: input.userId, role: input.role },
+        createdAt: now,
+      });
     });
     return { grantId: id, role: input.role };
   },
@@ -378,31 +366,27 @@ export const invitationService = {
             createdAt: now,
           })
           .returning({ id: permissionGrant.id });
-        await tx
-          .insert(auditEvent)
-          .values({
-            actorUserId: acceptingUserId,
-            cycleId: row.cycleId,
-            teamId: row.teamId,
-            action: "grant.created",
-            subjectType: "permission_grant",
-            subjectId: grant!.id,
-            metadataJson: { role: item.role, grantedBy: row.invitedBy },
-            createdAt: now,
-          });
-      }
-      await tx
-        .insert(auditEvent)
-        .values({
+        await tx.insert(auditEvent).values({
           actorUserId: acceptingUserId,
           cycleId: row.cycleId,
           teamId: row.teamId,
-          action: "invitation.accepted",
-          subjectType: "invitation",
-          subjectId: row.id,
-          metadataJson: { roles: roles.map((item) => item.role) },
+          action: "grant.created",
+          subjectType: "permission_grant",
+          subjectId: grant!.id,
+          metadataJson: { role: item.role, grantedBy: row.invitedBy },
           createdAt: now,
         });
+      }
+      await tx.insert(auditEvent).values({
+        actorUserId: acceptingUserId,
+        cycleId: row.cycleId,
+        teamId: row.teamId,
+        action: "invitation.accepted",
+        subjectType: "invitation",
+        subjectId: row.id,
+        metadataJson: { roles: roles.map((item) => item.role) },
+        createdAt: now,
+      });
       return { accepted: true, roles: roles.map((item) => item.role) };
     });
   },
@@ -432,21 +416,25 @@ export const invitationService = {
         .select({ role: invitationRole.role })
         .from(invitationRole)
         .where(eq(invitationRole.invitationId, invitationId));
-      for (const item of roles)
-        assertCan(ability, "delete", "Invitation", { teamId: row.teamId, role: item.role });
+      assertCan(ability, "delete", "Invitation", { teamId: row.teamId });
+      // Roles live on invitation_role. Only organization administrators have
+      // unrestricted invitation management. Directors can revoke helpers only.
+      if (!ability.can("read", forSubject("Invitation", { teamId: row.teamId }) as never)) {
+        for (const item of roles) {
+          assertCan(ability, "create", "Invitation", { teamId: row.teamId, role: item.role });
+        }
+      }
       await tx.update(invitation).set({ revokedAt: now }).where(eq(invitation.id, invitationId));
-      await tx
-        .insert(auditEvent)
-        .values({
-          actorUserId: actorId,
-          cycleId,
-          teamId: row.teamId,
-          action: "invitation.revoked",
-          subjectType: "invitation",
-          subjectId: invitationId,
-          metadataJson: { roles: roles.map((item) => item.role) },
-          createdAt: now,
-        });
+      await tx.insert(auditEvent).values({
+        actorUserId: actorId,
+        cycleId,
+        teamId: row.teamId,
+        action: "invitation.revoked",
+        subjectType: "invitation",
+        subjectId: invitationId,
+        metadataJson: { roles: roles.map((item) => item.role) },
+        createdAt: now,
+      });
     });
   },
 
@@ -459,7 +447,7 @@ export const invitationService = {
         .where(
           and(
             eq(permissionGrant.id, grantId),
-            or(isNull(permissionGrant.cycleId), eq(permissionGrant.cycleId, cycleId)),
+            eq(permissionGrant.cycleId, cycleId),
             isNull(permissionGrant.revokedAt),
           ),
         )
@@ -470,18 +458,16 @@ export const invitationService = {
         .update(permissionGrant)
         .set({ revokedAt: now })
         .where(eq(permissionGrant.id, grantId));
-      await tx
-        .insert(auditEvent)
-        .values({
-          actorUserId: actorId,
-          cycleId: row.cycleId,
-          teamId: row.teamId,
-          action: "grant.revoked",
-          subjectType: "permission_grant",
-          subjectId: grantId,
-          metadataJson: { role: row.role, userId: row.userId },
-          createdAt: now,
-        });
+      await tx.insert(auditEvent).values({
+        actorUserId: actorId,
+        cycleId: row.cycleId,
+        teamId: row.teamId,
+        action: "grant.revoked",
+        subjectType: "permission_grant",
+        subjectId: grantId,
+        metadataJson: { role: row.role, userId: row.userId },
+        createdAt: now,
+      });
     });
   },
 };
