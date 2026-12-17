@@ -232,6 +232,117 @@ describe("cycle scoping", () => {
     expect(scoped.grants).toHaveLength(1);
   });
 
+  it("keeps assignment and unblinding sets inside the selected cycle", async () => {
+    await grantTo("lhaddad");
+
+    const [olderCycle] = await testDb
+      .insert(recruitmentCycle)
+      .values({
+        slug: "fall-2026",
+        name: "Fall 2026",
+        status: "archived",
+        createdBy: "dchen",
+        createdAt: now,
+        updatedAt: now,
+      })
+      .returning({ id: recruitmentCycle.id });
+    const [olderOpening] = await testDb
+      .insert(recruitmentOpening)
+      .values({
+        cycleId: olderCycle!.id,
+        teamId: labradorId,
+        status: "closed",
+        createdAt: now,
+        updatedAt: now,
+      })
+      .returning({ id: recruitmentOpening.id });
+    const [olderProfile] = await testDb
+      .insert(candidateProfile)
+      .values({ userId: "aquinn", cycleId: olderCycle!.id, createdAt: now, updatedAt: now })
+      .returning({ id: candidateProfile.id });
+    const [olderApplication] = await testDb
+      .insert(application)
+      .values({
+        candidateProfileId: olderProfile!.id,
+        openingId: olderOpening!.id,
+        teamId: labradorId,
+        status: "under_review",
+        submittedAt: now,
+        createdAt: now,
+        updatedAt: now,
+      })
+      .returning({ id: application.id });
+    const [olderRubric] = await testDb
+      .insert(rubric)
+      .values({
+        openingId: olderOpening!.id,
+        teamId: labradorId,
+        version: 1,
+        status: "active",
+        createdBy: "dchen",
+        createdAt: now,
+        updatedAt: now,
+      })
+      .returning({ id: rubric.id });
+    const [currentRubric] = await testDb
+      .insert(rubric)
+      .values({
+        openingId: labradorOpening,
+        teamId: labradorId,
+        version: 1,
+        status: "active",
+        createdBy: "dchen",
+        createdAt: now,
+        updatedAt: now,
+      })
+      .returning({ id: rubric.id });
+
+    const [currentAssignment] = await testDb
+      .insert(reviewAssignment)
+      .values({
+        applicationId,
+        teamId: labradorId,
+        reviewerId: "lhaddad",
+        assignedBy: "dchen",
+        status: "assigned",
+        assignedAt: now,
+      })
+      .returning({ id: reviewAssignment.id });
+    const [olderAssignment] = await testDb
+      .insert(reviewAssignment)
+      .values({
+        applicationId: olderApplication!.id,
+        teamId: labradorId,
+        reviewerId: "lhaddad",
+        assignedBy: "dchen",
+        status: "assigned",
+        assignedAt: now,
+      })
+      .returning({ id: reviewAssignment.id });
+
+    for (const [assignmentId, appId, rubricId] of [
+      [currentAssignment!.id, applicationId, currentRubric!.id],
+      [olderAssignment!.id, olderApplication!.id, olderRubric!.id],
+    ] as const) {
+      await testDb.insert(review).values({
+        assignmentId,
+        applicationId: appId,
+        reviewerId: "lhaddad",
+        teamId: labradorId,
+        rubricId,
+        status: "submitted",
+        submittedAt: now,
+        createdAt: now,
+        updatedAt: now,
+      });
+    }
+
+    const scoped = await resolveScopedUser({ id: "lhaddad", role: "user" }, cycleId);
+
+    expect(scoped.assignedApplicationIds).toEqual([applicationId]);
+    expect(scoped.unblindedApplicationIds).toEqual([applicationId]);
+  });
+
   it("returns only organization-scoped and cycle-independent grants outside any cycle", async () => {
     await grantTo("dchen", {
       role: "org_admin",

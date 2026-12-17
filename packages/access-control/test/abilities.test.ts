@@ -281,6 +281,29 @@ describe("a reviewer with assignments", () => {
     expect(ability.can("read", on("Application", { teamId: LABRADOR, id: "app-1" }))).toBe(true);
   });
 
+  it("reads only their active current-scope assignment rows", () => {
+    expect(
+      ability.can(
+        "read",
+        on("ReviewAssignment", {
+          teamId: LABRADOR,
+          reviewerId: "lhaddad",
+          applicationId: "app-1",
+        }),
+      ),
+    ).toBe(true);
+    expect(
+      ability.can(
+        "read",
+        on("ReviewAssignment", {
+          teamId: LABRADOR,
+          reviewerId: "lhaddad",
+          applicationId: "old-cycle-app",
+        }),
+      ),
+    ).toBe(false);
+  });
+
   it("does not read an application on their own committee that is not assigned", () => {
     // Being on the committee is not enough, which is the entire point of the
     // assignment gate.

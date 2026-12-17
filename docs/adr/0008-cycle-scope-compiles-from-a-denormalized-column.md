@@ -33,11 +33,24 @@ for team scope. The call site that forgets looks exactly like the ones that
 don't, and it passes every test whose fixture has one cycle, which is nearly
 all of them.
 
+The same gap affects per-request id sets. `assignedApplicationIds` and
+`unblindedApplicationIds` are compiled into `Application` and `Review` rules;
+resolving them without checking the application's candidate profile cycle lets
+a reviewer reuse an old-cycle assignment or submission while acting in a new
+cycle for the same team.
+
 ## Decision
 
 **Carry `cycle_id` on every team-scoped table, guaranteed by the same
 composite foreign keys that already guarantee `team_id`, and add
 `cycleId: user.cycleId` to every team-scoped condition.**
+
+Until that shared schema migration lands, resolve cross-row id sets only through
+their application's `candidate_profile` and constrain
+`candidate_profile.cycle_id = cycleId` in that same SQL query. With no cycle in
+scope, these sets are empty. This is the interim implementation for assignment
+and unblinding ids; it does not replace the schema decision above or remove the
+need for list services to add an explicit cycle filter.
 
 ```text
 recruitment_opening   UNIQUE (id, team_id, cycle_id)            -- parent key

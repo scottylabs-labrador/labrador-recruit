@@ -96,10 +96,21 @@ export async function resolveScopedUser(user: User, cycleId: string | null): Pro
    * applications". A cancelled assignment is excluded: a director who takes an
    * assignment back has taken the access with it.
    */
-  const assignments = await db
-    .select({ applicationId: reviewAssignment.applicationId })
-    .from(reviewAssignment)
-    .where(and(eq(reviewAssignment.reviewerId, user.id), ne(reviewAssignment.status, "cancelled")));
+  const assignments =
+    cycleId === null
+      ? []
+      : await db
+          .select({ applicationId: reviewAssignment.applicationId })
+          .from(reviewAssignment)
+          .innerJoin(application, eq(application.id, reviewAssignment.applicationId))
+          .innerJoin(candidateProfile, eq(candidateProfile.id, application.candidateProfileId))
+          .where(
+            and(
+              eq(reviewAssignment.reviewerId, user.id),
+              ne(reviewAssignment.status, "cancelled"),
+              eq(candidateProfile.cycleId, cycleId),
+            ),
+          );
 
   /*
    * The applications where this caller's **own** review is submitted.
@@ -114,15 +125,27 @@ export async function resolveScopedUser(user: User, cycleId: string | null): Pro
    *   form and typing a single character would reveal every peer's scores,
    *   which is exactly the influence the rule exists to prevent.
    */
-  const unblinded = await db
-    /*
-     * Read straight off `review`, which carries its application and reviewer
-     * as copies of its assignment's — `review_assignment_scope_fk` guarantees
-     * they agree, so no join is needed to trust them. ADR 0006.
-     */
-    .select({ applicationId: review.applicationId })
-    .from(review)
-    .where(and(eq(review.reviewerId, user.id), eq(review.status, "submitted")));
+  const unblinded =
+    cycleId === null
+      ? []
+      : await db
+          /*
+           * Read straight off `review`, which carries its application and reviewer
+           * as copies of its assignment's — `review_assignment_scope_fk` guarantees
+           * they agree, so no join is needed to trust them. The candidate profile
+           * join supplies the cycle scope until ADR 0008's schema change lands.
+           */
+          .select({ applicationId: review.applicationId })
+          .from(review)
+          .innerJoin(application, eq(application.id, review.applicationId))
+          .innerJoin(candidateProfile, eq(candidateProfile.id, application.candidateProfileId))
+          .where(
+            and(
+              eq(review.reviewerId, user.id),
+              eq(review.status, "submitted"),
+              eq(candidateProfile.cycleId, cycleId),
+            ),
+          );
 
   const resolved: ScopedUser = {
     ...user,

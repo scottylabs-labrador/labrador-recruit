@@ -253,6 +253,20 @@ describe("review assignments", () => {
       "not permitted",
     );
   });
+
+  it("shows a reviewer only their own assignments in SQL", async () => {
+    const expected = await testDb
+      .select({ id: reviewAssignment.id })
+      .from(reviewAssignment)
+      .where(eq(reviewAssignment.reviewerId, "lhaddad"));
+
+    expect(await visible("lhaddad", "read", "ReviewAssignment", reviewAssignment)).toEqual(
+      expected.map((row) => row.id).sort(),
+    );
+    expect(await visible("osorensen", "read", "ReviewAssignment", reviewAssignment)).not.toEqual(
+      expected.map((row) => row.id).sort(),
+    );
+  });
 });
 
 describe("reviews: committee isolation", () => {
