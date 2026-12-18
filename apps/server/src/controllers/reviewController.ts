@@ -16,6 +16,7 @@ import { getAcUserFromRequest } from "../lib/accessControl.ts";
 import { BEARER_AUTH, OIDC_AUTH } from "../lib/authentication.ts";
 import { getAbilityFor } from "../lib/authorize.ts";
 import { AuthenticationError, NotFoundError } from "../middlewares/errorHandler.ts";
+import { boardQueue, startBoardReview } from "../services/boardReviewService.ts";
 import type {
   ReviewAssignmentDetail,
   ReviewAssignmentSummary,
@@ -42,6 +43,28 @@ async function getScope(req: ExpressRequest, cycleId: string) {
 /** The reviewer queue and the blinded review capture endpoints. */
 @Route("cycles/{cycleId}/review/assignments")
 export class ReviewController extends Controller {
+  @Get("board/available")
+  @Security(OIDC_AUTH)
+  @Security(BEARER_AUTH)
+  async boardAvailable(
+    @Request() req: ExpressRequest,
+    @Path() cycleId: string,
+  ): Promise<{ applicationId: string; teamName: string; submittedAt: string }[]> {
+    const { userId } = await getScope(req, cycleId);
+    return boardQueue(userId, cycleId);
+  }
+  @Post("board/{applicationId}")
+  @Security(OIDC_AUTH)
+  @Security(BEARER_AUTH)
+  async startBoard(
+    @Request() req: ExpressRequest,
+    @Path() cycleId: string,
+    @Path() applicationId: string,
+  ): Promise<{ assignmentId: string }> {
+    if (!UUID.test(applicationId)) throw new NotFoundError();
+    const { userId } = await getScope(req, cycleId);
+    return startBoardReview(userId, cycleId, applicationId);
+  }
   @Get()
   @Security(OIDC_AUTH)
   @Security(BEARER_AUTH)

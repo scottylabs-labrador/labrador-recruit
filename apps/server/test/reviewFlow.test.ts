@@ -1,4 +1,5 @@
 import {
+  leadership,
   application,
   auditEvent,
   candidateProfile,
@@ -167,6 +168,51 @@ beforeEach(async () => {
 });
 
 describe("reviewer flow", () => {
+  it("allows board members to independently start and score submissions until removed", async () => {
+    const advisor = await seedApplicant("advisor");
+    const base = "/v1/cycles/" + cycleId + "/review/assignments";
+    const board = base + "/board/";
+    await request(app)
+      .get(board + "available")
+      .set(unassignedReviewerHeaders)
+      .expect(404);
+    await testDb.insert(leadership).values({
+      section: "Senior Advisory Board",
+      name: "Example Advisor",
+      andrewId: "advisor",
+      position: "Member",
+      id: "Senior Advisory Board|advisor",
+    });
+    const list = await request(app)
+      .get(board + "available")
+      .set(advisor.headers)
+      .expect(200);
+    expect(list.body).toHaveLength(1);
+    const url = board + list.body[0].applicationId;
+    await request(app).post(url).set(unassignedReviewerHeaders).expect(404);
+    const started = await request(app).post(url).set(advisor.headers).expect(200);
+    const detail = base + "/" + started.body.assignmentId;
+    await request(app)
+      .get(board + "available")
+      .set(advisor.headers)
+      .expect(200, []);
+    await request(app).post(url).set(advisor.headers).expect(404);
+    const opened = await request(app).get(detail).set(advisor.headers).expect(200);
+    expect(opened.body.peerReviews).toEqual([]);
+    await request(app)
+      .post(detail + "/submit")
+      .set(advisor.headers)
+      .send({
+        scores: [{ criterionId, score: 4 }],
+        recommendation: "yes",
+        confidence: "medium",
+        comments: "Board review",
+      })
+      .expect(200);
+    await testDb.delete(leadership).where(eq(leadership.andrewId, "advisor"));
+    await request(app).get(detail).set(advisor.headers).expect(404);
+  });
+
   it("denies an assignment probe, keeps peers hidden on draft, then unblinds after submit", async () => {
     const noAssignment = await request(app)
       .get(`/v1/cycles/${cycleId}/review/assignments/${assignmentId}`)

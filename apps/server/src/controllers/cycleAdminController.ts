@@ -142,6 +142,29 @@ export class CycleAdminController extends Controller {
     );
   }
 
+  @Get("scottylabs-director")
+  @Security(OIDC_AUTH)
+  @Security(BEARER_AUTH)
+  async directorOffice(@Request() req: ExpressRequest): Promise<{ andrewId: string }> {
+    return cycleAdminService.directorOffice(await getAbilityFor(req, null));
+  }
+  @Post("scottylabs-director")
+  @Security(OIDC_AUTH)
+  @Security(BEARER_AUTH)
+  async appointDirector(
+    @Request() req: ExpressRequest,
+    @Body() body: { andrewId: string; previous: string },
+  ): Promise<{ andrewId: string }> {
+    const caller = await getAcUserFromRequest(req);
+    if (!caller.id) throw new AuthenticationError();
+    return cycleAdminService.appointDirector(
+      await getAbilityFor(req, null),
+      caller.id,
+      body.andrewId,
+      body.previous,
+    );
+  }
+
   @Get("leadership")
   @Security(OIDC_AUTH)
   @Security(BEARER_AUTH)

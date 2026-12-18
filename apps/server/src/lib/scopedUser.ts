@@ -7,14 +7,15 @@ import {
   review,
   reviewAssignment,
 } from "@recruit/db/schema";
-import { and, eq, gt, isNull, ne, or, type SQL } from "drizzle-orm";
+import { and, eq, gt, inArray, isNull, ne, or, type SQL } from "drizzle-orm";
 
 import { db } from "./db.ts";
+import { boardOpenings, leadershipAccess } from "./leadershipAccess.ts";
 
 /**
  * The caller's live grants and the sets no rule can express.
  *
- * Up to four queries, run per request and **never cached**. That is a stated
+ * Queries run per request and **never cached**. That is a stated
  * requirement rather than an optimisation nobody got round to: revocation has
  * to take effect on the next request, so there is no cached permission state
  * and no role list embedded in a session. Do not add a cache here without an
@@ -88,6 +89,15 @@ export async function resolveScopedUser(user: User, cycleId: string | null): Pro
     cycleId: row.cycleId,
   }));
 
+  const { director, board } = await leadershipAccess(user.id);
+  if (director)
+    grants.push({ role: "org_admin", scope: "organization", cycleId: null, teamId: null });
+  const boardIds =
+    board && cycleId
+      ? (await boardOpenings()).filter((o) => o.cycleId === cycleId).map((o) => o.teamId)
+      : [];
+  for (const teamId of boardIds) grants.push({ role: "reviewer", scope: "team", teamId, cycleId });
+
   /*
    * The applications assigned to this caller.
    *
@@ -108,6 +118,15 @@ export async function resolveScopedUser(user: User, cycleId: string | null): Pro
           .where(
             and(
               eq(reviewAssignment.reviewerId, user.id),
+              or(
+                eq(reviewAssignment.boardOnly, false),
+                and(
+                  inArray(reviewAssignment.teamId, boardIds),
+                  ne(application.status, "withdrawn"),
+                  ne(application.status, "draft"),
+                  ne(candidateProfile.userId, user.id),
+                ),
+              ),
               ne(reviewAssignment.status, "cancelled"),
               ne(reviewAssignment.status, "conflicted"),
               eq(candidateProfile.cycleId, cycleId),

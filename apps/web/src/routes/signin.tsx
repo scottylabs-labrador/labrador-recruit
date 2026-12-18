@@ -84,8 +84,8 @@ function SignInPage() {
               ScottyLabs members score applications. Applicants are not evaluated by any model.
             </li>
             <li>
-              Only authorized ScottyLabs administrators and reviewers for your selected committees
-              can see your submitted answers.
+              Your selected teams' directors and assigned reviewers can read submissions. Senior
+              Advisory Board members can review submissions across all seven teams.
             </li>
             <li>CMU provides your name and Andrew ID. You can edit your other profile details.</li>
             <li>Your drafts save automatically and stay private until you submit.</li>

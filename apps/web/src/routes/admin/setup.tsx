@@ -59,6 +59,22 @@ function RecruitmentSetupPage() {
   });
   const browserTimeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
   const cycles = $api.useQuery("get", "/admin/cycles", {});
+  const office = $api.useQuery(
+    "get",
+    "/admin/scottylabs-director",
+    {},
+    { enabled: access.data?.canAssignDirectors === true },
+  );
+  const [appointment, setAppointment] = useState<string | null>(null);
+  const appoint = $api.useMutation("post", "/admin/scottylabs-director", {
+    onSuccess: async () => {
+      setAppointment(null);
+      await office.refetch();
+      toast.success("Director access updated.");
+    },
+    onError: () =>
+      toast.error("Could not change director access. Refresh and check the Exec roster."),
+  });
   const leaders = $api.useQuery(
     "get",
     "/admin/leadership",
@@ -407,7 +423,7 @@ function RecruitmentSetupPage() {
                     key={team.id}
                     className="flex items-center justify-between gap-3 px-3 py-2.5 text-sm"
                   >
-                    <span className="font-medium text-slate-900">{team.name}</span>
+                    <span className="font-medium text-slate-900">Director of {team.name}</span>
                     {access.data?.canAssignDirectors && defaults.data ? (
                       <form
                         className="flex min-w-0 items-center gap-2"
@@ -457,11 +473,74 @@ function RecruitmentSetupPage() {
             <CardHeader>
               <CardTitle>Leadership directory</CardTitle>
               <CardDescription>
-                Senior Advisory Board members can review assigned applications across teams. Other
-                titles are for reference. Manage director access separately below.
+                Senior Advisory Board members can open and score submissions across all seven teams.
+                Team directors are appointed per cycle. Other titles are for reference.
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-3">
+              <section className="rounded-xl bg-accent p-4 space-y-3">
+                <h3 className="font-semibold">Director of ScottyLabs</h3>
+                {office.isError ? (
+                  <p role="alert">Could not load director access.</p>
+                ) : office.data ? (
+                  <>
+                    <p className="text-sm">
+                      {office.data.andrewId
+                        ? "Recruit administrator: " + office.data.andrewId
+                        : "No director appointed yet."}{" "}
+                      This appointment controls cycles, team directors and shared recruitment
+                      settings. Editing titles alone does not change access.
+                    </p>
+                    {appointment === null ? (
+                      <div className="flex gap-2 flex-wrap">
+                        {leaders.data
+                          ?.filter(
+                            (r) =>
+                              r.section === "Exec" &&
+                              r.position === "Director of ScottyLabs" &&
+                              r.andrewId !== office.data?.andrewId,
+                          )
+                          .map((r) => (
+                            <Button key={r.andrewId} onClick={() => setAppointment(r.andrewId)}>
+                              Appoint {r.name} ({r.andrewId})
+                            </Button>
+                          ))}
+                        {office.data.andrewId ? (
+                          <Button variant="outline" onClick={() => setAppointment("")}>
+                            Clear appointment
+                          </Button>
+                        ) : null}
+                      </div>
+                    ) : (
+                      <div className="space-y-2">
+                        <p>
+                          {appointment
+                            ? "Grant organization-wide Recruit administrator access to " +
+                              appointment +
+                              " on CMU sign-in?"
+                            : "Remove this appointment?"}{" "}
+                          {office.data.andrewId
+                            ? "This replaces the appointment for " + office.data.andrewId + "."
+                            : ""}
+                        </p>
+                        <Button
+                          disabled={appoint.isPending}
+                          onClick={() =>
+                            appoint.mutate({
+                              body: { andrewId: appointment, previous: office.data!.andrewId },
+                            })
+                          }
+                        >
+                          Confirm appointment change
+                        </Button>
+                        <Button variant="outline" onClick={() => setAppointment(null)}>
+                          Cancel
+                        </Button>
+                      </div>
+                    )}
+                  </>
+                ) : null}
+              </section>
               {leaders.isError ? <p role="alert">Could not load the directory.</p> : null}
               {[...new Set(leaders.data?.map((row) => row.section))].map((section) => {
                 const people = leaders.data?.filter((row) => row.section === section) ?? [];
