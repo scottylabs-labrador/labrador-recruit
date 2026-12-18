@@ -380,8 +380,7 @@ code {
     grid-template-columns: minmax(0, 1fr) min(32%, 20rem);
   }
   .workspace-intro img,
-  .mail-art,
-  .makers-art {
+  .mail-art {
     mix-blend-mode: multiply;
     pointer-events: none;
   }
@@ -389,7 +388,11 @@ code {
     width: 100%;
     scale: 1.15;
   }
+  /* Blend the white paper against the page color inside the animated layer. */
   .makers-art {
+    isolation: isolate;
+    background: var(--background);
+    pointer-events: none;
     width: min(100%, 44rem);
     margin: 2rem auto 0;
   }

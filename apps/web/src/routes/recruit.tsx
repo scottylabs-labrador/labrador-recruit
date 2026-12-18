@@ -154,14 +154,16 @@ function RecruitPage() {
               </div>
             )}
           </div>
-          <img
-            src="/makers.webp"
-            alt=""
-            width="1470"
-            height="630"
-            loading="lazy"
-            className="makers-art"
-          />
+          <div className="makers-art">
+            <img
+              src="/makers.webp"
+              alt=""
+              width="1470"
+              height="630"
+              loading="lazy"
+              className="mix-blend-multiply"
+            />
+          </div>
         </div>
       </section>
 

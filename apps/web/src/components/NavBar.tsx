@@ -14,13 +14,13 @@ export function NavBar() {
   return (
     <nav
       aria-label="Main navigation"
-      className="relative z-40 border-b bg-background/95 backdrop-blur-lg md:sticky md:top-0"
+      className="relative z-40 border-b bg-background md:sticky md:top-0"
     >
       <div className="mx-auto flex min-h-16 w-full max-w-[1280px] flex-wrap items-center justify-between gap-3 px-4 py-2 sm:px-8">
         <div className="contents lg:flex lg:min-w-0 lg:items-center lg:gap-3">
           <Link
             to="/"
-            className="flex shrink-0 items-center gap-3 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
+            className="isolate flex shrink-0 items-center gap-3 bg-background rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
           >
             <img src="/scottylabs.webp" alt="ScottyLabs" className="w-36 mix-blend-multiply" />
             <span className="border-l pl-3 text-xs font-semibold tracking-[0.15em] text-primary uppercase">
