@@ -212,7 +212,11 @@ function Tour({ reset }: { reset: () => void }) {
                   <fieldset disabled={step === 0} className="grid gap-3 sm:grid-cols-2">
                     <label className={field}>
                       Team
-                      <Select value={pickedTeam} onChange={(e) => setPickedTeam(e.target.value)}>
+                      <Select
+                        aria-label="Team"
+                        value={pickedTeam}
+                        onChange={(e) => setPickedTeam(e.target.value)}
+                      >
                         <option value="">Choose a team</option>
                         {demoTeams
                           .filter((t) => !directors.some((d) => d.team === t))
@@ -224,6 +228,7 @@ function Tour({ reset }: { reset: () => void }) {
                     <label className={field}>
                       Person
                       <Select
+                        aria-label="Person"
                         value={pickedPerson}
                         onChange={(e) => setPickedPerson(e.target.value)}
                       >
