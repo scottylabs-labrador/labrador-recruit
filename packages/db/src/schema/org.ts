@@ -239,3 +239,11 @@ export const directorDefault = pgTable("director_default", {
     .references(() => team.id, { onDelete: "cascade" }),
   andrewId: text("andrew_id").notNull(),
 });
+
+export const leadership = pgTable("leadership", {
+  id: text("id").primaryKey(),
+  section: text("section").notNull(),
+  position: text("position").notNull(),
+  name: text("name").notNull(),
+  andrewId: text("andrew_id").notNull(),
+});

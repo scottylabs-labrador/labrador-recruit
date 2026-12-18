@@ -10,6 +10,7 @@ import type {
   CreateCycleInput,
   CreateOpeningInput,
   CreateTeamInput,
+  Leader,
   CycleTransitionInput,
   OpeningTransitionInput,
 } from "../services/cycleAdminService.ts";
@@ -139,6 +140,40 @@ export class CycleAdminController extends Controller {
       cycleId,
       body.status,
     );
+  }
+
+  @Get("leadership")
+  @Security(OIDC_AUTH)
+  @Security(BEARER_AUTH)
+  async leadershipList(@Request() req: ExpressRequest): Promise<Leader[]> {
+    return cycleAdminService.leadershipList(await getAbilityFor(req, null));
+  }
+
+  @Post("leadership")
+  @Security(OIDC_AUTH)
+  @Security(BEARER_AUTH)
+  async saveLeadership(
+    @Request() req: ExpressRequest,
+    @Body() body: { entries: Leader[] },
+  ): Promise<{ count: number }> {
+    const caller = await getAcUserFromRequest(req);
+    if (!caller.id) throw new AuthenticationError();
+    return cycleAdminService.saveLeadership(
+      await getAbilityFor(req, null),
+      caller.id,
+      body.entries,
+    );
+  }
+
+  @Get("cycles/{cycleId}/teams/{teamId}/board-reviewers")
+  @Security(OIDC_AUTH)
+  @Security(BEARER_AUTH)
+  async boardReviewers(
+    @Request() req: ExpressRequest,
+    @Path() cycleId: string,
+    @Path() teamId: string,
+  ): Promise<{ name: string; andrewId: string }[]> {
+    return cycleAdminService.boardReviewers(await getAbilityFor(req, cycleId), teamId);
   }
 
   @Get("director-defaults")

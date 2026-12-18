@@ -59,6 +59,24 @@ function RecruitmentSetupPage() {
   });
   const browserTimeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
   const cycles = $api.useQuery("get", "/admin/cycles", {});
+  const leaders = $api.useQuery(
+    "get",
+    "/admin/leadership",
+    {},
+    { enabled: access.data?.canAssignDirectors === true },
+  );
+  const [draft, setDraft] = useState("");
+  const saveLeaders = $api.useMutation("post", "/admin/leadership", {
+    onSuccess: async (result) => {
+      setDraft("");
+      await leaders.refetch();
+      toast.success(result.count + " roster entries saved.");
+    },
+    onError: () =>
+      toast.error(
+        "Check names, titles, sections and Andrew IDs. Each ID can appear once per section.",
+      ),
+  });
   const defaults = $api.useQuery(
     "get",
     "/admin/director-defaults",
@@ -426,6 +444,93 @@ function RecruitmentSetupPage() {
             </CardContent>
           </Card>
         </div>
+
+        {access.data?.canAssignDirectors ? (
+          <Card className="mt-5 rounded-2xl">
+            <CardHeader>
+              <CardTitle>Leadership directory</CardTitle>
+              <CardDescription>
+                Senior Advisory Board members can review assigned applications across teams. Other
+                titles are for reference. Manage director access separately below.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              {leaders.isError ? <p role="alert">Could not load the directory.</p> : null}
+              {[...new Set(leaders.data?.map((row) => row.section))].map((section) => {
+                const people = leaders.data?.filter((row) => row.section === section) ?? [];
+                return (
+                  <details key={section} className="rounded-xl border p-3">
+                    <summary className="cursor-pointer font-medium">
+                      {section} ({people.length})
+                    </summary>
+                    <ul className="mt-2 divide-y">
+                      {people.map((row) => (
+                        <li
+                          className="flex flex-wrap justify-between gap-2 py-2 text-sm"
+                          key={row.andrewId}
+                        >
+                          <span>
+                            {row.name} ({row.andrewId})
+                          </span>
+                          <span className="text-muted-foreground">{row.position}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </details>
+                );
+              })}
+              <details>
+                <summary className="cursor-pointer font-medium">Import or update people</summary>
+                <form
+                  className="mt-3 grid gap-2"
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    const lines = draft
+                      .trim()
+                      .split(/\r?\n/)
+                      .filter((line) => line.trim())
+                      .map((line) => line.split("|").map((v) => v.trim()));
+                    if (
+                      !lines.length ||
+                      lines.some((row) => row.length !== 4 || row.some((v) => !v))
+                    ) {
+                      toast.error("Enter four fields on each line.");
+                      return;
+                    }
+                    saveLeaders.mutate({
+                      body: {
+                        entries: lines.map(
+                          ([section = "", position = "", name = "", andrewId = ""]) => ({
+                            section,
+                            position,
+                            name,
+                            andrewId,
+                          }),
+                        ),
+                      },
+                    });
+                  }}
+                >
+                  <Label htmlFor="directory-import">Roster entries</Label>
+                  <p className="text-sm">
+                    One person per line. Use Section | Position | Full name | Andrew ID. Existing
+                    entries with the same section and ID will be updated.
+                  </p>
+                  <Textarea
+                    id="directory-import"
+                    required
+                    rows={5}
+                    value={draft}
+                    onChange={(e) => setDraft(e.target.value)}
+                  />
+                  <Button type="submit" disabled={!draft.trim() || saveLeaders.isPending}>
+                    Save roster
+                  </Button>
+                </form>
+              </details>
+            </CardContent>
+          </Card>
+        ) : null}
 
         <Card className="mt-5 overflow-hidden rounded-2xl border-slate-200 shadow-sm">
           <div className="h-1 bg-primary/70" />

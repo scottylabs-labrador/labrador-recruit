@@ -33,6 +33,9 @@ export const Route = createFileRoute("/admin/cycles/$cycleId/teams/$teamId/appli
 
 function ApplicantListPage() {
   const { cycleId, teamId } = Route.useParams();
+  const board = $api.useQuery("get", "/admin/cycles/{cycleId}/teams/{teamId}/board-reviewers", {
+    params: { path: { cycleId, teamId } },
+  });
   const filters = filtersSchema.parse(Route.useSearch());
   const navigate = useNavigate({ from: Route.fullPath });
   const [search, setSearch] = useState(filters.search ?? "");
@@ -202,12 +205,27 @@ function ApplicantListPage() {
           <div className="grid gap-2">
             <Label htmlFor="reviewer-id">Reviewer Andrew ID</Label>
             <Input
+              list="board-members"
               id="reviewer-id"
               name="reviewerId"
               required
               maxLength={100}
               placeholder="Enter the ID of someone who has signed in"
             />
+            {board.data?.length ? (
+              <>
+                <datalist id="board-members">
+                  {board.data.map((row) => (
+                    <option key={row.andrewId} value={row.andrewId}>
+                      {row.name}
+                    </option>
+                  ))}
+                </datalist>
+                <p className="text-xs text-muted-foreground">
+                  Choose a Senior Advisory Board reviewer or enter another Andrew ID.
+                </p>
+              </>
+            ) : null}
           </div>
           <div className="grid gap-2">
             <p className="text-sm">
