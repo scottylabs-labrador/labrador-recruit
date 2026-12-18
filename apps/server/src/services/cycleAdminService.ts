@@ -173,17 +173,15 @@ export const cycleAdminService = {
       } else {
         await tx.delete(directorDefault).where(eq(directorDefault.teamId, teamId));
       }
-      await tx
-        .insert(auditEvent)
-        .values({
-          actorUserId,
-          teamId,
-          action: "team.director_default_changed",
-          subjectType: "team",
-          subjectId: teamId,
-          metadataJson: { andrewId },
-          createdAt: new Date(),
-        });
+      await tx.insert(auditEvent).values({
+        actorUserId,
+        teamId,
+        action: "team.director_default_changed",
+        subjectType: "team",
+        subjectId: teamId,
+        metadataJson: { andrewId },
+        createdAt: new Date(),
+      });
     });
     return { teamId, andrewId };
   },
