@@ -113,8 +113,34 @@ export class TeamInvitationsController extends Controller {
   }
 }
 
+export interface DirectorPerson {
+  id: string;
+  name: string;
+}
+export interface DirectorRow extends DirectorPerson {
+  teamId: string;
+}
 @Route("grants")
 export class GrantsController extends Controller {
+  @Post("directors/lookup")
+  @Security(OIDC_AUTH)
+  @Security(BEARER_AUTH)
+  async lookupDirector(
+    @Request() req: ExpressRequest,
+    @Body() body: { cycleId: string; teamId: string; query: string },
+  ): Promise<DirectorPerson[]> {
+    return invitationService.lookupDirector(await getAbilityFor(req, body.cycleId), body);
+  }
+  @Get("directors/{cycleId}")
+  @Security(OIDC_AUTH)
+  @Security(BEARER_AUTH)
+  async listDirectors(
+    @Request() req: ExpressRequest,
+    @Path() cycleId: string,
+  ): Promise<DirectorRow[]> {
+    return invitationService.listDirectors(await getAbilityFor(req, cycleId), cycleId);
+  }
+
   @Post()
   @Security(OIDC_AUTH)
   @Security(BEARER_AUTH)

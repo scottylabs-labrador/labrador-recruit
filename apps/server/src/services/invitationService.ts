@@ -8,6 +8,7 @@ import {
   invitationRole,
   permissionGrant,
   recruitmentCycle,
+  recruitmentOpening,
   team,
   user,
 } from "@recruit/db/schema";
@@ -94,6 +95,54 @@ async function grantAbility(
 }
 
 export const invitationService = {
+  async lookupDirector(
+    ability: AppAbility,
+    input: { cycleId: string; teamId: string; query: string },
+  ) {
+    assertCan(ability, "grant", "PermissionGrant", {
+      teamId: input.teamId,
+      role: "committee_director",
+    });
+    const term = input.query.trim().toLowerCase();
+    if (!term || term.length > 100)
+      throw new ValidationFailedError("Enter an Andrew ID or full name.");
+    const [opening] = await db
+      .select({ id: recruitmentOpening.id })
+      .from(recruitmentOpening)
+      .where(
+        and(
+          eq(recruitmentOpening.cycleId, input.cycleId),
+          eq(recruitmentOpening.teamId, input.teamId),
+        ),
+      )
+      .limit(1);
+    if (!opening) throw new NotFoundError();
+    // Exact matches only. Never offer a browsable directory of applicants.
+    return db
+      .select({ id: user.id, name: user.name })
+      .from(user)
+      .where(or(eq(user.id, term), eq(sql<string>`lower(${user.name})`, term)))
+      .orderBy(user.id)
+      .limit(10);
+  },
+  async listDirectors(ability: AppAbility, cycleId: string) {
+    assertCan(ability, "read", "PermissionGrant", {});
+    const rows = await db
+      .select({ id: user.id, name: user.name, teamId: permissionGrant.teamId })
+      .from(permissionGrant)
+      .innerJoin(user, eq(user.id, permissionGrant.userId))
+      .where(
+        and(
+          eq(permissionGrant.cycleId, cycleId),
+          eq(permissionGrant.role, "committee_director"),
+          isNull(permissionGrant.revokedAt),
+          or(isNull(permissionGrant.expiresAt), gt(permissionGrant.expiresAt, new Date())),
+        ),
+      )
+      .orderBy(user.name);
+    return rows.flatMap((row) => (row.teamId === null ? [] : [{ ...row, teamId: row.teamId }]));
+  },
+
   bootstrapOrgAdmin: async (
     ability: AppAbility,
     actorId: string,

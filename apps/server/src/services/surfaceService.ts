@@ -9,6 +9,7 @@ export interface AvailableSurfaces {
   applicant: true;
   staff: boolean;
   adminSetup: boolean;
+  canAssignDirectors: boolean;
   staffCycles: { id: string; name: string }[];
 }
 
@@ -64,13 +65,15 @@ export const surfaceService = {
       }),
     );
 
+    const canAssignDirectors = grants.some(
+      (grant) => grant.role === "org_admin" && grant.cycleId === null,
+    );
     return {
+      canAssignDirectors,
       applicant: true,
       staff: grants.length > 0,
       // Bootstrap access is intentionally separate from applicant-data access.
-      adminSetup:
-        user.role === "admin" ||
-        grants.some((grant) => grant.role === "org_admin" && grant.cycleId === null),
+      adminSetup: user.role === "admin" || canAssignDirectors,
       staffCycles,
     };
   },
