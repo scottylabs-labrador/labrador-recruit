@@ -1,4 +1,5 @@
 import type { auth } from "@recruit/server/src/lib/auth";
+import { genericOAuthClient } from "better-auth/client/plugins";
 import { customSessionClient } from "better-auth/client/plugins";
 import { createAuthClient } from "better-auth/react";
 import { toast } from "react-toastify";
@@ -9,7 +10,7 @@ import { env } from "@/env.ts";
 const authClient = createAuthClient({
   baseURL: env.VITE_SERVER_URL,
   // https://www.better-auth.com/docs/concepts/session-management#customizing-session-response
-  plugins: [customSessionClient<typeof auth>()],
+  plugins: [customSessionClient<typeof auth>(), genericOAuthClient()],
 });
 
 /**
@@ -38,8 +39,8 @@ export function signIn(destination?: string) {
         : window.location.origin;
 
   void authClient.signIn
-    .social({
-      provider: "keycloak",
+    .oauth2({
+      providerId: "keycloak",
       callbackURL,
     })
     .then((result) => {
