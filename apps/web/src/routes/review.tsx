@@ -209,14 +209,19 @@ function ReviewQueuePage() {
 function QueueMessage({ title, text }: { title: string; text: string }) {
   return (
     <main className="mx-auto w-full max-w-[1100px] px-4 py-8 sm:px-6 sm:py-12">
-      <h1 className="text-2xl font-semibold tracking-tight text-slate-950">{title}</h1>
-      <p className="mt-3 max-w-[62ch] text-sm leading-6 text-muted-foreground">{text}</p>
-      <Link
-        to="/recruit"
-        className="mt-5 inline-flex text-sm font-medium text-primary-strong underline underline-offset-4"
-      >
-        Visit ScottyLabs Recruit
-      </Link>
+      <div className="workspace-intro">
+        <div>
+          <h1 className="text-4xl tracking-tight">{title}</h1>
+          <p className="mt-3 max-w-[62ch] text-sm leading-6 text-muted-foreground">{text}</p>
+          <Link
+            to="/recruit"
+            className="mt-5 inline-flex text-sm font-medium text-primary-strong underline underline-offset-4"
+          >
+            Visit ScottyLabs Recruit
+          </Link>
+        </div>
+        <img src="/mail.webp" alt="" width="800" height="600" loading="lazy" className="mail-art" />
+      </div>
     </main>
   );
 }

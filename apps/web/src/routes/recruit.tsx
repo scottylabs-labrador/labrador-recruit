@@ -113,43 +113,56 @@ function RecruitPage() {
         <img src="/campus.webp" alt="" width="1480" height="1480" fetchPriority="high" />
       </header>
 
-      <section aria-labelledby="committees" className="mt-12 sm:mt-14">
-        <h2 id="committees" className="mb-5 font-serif text-4xl tracking-tight">
-          Committees
-        </h2>
-        {list.length === 0 ? (
-          <div className="grid gap-4 border-y border-stone-300 py-6 md:grid-cols-2 md:gap-12">
-            <p className="leading-7">
-              No committees are recruiting at the moment. Openings and deadlines will appear here.
-            </p>
-            <p className="text-sm leading-6 text-muted-foreground">
-              Our teams build tools for campus life, from planning your semester with{" "}
-              <a
-                className="font-semibold text-primary-strong underline underline-offset-4"
-                href="https://www.cmucourses.com/"
-              >
-                CMU Courses
-              </a>{" "}
-              to finding lunch with CMU Eats and getting around with CMU Maps.
-            </p>
+      <section aria-labelledby="committees" className="mt-12 border-y py-10 sm:mt-14">
+        <div className={list.length === 0 ? "committee-scene" : undefined}>
+          <div>
+            <h2 id="committees" className="mb-5 font-serif text-4xl tracking-tight">
+              Committees
+            </h2>
+            {list.length === 0 ? (
+              <div className="grid gap-3">
+                <p className="leading-7">
+                  No committees are recruiting at the moment. Openings and deadlines will appear
+                  here.
+                </p>
+                <p className="text-sm leading-6 text-muted-foreground">
+                  Our teams build tools for campus life, from planning your semester with{" "}
+                  <a
+                    className="font-semibold text-primary-strong underline underline-offset-4"
+                    href="https://www.cmucourses.com/"
+                  >
+                    CMU Courses
+                  </a>{" "}
+                  to finding lunch with CMU Eats and getting around with CMU Maps.
+                </p>
+              </div>
+            ) : (
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {list.map((opening) => (
+                  <CommitteeCard
+                    key={opening.openingId}
+                    teamSlug={opening.teamSlug}
+                    teamName={opening.teamName}
+                    description={opening.description}
+                    accepting={opening.accepting}
+                    opensAt={opening.opensAt}
+                    closesAt={opening.closesAt}
+                    timeZone={current?.timeZone ?? "America/New_York"}
+                    applyTo={session?.user ? "/app/committees" : "/signin"}
+                  />
+                ))}
+              </div>
+            )}
           </div>
-        ) : (
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {list.map((opening) => (
-              <CommitteeCard
-                key={opening.openingId}
-                teamSlug={opening.teamSlug}
-                teamName={opening.teamName}
-                description={opening.description}
-                accepting={opening.accepting}
-                opensAt={opening.opensAt}
-                closesAt={opening.closesAt}
-                timeZone={current?.timeZone ?? "America/New_York"}
-                applyTo={session?.user ? "/app/committees" : "/signin"}
-              />
-            ))}
-          </div>
-        )}
+          <img
+            src="/makers.webp"
+            alt=""
+            width="1470"
+            height="630"
+            loading="lazy"
+            className="makers-art"
+          />
+        </div>
       </section>
 
       <div className="my-16 grid gap-16">
@@ -178,10 +191,20 @@ function RecruitPage() {
           </p>
         </section>
 
-        <section aria-labelledby="faq">
-          <h2 id="faq" className="mb-6 font-serif text-3xl tracking-tight">
-            Questions
-          </h2>
+        <section aria-labelledby="faq" className="faq-scene">
+          <div>
+            <h2 id="faq" className="mb-6 font-serif text-3xl tracking-tight">
+              Questions
+            </h2>
+            <img
+              src="/mail.webp"
+              alt=""
+              width="800"
+              height="600"
+              loading="lazy"
+              className="mail-art"
+            />
+          </div>
           <div className="answers">
             <details>
               <summary>Can I apply to more than one committee?</summary>

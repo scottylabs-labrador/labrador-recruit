@@ -12,6 +12,7 @@ import {
 } from "@/components/ui/table.tsx";
 import { $api } from "@/lib/apiClient";
 import { formatTimestamp } from "@/lib/formatDate.ts";
+import { absenceIsNormal } from "@/lib/queryClient";
 
 export const Route = createFileRoute("/app/submissions/")({
   component: SubmissionsPage,
@@ -27,9 +28,15 @@ export const Route = createFileRoute("/app/submissions/")({
  * oracle for a decision that has not been communicated.
  */
 function SubmissionsPage() {
-  const applications = $api.useQuery("get", "/me/applications", {});
+  const profile = $api.useQuery("get", "/me/profile", {}, absenceIsNormal);
+  const applications = $api.useQuery(
+    "get",
+    "/me/applications",
+    {},
+    { enabled: profile.data !== undefined },
+  );
 
-  if (applications.isPending) {
+  if (profile.isPending || (profile.data !== undefined && applications.isPending)) {
     return (
       <div className="mx-auto w-full max-w-[1000px] px-6 py-10">
         <Skeleton className="h-8 w-64" />
@@ -42,18 +49,21 @@ function SubmissionsPage() {
 
   if (list.length === 0) {
     return (
-      <div className="mx-auto w-full max-w-[1000px] px-6 py-16">
-        <h1 className="text-xl font-semibold">You have not applied to anything yet</h1>
-        <p className="mt-3 max-w-[62ch] text-[0.95rem] leading-7 text-muted-foreground">
-          Once you start an application it will appear here, with its status and the time you sent
-          it.
-        </p>
-        <Link
-          to="/app/committees"
-          className="mt-6 inline-flex h-10 items-center justify-center rounded-lg bg-primary px-5 text-sm font-medium text-primary-foreground"
-        >
-          Browse committees
-        </Link>
+      <div className="workspace-intro mx-auto w-full max-w-[1000px] px-6 py-16">
+        <div>
+          <h1 className="text-4xl tracking-tight">You have not applied to anything yet</h1>
+          <p className="mt-3 max-w-[62ch] text-[0.95rem] leading-7 text-muted-foreground">
+            Once you start an application it will appear here, with its status and the time you sent
+            it.
+          </p>
+          <Link
+            to="/app/committees"
+            className="mt-6 inline-flex h-10 items-center justify-center rounded-lg bg-primary px-5 text-sm font-medium text-primary-foreground"
+          >
+            Browse committees
+          </Link>
+        </div>
+        <img src="/mail.webp" alt="" width="800" height="600" loading="lazy" className="mail-art" />
       </div>
     );
   }

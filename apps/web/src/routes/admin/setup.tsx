@@ -154,24 +154,18 @@ function RecruitmentSetupPage() {
   return (
     <main className="min-h-[calc(100vh-4rem)] bg-slate-50">
       <div className="mx-auto w-full max-w-6xl px-5 py-8 sm:px-8 sm:py-10">
-        <header className="mb-8 overflow-hidden rounded-3xl bg-slate-950 px-6 py-7 text-white shadow-lg shadow-slate-950/10 sm:px-8">
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-amber-300">
-            ScottyLabs Recruit
-          </p>
-          <div className="mt-3 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-            <div>
-              <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
-                Recruitment setup
-              </h1>
-              <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-300">
-                Create a cycle, organize participating teams, then add one draft opening for each
-                team.
-              </p>
-            </div>
-            <Badge className="w-fit border-amber-300/30 bg-amber-300/10 text-amber-100">
+        <header className="workspace-intro mb-8">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">
               Staff workspace
-            </Badge>
+            </p>
+            <h1 className="mt-2 text-4xl tracking-tight sm:text-5xl">Recruitment setup</h1>
+            <p className="mt-3 max-w-[56ch] leading-7 text-muted-foreground">
+              Create a cycle, organize participating teams, then add one draft opening for each
+              team.
+            </p>
           </div>
+          <img src="/calendar.webp" alt="" width="800" height="600" />
         </header>
         {session?.user && access.data?.adminSetup && !access.data.staff ? (
           <section className="mb-5 rounded-xl border border-border bg-accent p-5">

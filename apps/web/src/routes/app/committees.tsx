@@ -27,7 +27,12 @@ export const Route = createFileRoute("/app/committees")({
 function CommitteesPage() {
   const cycle = $api.useQuery("get", "/cycles/current", {}, absenceIsNormal);
   const openings = $api.useQuery("get", "/openings", {});
-  const applications = $api.useQuery("get", "/me/applications", {});
+  const applications = $api.useQuery(
+    "get",
+    "/me/applications",
+    {},
+    { enabled: cycle.data !== undefined },
+  );
 
   const apply = $api.useMutation("post", "/me/applications", {
     onSuccess: () => {
@@ -85,7 +90,11 @@ function CommitteesPage() {
     });
   }, [started]);
 
-  if (cycle.isPending || openings.isPending || applications.isPending) {
+  if (
+    cycle.isPending ||
+    openings.isPending ||
+    (cycle.data !== undefined && applications.isPending)
+  ) {
     return (
       <div className="mx-auto w-full max-w-[1400px] px-6 py-10">
         <Skeleton className="h-8 w-64" />
@@ -123,8 +132,8 @@ function CommitteesPage() {
 
   return (
     <div className="mx-auto w-full max-w-[1400px] px-6 py-10">
-      <header className="max-w-[62ch]">
-        <h1 className="text-xl font-semibold">Committees</h1>
+      <header className="chapter teams max-w-[62ch]">
+        <h1 className="text-3xl tracking-tight">Committees</h1>
         <p className="mt-2 text-[0.95rem] leading-7 text-muted-foreground">
           Apply to the committees you are genuinely interested in. The shared questions are answered
           once and reused, so a second application is only that committee&rsquo;s own questions.
@@ -151,10 +160,20 @@ function CommitteesPage() {
       </header>
 
       {list.length === 0 ? (
-        <p className="mt-8 max-w-[62ch] text-[0.95rem] leading-7 text-muted-foreground">
-          No committees are recruiting at the moment. When one opens, it will appear here with its
-          deadline.
-        </p>
+        <div className="committee-scene mt-8 border-t py-6">
+          <p className="max-w-[62ch] text-[0.95rem] leading-7 text-muted-foreground">
+            No committees are recruiting at the moment. When one opens, it will appear here with its
+            deadline.
+          </p>
+          <img
+            src="/makers.webp"
+            alt=""
+            width="1470"
+            height="630"
+            loading="lazy"
+            className="makers-art"
+          />
+        </div>
       ) : (
         <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {list.map((opening) => {

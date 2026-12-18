@@ -33,7 +33,7 @@ test("a guest reads what is recruiting and is sent to sign in", async ({ page })
   await expect(page.getByRole("button", { name: "Sign in with your Andrew ID" })).toBeVisible();
 });
 
-test("the dashboard skips application requests between cycles", async ({ page, context }) => {
+test("applicant pages skip application requests between cycles", async ({ page, context }) => {
   await seedAlice();
   await context.addCookies([await sessionCookie(alice.sessionToken)]);
   const requests: string[] = [];
@@ -43,6 +43,14 @@ test("the dashboard skips application requests between cycles", async ({ page, c
   await page.goto("/app/dashboard");
   await expect(
     page.getByRole("heading", { name: "Applications are not open", exact: true }),
+  ).toBeVisible();
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  await page.goto("/app/committees");
+  await expect(page.getByText(/No committees are recruiting at the moment/i)).toBeVisible();
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  await page.goto("/app/submissions");
+  await expect(
+    page.getByRole("heading", { name: "You have not applied to anything yet" }),
   ).toBeVisible();
   expect(requests).toEqual([]);
   await expect(page.getByRole("alert")).toHaveCount(0);

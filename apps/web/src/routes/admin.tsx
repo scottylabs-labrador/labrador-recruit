@@ -63,25 +63,26 @@ function AdminHome() {
 
   return (
     <main className="mx-auto w-full max-w-[1100px] px-4 py-8 sm:px-6 sm:py-12">
-      <header className="chapter teams max-w-[62ch]">
-        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">
-          ScottyLabs Recruit
-        </p>
-        <h1 className="mt-2 text-3xl font-semibold tracking-tight text-slate-950">
-          Staff workspace
-        </h1>
-        <p className="mt-3 text-sm leading-6 text-muted-foreground">
-          Choose a recruitment cycle to manage its team forms. Your access is checked by the server
-          for each cycle.
-        </p>
-        {surfaces.data?.adminSetup ? (
-          <Link
-            to={"/admin/setup" as never}
-            className="mt-5 inline-flex h-10 items-center justify-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-          >
-            Open recruitment setup
-          </Link>
-        ) : null}
+      <header className="workspace-intro">
+        <div className="max-w-[62ch]">
+          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">
+            ScottyLabs Recruit
+          </p>
+          <h1 className="mt-2 text-4xl tracking-tight sm:text-5xl">Staff workspace</h1>
+          <p className="mt-3 text-sm leading-6 text-muted-foreground">
+            Choose a recruitment cycle to manage its team forms. Your access is checked by the
+            server for each cycle.
+          </p>
+          {surfaces.data?.adminSetup ? (
+            <Link
+              to={"/admin/setup" as never}
+              className="mt-5 inline-flex h-10 items-center justify-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            >
+              Open recruitment setup
+            </Link>
+          ) : null}
+        </div>
+        <img src="/calendar.webp" alt="" width="800" height="600" />
       </header>
 
       {cycles.length === 0 ? (
