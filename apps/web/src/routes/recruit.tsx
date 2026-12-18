@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 
 import { CommitteeCard } from "@/components/recruit/CommitteeCard.tsx";
 import { Skeleton } from "@/components/ui/skeleton.tsx";
+import { useIdentityProvider } from "@/hooks/useIdentityProvider";
 import { $api } from "@/lib/apiClient";
 import { formatDeadline } from "@/lib/formatDate.ts";
 import { absenceIsNormal } from "@/lib/queryClient";
@@ -21,10 +22,11 @@ export const Route = createFileRoute("/recruit")({
  * than a second click.
  */
 function RecruitPage() {
+  const { configured, passwordSignInEnabled, isPending } = useIdentityProvider();
   const cycle = $api.useQuery("get", "/cycles/current", {}, absenceIsNormal);
   const openings = $api.useQuery("get", "/openings", {});
 
-  if (cycle.isPending || openings.isPending) {
+  if (isPending || cycle.isPending || openings.isPending) {
     return (
       <div className="mx-auto w-full max-w-[1400px] px-6 py-10">
         <Skeleton className="h-9 w-80" />
@@ -84,8 +86,7 @@ function RecruitPage() {
           )}
 
           <p className="mt-4 text-[0.95rem] leading-7 text-slate-300">
-            Applicants are not evaluated by any model. Every subjective score comes from a named
-            human reviewer, and every figure the platform reports is arithmetic over those scores.
+            ScottyLabs members review your application. We never use AI to score your answers.
           </p>
 
           <Link
@@ -93,7 +94,9 @@ function RecruitPage() {
             search={{ redirect: "/app/dashboard" }}
             className="mt-6 inline-flex h-11 items-center justify-center rounded-xl bg-cyan-300 px-5 text-sm font-semibold text-slate-950 transition hover:bg-cyan-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-200"
           >
-            Sign in to apply
+            {configured || passwordSignInEnabled
+              ? "Sign in to apply"
+              : "Why is sign-in unavailable?"}
           </Link>
         </div>
       </header>

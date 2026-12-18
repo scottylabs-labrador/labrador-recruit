@@ -3,7 +3,8 @@ import { useIdentityProvider } from "@/hooks/useIdentityProvider";
 import { signIn } from "@/lib/authClient";
 
 export function SignInButton() {
-  const { configured } = useIdentityProvider();
+  const { configured, passwordSignInEnabled, isPending } = useIdentityProvider();
+  if (isPending || (!configured && passwordSignInEnabled)) return null;
 
   // Without a registered OIDC client the redirect lands on Keycloak's own
   // error page, off-site. Saying so here keeps the explanation next to the

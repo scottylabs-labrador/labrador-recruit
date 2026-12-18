@@ -406,3 +406,16 @@ test("the browser cannot fetch an upload without a signature", async ({ page, co
 
   expect(denied.status()).toBe(403);
 });
+
+test("unconfigured sign-in never suggests a missing password form", async ({ page }) => {
+  await page.route("**/v1/auth/config", (route) =>
+    route.fulfill({
+      json: { identityProviderConfigured: false, passwordSignInEnabled: false },
+    }),
+  );
+  await page.goto("/recruit");
+  await page.getByRole("link", { name: "Why is sign-in unavailable?" }).click();
+  await expect(page.getByText(/CMU sign-in is unavailable on this site/)).toBeVisible();
+  await expect(page.getByText(/password above/i)).toHaveCount(0);
+  await expect(page.locator('input[type="password"]')).toHaveCount(0);
+});

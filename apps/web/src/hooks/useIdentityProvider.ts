@@ -10,9 +10,7 @@ import { $api } from "@/lib/apiClient";
  * Keycloak's own "Client not found" error, off-site, with nothing to say what
  * went wrong or who can fix it.
  *
- * While the answer is still loading, sign-in is treated as available: the
- * common case by far is a configured deployment, and briefly disabling the
- * button on every page load would be worse than the rare wrong guess.
+ * Offer sign-in only once the API confirms which methods are available.
  */
 export function useIdentityProvider(): {
   configured: boolean;
@@ -22,11 +20,7 @@ export function useIdentityProvider(): {
   const { data, isPending } = $api.useQuery("get", "/auth/config", {});
 
   return {
-    configured: data?.identityProviderConfigured ?? true,
-    // Assumed unavailable while loading, matching the assumption above that a
-    // deployment is configured: the two together mean the first paint offers
-    // single sign-on rather than briefly showing a password form that the API
-    // would refuse.
+    configured: data?.identityProviderConfigured ?? false,
     passwordSignInEnabled: data?.passwordSignInEnabled ?? false,
     isPending,
   };

@@ -44,7 +44,9 @@ function SignInPage() {
 
       {identityProvider.passwordSignInEnabled ? <SignInForm /> : null}
 
-      {identityProvider.configured ? (
+      {identityProvider.isPending ? (
+        <p role="status">Checking sign-in options...</p>
+      ) : identityProvider.configured ? (
         <div className="mt-8">
           <Button onClick={() => signIn(redirect)}>Sign in with your Andrew ID</Button>
           <p className="mt-3 text-sm leading-6 text-muted-foreground">
@@ -56,10 +58,9 @@ function SignInPage() {
         <div className="mt-8 rounded-[10px] border border-border bg-muted/40 p-4">
           <h2 className="text-sm font-semibold">Single sign-on is not available yet</h2>
           <p className="mt-2 text-sm leading-6 text-muted-foreground">
-            This deployment has no OIDC client registered with the ScottyLabs identity provider, so
-            single sign-on cannot complete. Sending you to Keycloak would only produce a
-            &ldquo;Client not found&rdquo; error there, so that button is withheld rather than
-            offered. Use the Andrew ID and password above instead.
+            {identityProvider.passwordSignInEnabled
+              ? "Use the local sign-in form above for testing."
+              : "CMU sign-in is unavailable on this site. You can still browse the committees. Please check back later or contact ScottyLabs for help."}
           </p>
         </div>
       )}
@@ -92,9 +93,8 @@ function SignInPage() {
           If sign-in does not work
         </h2>
         <p className="mt-3 text-sm leading-6 text-muted-foreground">
-          CMU accepts every valid Andrew ID, so if you get back here and are still refused, the
-          problem is this platform rather than your account, and a ScottyLabs administrator can fix
-          it. Tell them what you were trying to reach.
+          Tell ScottyLabs which page you were trying to open and what happened. Never send your
+          password.
         </p>
         <a
           href="mailto:hello@scottylabs.org"
