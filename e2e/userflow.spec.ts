@@ -33,6 +33,21 @@ test("a guest reads what is recruiting and is sent to sign in", async ({ page })
   await expect(page.getByRole("button", { name: "Sign in with your Andrew ID" })).toBeVisible();
 });
 
+test("the dashboard skips application requests between cycles", async ({ page, context }) => {
+  await seedAlice();
+  await context.addCookies([await sessionCookie(alice.sessionToken)]);
+  const requests: string[] = [];
+  page.on("request", (request) => {
+    if (request.url().includes("/me/applications")) requests.push(request.url());
+  });
+  await page.goto("/app/dashboard");
+  await expect(
+    page.getByRole("heading", { name: "Applications are not open", exact: true }),
+  ).toBeVisible();
+  expect(requests).toEqual([]);
+  await expect(page.getByRole("alert")).toHaveCount(0);
+});
+
 test("the landing page says nothing is recruiting when nothing is", async ({ page }) => {
   // No seed at all, against a real empty database. This is the between-seasons
   // state, and it must read as an explanation rather than as a broken page.
