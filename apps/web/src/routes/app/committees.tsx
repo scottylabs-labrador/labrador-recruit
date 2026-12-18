@@ -165,14 +165,16 @@ function CommitteesPage() {
             No committees are recruiting at the moment. When one opens, it will appear here with its
             deadline.
           </p>
-          <img
-            src="/makers.webp"
-            alt=""
-            width="1470"
-            height="630"
-            loading="lazy"
-            className="makers-art"
-          />
+          <div className="makers-art">
+            <img
+              src="/makers.webp"
+              alt=""
+              width="1470"
+              height="630"
+              loading="lazy"
+              className="mix-blend-multiply"
+            />
+          </div>
         </div>
       ) : (
         <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
