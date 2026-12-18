@@ -11,6 +11,14 @@ test("the isolated role demo follows one submission and never calls Recruit APIs
   await page.goto("/demo.html");
   const click = async (name: string) => page.getByRole("button", { name, exact: true }).click();
   await click("Create sample cycle");
+  await page.getByLabel("Person", { exact: true }).selectOption({ label: "Miriam Okafor" });
+  await click("Assign director");
+  await page.getByLabel("Team", { exact: true }).selectOption({ label: "Design" });
+  await page.getByLabel("Person", { exact: true }).selectOption({ label: "Jun Tanaka" });
+  await click("Assign director");
+  await expect(
+    page.getByRole("list", { name: "Team directors" }).getByText("Jun Tanaka"),
+  ).toBeVisible();
   await click("Switch to Miriam Okafor");
   await page.getByLabel("Team question").fill("What would you build?");
   await click("Publish this version");

@@ -7,7 +7,9 @@ import { Input, Textarea, Select } from "@/components/ui/field";
 import "./styles.css";
 
 // Presentation only. No router, session, server client, analytics or persistence.
-const people = {
+const demoTeams = ["Labrador", "Design", "Tech", "Events", "Outreach", "Finance", "Foundry"];
+const candidates = ["Miriam Okafor", "Jun Tanaka", "Priya Varma", "Sam Lee"];
+const profiles = {
   admin: [
     "Organization admin",
     "Dana Chen",
@@ -37,7 +39,7 @@ const people = {
     "mail",
   ],
 } as const;
-type Role = keyof typeof people;
+type Role = keyof typeof profiles;
 const stages = [
   "Set up the cycle",
   "Publish team questions",
@@ -57,6 +59,21 @@ function Demo() {
 function Tour({ reset }: { reset: () => void }) {
   const [role, setRole] = useState<Role>("admin");
   const [step, setStep] = useState(0);
+  const [directors, setDirectors] = useState<{ team: string; person: string }[]>([]);
+  const [pickedTeam, setPickedTeam] = useState("Labrador");
+  const [pickedPerson, setPickedPerson] = useState("");
+  const team = directors[0]?.team ?? "Labrador";
+  const people = {
+    ...profiles,
+    lead: [
+      "Team director",
+      directors[0]?.person ?? "Unassigned",
+      team + " workspace",
+      "Manage " + team + " questions and applicants for this cycle only.",
+      "makers",
+    ] as const,
+  };
+  const waiting = step === 1 && !directors.length;
   const [cycle, setCycle] = useState("Spring 2027");
   const [shared, setShared] = useState("What would you like to learn at ScottyLabs?");
   const [question, setQuestion] = useState("What campus tool would you build with Labrador?");
@@ -72,7 +89,7 @@ function Tour({ reset }: { reset: () => void }) {
   const [label, name, heading, description, art] = people[role];
   const done = step === 5;
   const score = (Number(fit) + Number(ideas)) / 2;
-  const next = order[step] ?? "admin";
+  const next = waiting ? "admin" : (order[step] ?? "admin");
   const go = (to: Role) => {
     setRole(to);
     window.scrollTo(0, 0);
@@ -149,7 +166,7 @@ function Tour({ reset }: { reset: () => void }) {
             <span className="mr-3 font-mono text-xs text-primary">
               {done ? "Done" : step + 1 + " / 5"}
             </span>
-            <strong>{stages[step]}</strong>
+            <strong>{waiting ? "Assign a team director" : stages[step]}</strong>
           </div>
           {done ? (
             <Button onClick={reset}>Run again</Button>
@@ -178,20 +195,72 @@ function Tour({ reset }: { reset: () => void }) {
                     onChange={(e) => setShared(e.target.value)}
                   />
                 </label>
-                <p className="text-sm">Labrador director &middot; Miriam Okafor</p>
+
                 {step === 0 ? (
-                  <Button disabled={!cycle.trim() || !shared.trim()} onClick={advance}>
+                  <Button disabled={!cycle.trim() || !shared.trim()} onClick={() => setStep(1)}>
                     Create sample cycle
                   </Button>
                 ) : (
-                  <p role="status">Shared form published. Miriam now manages Labrador.</p>
+                  <p role="status">Shared form published.</p>
                 )}
+                <div className="space-y-3 border-t pt-5">
+                  <h2 className={title}>Assign a team director</h2>
+                  <p className="text-sm text-muted-foreground">
+                    {step === 0 ? "Create the sample cycle to enable assignments. " : ""}The
+                    walkthrough follows the first team you assign.
+                  </p>
+                  <fieldset disabled={step === 0} className="grid gap-3 sm:grid-cols-2">
+                    <label className={field}>
+                      Team
+                      <Select value={pickedTeam} onChange={(e) => setPickedTeam(e.target.value)}>
+                        <option value="">Choose a team</option>
+                        {demoTeams
+                          .filter((t) => !directors.some((d) => d.team === t))
+                          .map((t) => (
+                            <option key={t}>{t}</option>
+                          ))}
+                      </Select>
+                    </label>
+                    <label className={field}>
+                      Person
+                      <Select
+                        value={pickedPerson}
+                        onChange={(e) => setPickedPerson(e.target.value)}
+                      >
+                        <option value="">Choose a person</option>
+                        {candidates.map((c) => (
+                          <option key={c}>{c}</option>
+                        ))}
+                      </Select>
+                    </label>
+                  </fieldset>
+                  <Button
+                    disabled={!step || !pickedPerson || !pickedTeam}
+                    onClick={() => {
+                      if (!directors.length)
+                        setQuestion("What campus tool would you build with " + pickedTeam + "?");
+                      setDirectors([...directors, { team: pickedTeam, person: pickedPerson }]);
+                      setPickedTeam("");
+                      setPickedPerson("");
+                    }}
+                  >
+                    Assign director
+                  </Button>
+                  <ul aria-label="Team directors" aria-live="polite" className="divide-y">
+                    {directors.map((d) => (
+                      <li key={d.team} className="flex flex-wrap justify-between gap-2 py-3">
+                        <strong>{d.team}</strong>
+                        <span>{d.person}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
               </>
             )}
             {role === "lead" && (
               <>
-                <h2 className={title}>Labrador &middot; Team form</h2>
-                {step === 0 ? (
+                <h2 className={title}>{team} &middot; Team form</h2>
+                {step === 0 || waiting ? (
                   <p>Waiting for a director assignment.</p>
                 ) : (
                   <>
@@ -234,7 +303,7 @@ function Tour({ reset }: { reset: () => void }) {
 
             {role === "student" && (
               <>
-                <h2 className={title}>Labrador application</h2>
+                <h2 className={title}>{team} application</h2>
                 {step < 2 ? (
                   <p>Applications are not open yet.</p>
                 ) : step === 2 ? (
@@ -253,7 +322,7 @@ function Tour({ reset }: { reset: () => void }) {
                   </>
                 ) : (
                   <>
-                    <p role="status">Submitted to Labrador</p>
+                    <p role="status">Submitted to {team}</p>
                     {responses}
                   </>
                 )}
@@ -261,7 +330,7 @@ function Tour({ reset }: { reset: () => void }) {
             )}
             {role === "reviewer" && (
               <>
-                <h2 className={title}>Labrador review queue</h2>
+                <h2 className={title}>{team} review queue</h2>
                 {step < 4 ? (
                   <p>No applications assigned yet.</p>
                 ) : (
@@ -335,7 +404,7 @@ function Tour({ reset }: { reset: () => void }) {
                           Review 01 &middot; {score} / 5 &middot; Rank #{score >= 4 ? 1 : 2}
                         </p>
                         <p>Sample prior review &middot; 4 / 5 &middot; Rank #{score > 4 ? 2 : 1}</p>
-                        <p className="text-sm">Labrador, rubric v1. Tied scores share a rank.</p>
+                        <p className="text-sm">{team}, rubric v1. Tied scores share a rank.</p>
                       </>
                     ) : (
                       <Button onClick={advance}>Submit review</Button>
@@ -351,7 +420,7 @@ function Tour({ reset }: { reset: () => void }) {
               {
                 {
                   admin:
-                    "Admin setup creates a draft cycle with dates, teams and openings. Assign directors by Andrew ID. Publish shared questions from Staff workspace. This demo combines those steps.",
+                    "Admin setup creates a draft cycle with dates, teams and openings. Find directors by full name or Andrew ID. Publish shared questions from Staff workspace. This demo combines those steps.",
                   lead: "Open your cycle in Staff workspace. Publish the team form and check that the cycle and opening are open. Use Applicants to assign each submission to a reviewer.",
                   student:
                     "Sign in with your Andrew ID. Choose committees, save drafts and review each submission. History shows your application status. Reviewer notes and scores are private.",

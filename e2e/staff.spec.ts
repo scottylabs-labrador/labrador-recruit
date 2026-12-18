@@ -32,7 +32,10 @@ test("a new organization admin appoints a director who publishes a team question
   await click("Add draft opening");
   await page.locator("#director-team").selectOption({ label: "Design" });
   await page.locator("#director-id").fill(alice.id);
+  await click("Find person");
+  await page.getByRole("radio", { name: "Alice (alice)" }).check();
   await click("Assign director");
+  await expect(page.getByText("Alice (alice)", { exact: true })).toBeVisible();
   await expect(page.getByText(/Director access granted to alice/)).toBeVisible();
   await page.goto("/admin");
   await page.getByRole("link", { name: /Spring recruitment/ }).click();

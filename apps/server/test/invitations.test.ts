@@ -81,6 +81,27 @@ describe("invitation and grant lifecycle", () => {
     expect(directorAttempt.status).toBe(404);
   });
 
+  it("keeps director lookup and rosters away from students and team directors", async () => {
+    const student = await seedApplicant("student");
+    const lead = await seedStaff("lead", { role: "committee_director", teamId, cycleId });
+    for (const person of [student, lead]) {
+      await request(app)
+        .post("/v1/grants/directors/lookup")
+        .set(person.headers)
+        .send({ cycleId, teamId, query: "owner" })
+        .expect(404);
+      await request(app)
+        .get("/v1/grants/directors/" + cycleId)
+        .set(person.headers)
+        .expect(404);
+    }
+    const admin = await seedStaff("org", { role: "org_admin" });
+    const roster = await request(app)
+      .get("/v1/grants/directors/" + cycleId)
+      .set(admin.headers)
+      .expect(200);
+    expect(roster.body).toEqual([expect.objectContaining({ id: "lead", teamId })]);
+  });
   it("accepts once for the verified recipient and audits the grant", async () => {
     const issued = await issueAsDirector();
     expect(issued.status).toBe(201);

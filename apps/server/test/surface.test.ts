@@ -25,6 +25,7 @@ describe("GET /v1/me", () => {
     expect(response.body).toEqual({
       applicant: true,
       staff: false,
+      canAssignDirectors: false,
       adminSetup: false,
       staffCycles: [],
     });
@@ -51,6 +52,7 @@ describe("GET /v1/me", () => {
     expect(response.body).toEqual({
       applicant: true,
       staff: true,
+      canAssignDirectors: false,
       adminSetup: false,
       staffCycles: [{ id: cycleId, name: "Spring 2027" }],
     });
@@ -131,6 +133,7 @@ describe("GET /v1/me", () => {
     expect(response.body).toEqual({
       applicant: true,
       staff: false,
+      canAssignDirectors: false,
       adminSetup: true,
       staffCycles: [],
     });
@@ -152,6 +155,7 @@ describe("GET /v1/me", () => {
     const response = await request(app).get("/v1/me").set(admin.headers);
 
     expect(response.body.adminSetup).toBe(true);
+    expect(response.body.canAssignDirectors).toBe(true);
     expect(response.body.staffCycles).toEqual([{ id: cycleId, name: "Spring 2027" }]);
   });
 

@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { toast } from "react-toastify";
 
+import { DirectorPicker } from "@/components/DirectorPicker";
 import { Badge } from "@/components/ui/badge.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import {
@@ -83,14 +84,6 @@ function RecruitmentSetupPage() {
     },
     onError: () => toast.error("Could not add this team. Check your access and try again."),
   });
-  const grantDirector = $api.useMutation("post", "/grants", {
-    onSuccess: (_, request) =>
-      toast.success("Director access granted to " + request.body.userId + "."),
-    onError: () =>
-      toast.error(
-        "Could not grant access. Check the Andrew ID, existing grants and your permissions.",
-      ),
-  });
   const createOpening = $api.useMutation("post", "/admin/cycles/{cycleId}/openings", {
     onSuccess: () => {
       void openings.refetch();
@@ -164,14 +157,22 @@ function RecruitmentSetupPage() {
               Create a cycle, organize participating teams, then add one draft opening for each
               team.
             </p>
-            <a
-              href="/demo.html"
-              target="_blank"
-              rel="noreferrer"
-              className="mt-3 inline-block text-sm font-semibold text-primary underline underline-offset-4"
-            >
-              Try the four-role demo with sample data
-            </a>
+            <div className="flex flex-wrap items-baseline gap-x-5">
+              <a
+                href="#directors"
+                className="mt-3 inline-block font-semibold text-primary underline underline-offset-4"
+              >
+                Assign team directors
+              </a>
+              <a
+                href="/demo.html"
+                target="_blank"
+                rel="noreferrer"
+                className="mt-3 inline-block text-sm font-semibold text-primary underline underline-offset-4"
+              >
+                Try the four-role demo with sample data
+              </a>
+            </div>
           </div>
           <img src="/calendar.webp" alt="" width="800" height="600" />
         </header>
@@ -439,71 +440,41 @@ function RecruitmentSetupPage() {
               ) : null}
             </div>
 
-            {selectedCycle && !isArchived && openings.data?.length ? (
-              <form
-                key={selectedCycleId}
-                className="mt-6 rounded-xl border border-slate-200 bg-slate-50 p-4"
-                onSubmit={(event) => {
-                  event.preventDefault();
-                  const data = new FormData(event.currentTarget);
-                  const userId = field(data, "userId").toLowerCase();
-                  const teamId = field(data, "teamId");
-                  const opening = openings.data?.find((item) => item.teamId === teamId);
-                  if (!userId || !opening) return;
-                  if (
-                    window.confirm(
-                      "Grant " +
-                        userId +
-                        " director access to " +
-                        opening.teamName +
-                        " for " +
-                        selectedCycle.name +
-                        "?",
-                    )
-                  )
-                    grantDirector.mutate({
-                      body: {
-                        userId,
-                        teamId,
-                        cycleId: selectedCycleId,
-                        role: "committee_director",
-                      },
-                    });
-                }}
-              >
-                <h3 className="font-semibold text-slate-950">Assign a team director</h3>
-                <p className="mt-1 text-sm text-slate-600">
-                  Directors can publish their team's questions and manage applicants for{" "}
-                  {selectedCycle.name}. They must sign in once before you add them.
+            <section
+              id="directors"
+              aria-labelledby="directors-title"
+              className="mt-6 space-y-4 rounded-xl border bg-background p-5"
+            >
+              <h3 id="directors-title" className="text-xl font-semibold">
+                Assign a team director
+              </h3>
+              {!access.data?.canAssignDirectors ? (
+                <p className="text-sm">
+                  Only a Recruit organization administrator can appoint team directors.
                 </p>
-                <div className="mt-4 grid items-end gap-3 sm:grid-cols-[1fr_1fr_auto]">
-                  <div className="grid gap-1.5">
-                    <Label htmlFor="director-team">Team</Label>
-                    <Select id="director-team" name="teamId" required defaultValue="">
-                      <option value="">Choose a team</option>
-                      {openings.data.map((o) => (
-                        <option key={o.teamId} value={o.teamId}>
-                          {o.teamName}
-                        </option>
-                      ))}
-                    </Select>
-                  </div>
-                  <div className="grid gap-1.5">
-                    <Label htmlFor="director-id">Andrew ID</Label>
-                    <Input
-                      id="director-id"
-                      name="userId"
-                      placeholder="andrewid"
-                      required
-                      pattern="[^@ ]+"
+              ) : !selectedCycle ? (
+                <p className="text-sm">
+                  Select a cycle above or create a draft cycle first. Then add an opening for each
+                  team that needs a director.
+                </p>
+              ) : (
+                <>
+                  {!isArchived && openings.data?.length === 0 ? (
+                    <p className="text-sm">
+                      Add a draft opening above to choose a director for that team.
+                    </p>
+                  ) : null}
+                  {openings.data ? (
+                    <DirectorPicker
+                      key={selectedCycleId}
+                      cycle={selectedCycle}
+                      openings={openings.data}
+                      writable={!isArchived}
                     />
-                  </div>
-                  <Button type="submit" disabled={grantDirector.isPending}>
-                    Assign director
-                  </Button>
-                </div>
-              </form>
-            ) : null}
+                  ) : null}
+                </>
+              )}
+            </section>
             {selectedCycleId === "" ? (
               <p className="mt-5 text-sm text-slate-500">
                 Choose a cycle to see its openings and add teams.
