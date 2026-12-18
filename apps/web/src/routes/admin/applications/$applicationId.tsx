@@ -71,7 +71,7 @@ function StaffApplicationPage() {
         </Link>
 
         <header className="mt-5 rounded-3xl bg-slate-950 px-6 py-7 text-white shadow-lg shadow-slate-950/10 sm:px-8">
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-cyan-300">
+          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-amber-300">
             {application.teamName} · {application.cycleName}
           </p>
           <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
@@ -86,7 +86,7 @@ function StaffApplicationPage() {
                   : "date unavailable"}
               </p>
             </div>
-            <Badge className="w-fit border-cyan-300/30 bg-cyan-300/10 text-cyan-100">
+            <Badge className="w-fit border-amber-300/30 bg-amber-300/10 text-amber-100">
               {humanStatus(application.status)}
             </Badge>
           </div>

@@ -51,32 +51,32 @@ function RecruitPage() {
 
   return (
     <div className="mx-auto w-full max-w-[1280px] px-4 py-5 sm:px-8 sm:py-8">
-      <header className="workbench">
-        <div className="relative max-w-[31rem]">
-          <p className="mb-4 font-mono text-xs tracking-widest text-amber-100 uppercase">
-            ScottyLabs &nbsp;/&nbsp; Carnegie Mellon University
+      <header className="campus-hero">
+        <div className="max-w-[35rem] py-4">
+          <p className="mb-4 font-mono text-xs tracking-widest text-primary uppercase">
+            Carnegie Mellon University
           </p>
           <h1 className="font-serif text-[clamp(2.6rem,5vw,4.6rem)] leading-[1.02] font-medium tracking-[-0.045em] text-balance wrap-anywhere">
             {current === undefined ? "Applications are not open right now" : current.name}
           </h1>
 
           {current === undefined ? (
-            <p className="mt-3 text-[0.95rem] leading-7 text-stone-100">
+            <p className="mt-3 text-[0.95rem] leading-7 text-muted-foreground">
               Check back at the start of the semester. In the meantime, explore what CMU students
               build together at ScottyLabs.
             </p>
           ) : (
             <>
-              <p className="mt-3 text-[0.95rem] leading-7 text-stone-100">
+              <p className="mt-3 text-[0.95rem] leading-7 text-muted-foreground">
                 {current.description ??
                   "Apply to ScottyLabs committees in one place. Answer the shared questions once, answer each committee's own questions, and track every application from here."}
               </p>
-              <p className="mt-4 text-[0.95rem] leading-7 text-stone-100">
+              <p className="mt-4 text-[0.95rem] leading-7 text-muted-foreground">
                 <span className="font-medium">Applications close</span>{" "}
                 {formatDeadline(current.closesAt, current.timeZone)}
               </p>
               {current.maxCommitteesPerApplicant === null ? null : (
-                <p className="mt-1 text-sm leading-6 text-stone-100">
+                <p className="mt-1 text-sm leading-6 text-muted-foreground">
                   You may apply to up to {current.maxCommitteesPerApplicant} committees this cycle.
                 </p>
               )}
@@ -104,12 +104,13 @@ function RecruitPage() {
               </Link>
             )}
             {current === undefined ? (
-              <a href="https://scottylabs.org/" className="recruit-action -order-1">
+              <a href="https://scottylabs.org/" className="explore-link">
                 Explore ScottyLabs <ArrowUpRight className="size-4" aria-hidden="true" />
               </a>
             ) : null}
           </div>
         </div>
+        <img src="/campus.webp" alt="" width="1480" height="1480" fetchPriority="high" />
       </header>
 
       <section aria-labelledby="committees" className="mt-12 sm:mt-14">
@@ -151,18 +152,26 @@ function RecruitPage() {
         )}
       </section>
 
-      <div className="my-12 grid gap-10 md:grid-cols-2 md:gap-16">
+      <div className="my-16 grid gap-16">
         <section aria-labelledby="how-to-apply">
           <h2 id="how-to-apply" className="mb-6 font-serif text-3xl tracking-tight">
             How to apply
           </h2>
           <ol className="apply-steps">
-            <li>Sign in with your CMU Andrew ID.</li>
-            <li>Answer the shared questions once for all your committees.</li>
             <li>
+              <strong>01 / Sign in</strong>Sign in with your CMU Andrew ID.
+            </li>
+            <li>
+              <strong>02 / Introduce yourself</strong>Answer the shared questions once for all your
+              committees.
+            </li>
+            <li>
+              <strong>03 / Choose teams</strong>
               Pick your committees and complete their questions. Your drafts save as you type.
             </li>
-            <li>Review your answers and submit each application.</li>
+            <li>
+              <strong>04 / Submit</strong>Review your answers and submit each application.
+            </li>
           </ol>
           <p className="mt-6 text-sm leading-6 text-muted-foreground">
             ScottyLabs members review your application. Applicants are not evaluated by any model.
@@ -173,39 +182,39 @@ function RecruitPage() {
           <h2 id="faq" className="mb-6 font-serif text-3xl tracking-tight">
             Questions
           </h2>
-          <dl className="mt-3 space-y-5">
-            <div>
-              <dt className="text-sm font-medium">Can I apply to more than one committee?</dt>
-              <dd className="mt-1 text-[0.95rem] leading-7 text-muted-foreground">
+          <div className="answers">
+            <details>
+              <summary>Can I apply to more than one committee?</summary>
+              <p className="mt-1 text-[0.95rem] leading-7 text-muted-foreground">
                 Yes.{" "}
                 {current?.maxCommitteesPerApplicant == null
                   ? "Apply to as many as you are genuinely interested in."
                   : `This cycle allows up to ${current.maxCommitteesPerApplicant}.`}{" "}
                 The shared questions are answered once and reused.
-              </dd>
-            </div>
-            <div>
-              <dt className="text-sm font-medium">Can I edit my application after submitting?</dt>
-              <dd className="mt-1 text-[0.95rem] leading-7 text-muted-foreground">
+              </p>
+            </details>
+            <details>
+              <summary>Can I edit my application after submitting?</summary>
+              <p className="mt-1 text-[0.95rem] leading-7 text-muted-foreground">
                 No. Submitting is final, which is why there is a review page first. You can withdraw
                 an application you no longer want considered.
-              </dd>
-            </div>
-            <div>
-              <dt className="text-sm font-medium">Who reads my application?</dt>
-              <dd className="mt-1 text-[0.95rem] leading-7 text-muted-foreground">
+              </p>
+            </details>
+            <details>
+              <summary>Who reads my application?</summary>
+              <p className="mt-1 text-[0.95rem] leading-7 text-muted-foreground">
                 Reviewers on the committees you applied to, and ScottyLabs administrators. A
                 committee cannot see an application you did not send it, and no model reads it.
-              </dd>
-            </div>
-            <div>
-              <dt className="text-sm font-medium">What if I miss the deadline?</dt>
-              <dd className="mt-1 text-[0.95rem] leading-7 text-muted-foreground">
+              </p>
+            </details>
+            <details>
+              <summary>What if I miss the deadline?</summary>
+              <p className="mt-1 text-[0.95rem] leading-7 text-muted-foreground">
                 Unsubmitted drafts stay private after the deadline. Contact ScottyLabs if something
                 went wrong.
-              </dd>
-            </div>
-          </dl>
+              </p>
+            </details>
+          </div>
         </section>
       </div>
     </div>

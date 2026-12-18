@@ -12,7 +12,7 @@ export function SignInButton() {
   if (!configured) {
     return (
       <span
-        className="text-sm text-white/80"
+        className="text-sm text-muted-foreground"
         title="No OIDC client is registered for this deployment"
       >
         Sign-in unavailable
@@ -21,12 +21,7 @@ export function SignInButton() {
   }
 
   return (
-    <Button
-      variant="outline"
-      size="sm"
-      onClick={() => signIn()}
-      className="border-white/30 bg-white text-gray-800 hover:bg-gray-100"
-    >
+    <Button size="sm" onClick={() => signIn()} className="px-5">
       Sign In
     </Button>
   );
