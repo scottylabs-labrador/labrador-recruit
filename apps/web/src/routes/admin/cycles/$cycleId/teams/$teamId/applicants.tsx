@@ -170,11 +170,14 @@ function ApplicantListPage() {
           onSubmit={(event) => {
             event.preventDefault();
             const fields = new FormData(event.currentTarget);
+            const reviewerId = fields.get("reviewerId");
+            const criteria = fields.get("criteria") ?? "";
+            if (typeof reviewerId !== "string" || typeof criteria !== "string") return;
             assign.mutate({
               params: { path: { cycleId, teamId, applicationId: selected.applicationId } },
               body: {
-                reviewerId: String(fields.get("reviewerId")).trim(),
-                criteria: String(fields.get("criteria"))
+                reviewerId: reviewerId.trim(),
+                criteria: criteria
                   .split("\n")
                   .map((line) => line.trim())
                   .filter(Boolean),
