@@ -4,7 +4,7 @@ import { z } from "zod";
 
 import { Badge } from "@/components/ui/badge.tsx";
 import { Button, buttonVariants } from "@/components/ui/button.tsx";
-import { Input, Label, Select } from "@/components/ui/field.tsx";
+import { Input, Label, Select, Textarea } from "@/components/ui/field.tsx";
 import { Skeleton } from "@/components/ui/skeleton.tsx";
 import {
   Table,
@@ -46,6 +46,19 @@ function ApplicantListPage() {
       },
     },
   });
+
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const selected = applicants.data?.find((item) => item.applicationId === selectedId);
+  const assign = $api.useMutation(
+    "post",
+    "/cycles/{cycleId}/teams/{teamId}/applications/{applicationId}/reviewers",
+    {
+      onSuccess: () => {
+        setSelectedId(null);
+        void applicants.refetch();
+      },
+    },
+  );
 
   function setFilters(next: Partial<ApplicantSearch>) {
     void navigate({
@@ -151,6 +164,82 @@ function ApplicantListPage() {
         <Button type="submit">Search</Button>
       </form>
 
+      {selected && (
+        <form
+          className="mb-5 grid gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
+          onSubmit={(event) => {
+            event.preventDefault();
+            const fields = new FormData(event.currentTarget);
+            assign.mutate({
+              params: { path: { cycleId, teamId, applicationId: selected.applicationId } },
+              body: {
+                reviewerId: String(fields.get("reviewerId")).trim(),
+                criteria: String(fields.get("criteria"))
+                  .split("\n")
+                  .map((line) => line.trim())
+                  .filter(Boolean),
+              },
+            });
+          }}
+          key={selected.applicationId}
+        >
+          <div>
+            <h2 className="font-semibold">Assign a reviewer for {selected.applicantName}</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              This grants reviewer access for this team and cycle. Reviewers can read their assigned
+              applications after signing in.
+            </p>
+          </div>
+          <div className="grid gap-2">
+            <Label htmlFor="reviewer-id">Reviewer Andrew ID</Label>
+            <Input
+              id="reviewer-id"
+              name="reviewerId"
+              required
+              maxLength={100}
+              placeholder="Enter the ID of someone who has signed in"
+            />
+          </div>
+          <div className="grid gap-2">
+            <Label htmlFor="criteria">First assignment only ? Team rubric</Label>
+            <Textarea
+              id="criteria"
+              name="criteria"
+              rows={3}
+              placeholder={"Motivation\nCollaboration"}
+              aria-describedby="rubric-help"
+            />
+            <p id="rubric-help" className="text-sm text-muted-foreground">
+              If this opening has no published rubric, enter one criterion per line. Assigning
+              publishes these criteria with equal weights and scores from 1 to 5. Existing rubrics
+              always apply.
+            </p>
+          </div>
+          {assign.isError && (
+            <p role="alert" className="text-sm text-rose-800">
+              {assignmentMessage(assign.error)}
+            </p>
+          )}
+          <div className="flex gap-2">
+            <Button type="submit" disabled={assign.isPending}>
+              {assign.isPending ? "Assigning..." : "Confirm assignment"}
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={assign.isPending}
+              onClick={() => setSelectedId(null)}
+            >
+              Cancel
+            </Button>
+          </div>
+        </form>
+      )}
+      {assign.isSuccess && (
+        <p role="status" className="mb-4 text-sm text-emerald-800">
+          Reviewer assigned. The application is now in their review queue.
+        </p>
+      )}
       <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
         {applicants.data.length === 0 ? (
           <div className="px-6 py-12 text-center">
@@ -198,6 +287,26 @@ function ApplicantListPage() {
                         : "None"}
                   </TableCell>
                   <TableCell className="text-right">
+                    {applicant.assignedReviewers !== null &&
+                      ["submitted", "under_review"].includes(applicant.status) && (
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          className="mr-2"
+                          disabled={assign.isPending}
+                          onClick={() => {
+                            assign.reset();
+                            setSelectedId(applicant.applicationId);
+                            requestAnimationFrame(() =>
+                              document.getElementById("reviewer-id")?.focus(),
+                            );
+                          }}
+                        >
+                          Assign reviewer
+                        </Button>
+                      )}
+
                     <Link
                       to="/admin/applications/$applicationId"
                       params={{ applicationId: applicant.applicationId }}
@@ -219,4 +328,10 @@ function ApplicantListPage() {
 
 function humanStatus(status: string): string {
   return status.replaceAll("_", " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
+}
+
+function assignmentMessage(error: unknown): string {
+  if (error && typeof error === "object" && "message" in error && typeof error.message === "string")
+    return error.message;
+  return "Check the Andrew ID, application status and your committee permissions, then try again.";
 }

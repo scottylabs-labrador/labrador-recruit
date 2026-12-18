@@ -263,3 +263,83 @@ describe("committee applicant visibility", () => {
     expect(JSON.stringify(reviewer.body)).not.toContain("Private peer review");
   });
 });
+
+describe("manual reviewer assignment", () => {
+  function assign(auth: Record<string, string>, reviewerId: string, target = applicationId) {
+    return request(app)
+      .post(`/v1/cycles/${cycleId}/teams/${teamId}/applications/${target}/reviewers`)
+      .set(auth)
+      .send({ reviewerId, criteria: ["Motivation", "Collaboration"] });
+  }
+
+  it("blocks helpers, applicants, other committees, stale grants and self-review", async () => {
+    for (const auth of [
+      headers.applicant,
+      headers.otherTeam,
+      headers.otherCycle,
+      headers.revoked,
+      headers.expired,
+      questionEditorHeaders,
+      assignedReviewerHeaders,
+    ]) {
+      expect((await assign(auth, "committee-test-admin")).status).toBe(404);
+    }
+    expect((await assign(headers.director, "committee-applicant")).status).toBe(409);
+  });
+
+  it("grants access to one assignment, creates the first rubric and refuses duplicates", async () => {
+    const grader = await seedApplicant("grader");
+    const [opening] = await testDb
+      .insert(recruitmentOpening)
+      .values({ cycleId, teamId: otherTeamId, status: "closed", createdAt: now, updatedAt: now })
+      .returning();
+    const director = await seedStaff("second-director", {
+      role: "committee_director",
+      teamId: otherTeamId,
+      cycleId,
+    });
+    const [profile] = await testDb.select().from(candidateProfile);
+    const [submitted] = await testDb
+      .insert(application)
+      .values({
+        teamId: otherTeamId,
+        candidateProfileId: profile!.id,
+        openingId: opening!.id,
+        status: "submitted",
+        submittedAt: now,
+        createdAt: now,
+        updatedAt: now,
+      })
+      .returning();
+    const path = `/v1/cycles/${cycleId}/teams/${otherTeamId}/applications/${submitted!.id}/reviewers`;
+    const body = { reviewerId: grader.andrewId, criteria: ["Motivation", "Collaboration"] };
+    expect((await request(app).post(path).set(headers.director).send(body)).status).toBe(404);
+    expect(
+      (
+        await request(app)
+          .post(path)
+          .set(director.headers)
+          .send({ ...body, criteria: [] })
+      ).status,
+    ).toBe(422);
+    const result = await request(app).post(path).set(director.headers).send(body);
+    expect(result.status).toBe(200);
+    expect((await request(app).post(path).set(director.headers).send(body)).status).toBe(409);
+    const queue = await request(app)
+      .get(`/v1/cycles/${cycleId}/review/assignments`)
+      .set(grader.headers);
+    expect(queue.status).toBe(200);
+    expect(queue.body).toEqual([
+      expect.objectContaining({ assignmentId: result.body.assignmentId }),
+    ]);
+    const detail = await request(app)
+      .get(`/v1/cycles/${cycleId}/review/assignments/${result.body.assignmentId}`)
+      .set(grader.headers);
+    expect(detail.status).toBe(200);
+    expect(detail.body.rubric.criteria).toEqual(
+      ["Motivation", "Collaboration"].map((name) =>
+        expect.objectContaining({ name, minimumScore: 1, maximumScore: 5 }),
+      ),
+    );
+  });
+});

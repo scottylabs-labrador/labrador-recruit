@@ -287,8 +287,8 @@ function AssignmentEditor({ cycleId, assignmentId }: { cycleId: string; assignme
                   <p className="mt-1 text-sm leading-5 text-slate-600">{criterion.description}</p>
                 ) : null}
                 <p className="mt-1 text-xs text-slate-500">
-                  Weight {(Number(criterion.weight) * 100).toFixed(0)}% · Score{" "}
-                  {criterion.minimumScore} to {criterion.maximumScore}
+                  Relative weight {Number(criterion.weight)} · Score {criterion.minimumScore} to{" "}
+                  {criterion.maximumScore}
                 </p>
                 <Select
                   id={`score-${criterion.id}`}
