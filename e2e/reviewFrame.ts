@@ -10,6 +10,7 @@ export async function reviewFrame(page: Page, frame: string) {
   await page.screenshot({
     path: `test-results/review-frames/${frame}.png`,
     fullPage: true,
+    style: 'nav[aria-label="Main navigation"] { position: relative !important; }',
     animations: "disabled",
     caret: "hide",
   });

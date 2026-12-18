@@ -362,7 +362,7 @@ code {
   html {
     scroll-behavior: smooth;
   }
-  .campus-hero,
+  .campus-hero > div,
   .answers details[open] p {
     animation: arrive 0.4s ease-out;
   }
@@ -387,7 +387,7 @@ code {
     }
   }
   @supports (animation-timeline: view()) {
-    section[aria-labelledby="committees"],
+    section[aria-labelledby="committees"] .committee-grid,
     .apply-steps li,
     .answers details {
       animation: arrive linear both;
@@ -470,14 +470,14 @@ code {
       align-items: start;
       gap: 0;
     }
-    .workspace-intro img {
-      width: 10rem;
+    .workspace-intro :is(img, .staff-art) {
+      width: 8rem;
       align-self: center;
     }
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .workspace-intro img {
+  .workspace-intro .staff-art {
     animation: arrive 0.45s ease-out;
   }
   @supports (animation-timeline: view()) {
@@ -602,12 +602,14 @@ input[type="range"] {
 /* The glow sits behind content so fields keep their opaque surfaces. */
 body {
   isolation: isolate;
+  position: relative;
+  min-height: 100vh;
   background-color: var(--background);
 }
 body::before {
   content: "";
-  position: fixed;
-  inset: -6%;
+  position: absolute;
+  inset: 0;
   z-index: -1;
   pointer-events: none;
   background:
@@ -623,10 +625,10 @@ body::before {
   }
   @keyframes drift {
     from {
-      transform: translate(-2%, -2%);
+      opacity: 0.72;
     }
     to {
-      transform: translate(3%, 3%);
+      opacity: 1;
     }
   }
 }
