@@ -31,7 +31,8 @@ function CycleFormsPage() {
       toast.success("Form created as a draft.");
       void navigate({ to: "/admin/forms/$formId", params: { formId: created.formId } });
     },
-    onError: () => toast.error("Could not create the form. Check your team access and try again."),
+    onError: () =>
+      toast.error("Could not create the form. Check your committee access and try again."),
   });
 
   if (forms.isPending) {
@@ -50,7 +51,7 @@ function CycleFormsPage() {
         <h1 className="text-xl font-semibold">Could not load your forms</h1>
         <p className="mt-2 max-w-[62ch] text-sm leading-6 text-muted-foreground">
           The request failed or you do not have access to forms in this cycle. Check the cycle link
-          or ask its administrator to grant the right team access.
+          or ask its administrator to grant the right committee access.
         </p>
         <Button className="mt-4" variant="outline" onClick={() => void forms.refetch()}>
           Try again
@@ -72,13 +73,13 @@ function CycleFormsPage() {
     <main className="mx-auto w-full max-w-[1100px] px-6 py-10">
       <header className="max-w-[70ch]">
         <p className="text-sm font-medium uppercase tracking-wide text-muted-foreground">
-          ScottyLabs Recruit / Team workspace
+          ScottyLabs Recruit / Committee workspace
         </p>
         <h1 className="mt-2 text-2xl font-semibold">Application questions</h1>
         <p className="mt-3 text-sm leading-6 text-muted-foreground">
-          Forms and openings come from your live team permissions. Create a draft for one of your
-          openings or open an existing form to edit its questions. Publishing remains a director
-          action.
+          Forms and openings come from your live committee permissions. Create a draft for one of
+          your openings or open an existing form to edit its questions. Publishing remains a
+          director action.
         </p>
       </header>
 
@@ -88,7 +89,7 @@ function CycleFormsPage() {
           <div>
             <h2 className="font-semibold">Shared questions</h2>
             <p className="text-sm text-muted-foreground">
-              Applicants answer these once for all teams.
+              Applicants answer these once for all committees.
             </p>
           </div>
           <Button
@@ -149,8 +150,8 @@ function CycleFormsPage() {
           <h2 className="text-base font-semibold">No editable forms are available</h2>
           <p className="mt-2 max-w-[62ch] text-sm leading-6 text-muted-foreground">
             A form may not have been created for this cycle yet, or your account may not have a
-            question editor or director grant for its team. Ask the cycle administrator to check the
-            team setup and access grants.
+            question editor or director grant for its committee. Ask the cycle administrator to
+            check the committee setup and access grants.
           </p>
         </section>
       ) : (
@@ -166,15 +167,17 @@ function CycleFormsPage() {
                       <p className="mt-1 text-sm text-muted-foreground">
                         {form.kind === "common"
                           ? "Shared application questions"
-                          : "Team application questions"}
+                          : "Committee application questions"}
                       </p>
                     </div>
-                    <Badge variant="outline">{form.kind === "common" ? "Shared" : "Team"}</Badge>
+                    <Badge variant="outline">
+                      {form.kind === "common" ? "Shared" : "Committee"}
+                    </Badge>
                   </div>
                   <p className="mt-3 text-xs text-muted-foreground">
                     {form.teamId === null
                       ? "Available to every applicant"
-                      : "Available to applicants for this team"}
+                      : "Available to applicants for this committee"}
                   </p>
                   <div className="mt-5 flex flex-wrap gap-2">
                     <Link

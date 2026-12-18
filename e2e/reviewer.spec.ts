@@ -180,9 +180,12 @@ test("a reviewer completes an assigned review and sees peer feedback only after 
   await expect(page.getByText("Because of the people.")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Submitted peer reviews" })).toHaveCount(0);
 
-  await page.getByLabel("Score Problem solving").selectOption("4");
-  await page.getByLabel("Recommendation").selectOption("yes");
-  await page.getByLabel("Confidence").selectOption("high");
+  const scale = page.getByRole("slider", { name: "Score Problem solving" });
+  await scale.press("End");
+  await scale.press("ArrowLeft");
+  await expect(scale).toHaveValue("4");
+  await page.getByRole("radio", { name: "Yes", exact: true }).check();
+  await page.getByRole("slider", { name: "Confidence" }).press("End");
   await page.getByLabel("Reviewer comments").fill("My independent assessment.");
   await expect(page.getByText("Draft saved")).toBeVisible({ timeout: 10_000 });
   await expect(page.getByRole("heading", { name: "Submitted peer reviews" })).toHaveCount(0);

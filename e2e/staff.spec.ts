@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 import { adminUser, alice, resetDb, seedAdmin, seedAlice, sessionCookie } from "./db.ts";
 
-test("a new organization admin appoints a director who publishes a team question", async ({
+test("a new organization admin appoints a director who publishes a committee question", async ({
   page,
   context,
 }) => {
@@ -19,17 +19,17 @@ test("a new organization admin appoints a director who publishes a team question
   });
   await click("Enable organization access");
   await expect(page.getByRole("button", { name: "Enable organization access" })).toHaveCount(0);
-  await page.getByLabel("Cycle name").fill("Spring recruitment");
-  await page.locator("#cycle-slug").fill("spring-recruitment");
+  await page.getByLabel("Semester").selectOption("Spring");
+  await page.getByLabel("Year").fill("2090");
   await page.locator("#cycle-opens-at").fill("2090-01-01T10:00");
   await page.locator("#cycle-closes-at").fill("2090-01-15T10:00");
   await click("Create draft cycle");
   await expect(page.locator("#selected-cycle")).not.toHaveValue("");
-  await page.getByLabel("Team name").fill("Design");
+  await page.getByLabel("Committee name").fill("Design");
   await page.locator("#team-slug").fill("design");
-  await click("Add team");
-  await page.locator("#opening-team").selectOption({ label: "Design" });
-  await click("Add draft opening");
+  await click("Add committee");
+  await page.getByRole("checkbox", { name: "Design", exact: true }).check();
+  await click("Add draft openings");
   await page.locator("#director-team").selectOption({ label: "Design" });
   await page.locator("#director-id").fill(alice.id);
   await click("Find person");
@@ -38,7 +38,7 @@ test("a new organization admin appoints a director who publishes a team question
   await expect(page.getByText("Alice (alice)", { exact: true })).toBeVisible();
   await expect(page.getByText(/Director access granted to alice/)).toBeVisible();
   await page.goto("/admin");
-  await page.getByRole("link", { name: /Spring recruitment/ }).click();
+  await page.getByRole("link", { name: /Spring 2090/ }).click();
   await expect(page.getByRole("button", { name: "Create form", exact: true })).toHaveCount(0);
   await click("Design rubric");
   await click("Create rubric");
@@ -50,7 +50,7 @@ test("a new organization admin appoints a director who publishes a team question
   await context.clearCookies();
   await context.addCookies([await sessionCookie(alice.sessionToken)]);
   await page.goto("/admin");
-  await page.getByRole("link", { name: /Spring recruitment/ }).click();
+  await page.getByRole("link", { name: /Spring 2090/ }).click();
   await click("Design rubric");
   await click("Edit rubric");
   await page.getByLabel("Criterion 1").fill("Clarity");

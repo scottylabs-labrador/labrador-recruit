@@ -28,6 +28,7 @@ test("a guest reads what is recruiting and is sent to sign in", async ({ page })
   await expect(committee).toBeVisible();
   await expect(committee.getByText(/product teams building for the CMU community/i)).toBeVisible();
 
+  await expect(page.getByText("02 / Choose committees")).toBeVisible();
   await page.getByRole("link", { name: "Sign in to apply" }).click();
   await expect(page).toHaveURL(/\/signin/);
   await expect(page.getByRole("button", { name: "Sign in with your Andrew ID" })).toBeVisible();

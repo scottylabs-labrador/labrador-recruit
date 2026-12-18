@@ -135,17 +135,12 @@ function RecruitmentSetupPage() {
   const createTeam = $api.useMutation("post", "/admin/teams", {
     onSuccess: () => {
       void teams.refetch();
-      toast.success("Team added.");
+      toast.success("Committee added.");
     },
-    onError: () => toast.error("Could not add this team. Check your access and try again."),
+    onError: () => toast.error("Could not add this committee. Check your access and try again."),
   });
-  const createOpening = $api.useMutation("post", "/admin/cycles/{cycleId}/openings", {
-    onSuccess: () => {
-      void openings.refetch();
-      toast.success("Opening created as a draft.");
-    },
-    onError: () => toast.error("Could not create this opening. Check your access and try again."),
-  });
+  const [addingOpenings, setAddingOpenings] = useState(false);
+  const createOpening = $api.useMutation("post", "/admin/cycles/{cycleId}/openings");
   const transitionCycle = $api.useMutation("post", "/admin/cycles/{cycleId}/transition", {
     onSuccess: () => {
       setConfirmCycleStatus(null);
@@ -163,7 +158,7 @@ function RecruitmentSetupPage() {
       onSuccess: () => {
         setConfirmOpeningId(null);
         void openings.refetch();
-        toast.success("Team opening status updated.");
+        toast.success("Committee opening status updated.");
       },
       onError: () =>
         toast.error(
@@ -191,7 +186,7 @@ function RecruitmentSetupPage() {
         <div className="rounded-2xl border border-rose-200 bg-rose-50 p-6 text-rose-950">
           <h1 className="text-xl font-semibold">Setup access unavailable</h1>
           <p className="mt-2 text-sm leading-6">
-            This workspace could not load the cycle and team setup data for your account. Ask a
+            This workspace could not load the cycle and committee setup data for your account. Ask a
             ScottyLabs organization admin to grant the appropriate access.
           </p>
         </div>
@@ -209,15 +204,15 @@ function RecruitmentSetupPage() {
             </p>
             <h1 className="mt-2 text-4xl tracking-tight sm:text-5xl">Recruitment setup</h1>
             <p className="mt-3 max-w-[56ch] leading-7 text-muted-foreground">
-              Create a cycle, organize participating teams, then add one draft opening for each
-              team.
+              Create a cycle, organize participating committees, then add one draft opening for each
+              committee.
             </p>
             <div className="flex flex-wrap items-baseline gap-x-5">
               <a
                 href="#directors"
                 className="mt-3 inline-block font-semibold text-primary underline underline-offset-4"
               >
-                Assign team directors
+                Assign committee directors
               </a>
               <a
                 href="/demo.html"
@@ -286,8 +281,8 @@ function RecruitmentSetupPage() {
                   createCycle.mutate(
                     {
                       body: {
-                        name: field(data, "name"),
-                        slug: field(data, "slug"),
+                        name: `${field(data, "term")} ${field(data, "year")}`,
+                        slug: `${field(data, "term").toLowerCase()}-${field(data, "year")}`,
                         description: field(data, "description") || null,
                         timeZone: browserTimeZone,
                         opensAt: opensAt.toISOString(),
@@ -300,17 +295,25 @@ function RecruitmentSetupPage() {
               >
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div className="grid gap-1.5">
-                    <Label htmlFor="cycle-name">Cycle name</Label>
-                    <Input id="cycle-name" name="name" required placeholder="Fall 2027" />
+                    <Label htmlFor="cycle-term">Semester</Label>
+                    <Select id="cycle-term" name="term" required defaultValue="">
+                      <option value="" disabled>
+                        Choose a semester
+                      </option>
+                      <option>Spring</option>
+                      <option>Fall</option>
+                    </Select>
                   </div>
                   <div className="grid gap-1.5">
-                    <Label htmlFor="cycle-slug">URL slug</Label>
+                    <Label htmlFor="cycle-year">Year</Label>
                     <Input
-                      id="cycle-slug"
-                      name="slug"
+                      type="number"
+                      id="cycle-year"
+                      name="year"
                       required
-                      pattern="[a-z0-9]+(?:-[a-z0-9]+)*"
-                      placeholder="fall-2027"
+                      min={new Date().getFullYear()}
+                      max={9999}
+                      placeholder="2027"
                     />
                   </div>
                 </div>
@@ -346,75 +349,67 @@ function RecruitmentSetupPage() {
           <Card className="overflow-hidden rounded-2xl border-slate-200 shadow-sm">
             <div className="h-1 bg-primary/70" />
             <CardHeader>
-              <CardTitle>Team directory</CardTitle>
+              <CardTitle>Committee directors</CardTitle>
               <CardDescription>
-                Teams can be reused across cycles. Parent teams are optional.
+                Save default Andrew IDs here. Confirm each director under{" "}
+                <a className="underline" href="#directors">
+                  cycle appointments
+                </a>{" "}
+                to grant access.
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <form
-                className="grid gap-4"
-                onSubmit={(event) => {
-                  event.preventDefault();
-                  const data = new FormData(event.currentTarget);
-                  const submittedForm = event.currentTarget;
-                  createTeam.mutate(
-                    {
-                      body: {
-                        name: field(data, "name"),
-                        slug: field(data, "slug"),
-                        description: field(data, "description") || null,
-                        parentTeamId: field(data, "parentTeamId") || null,
-                      },
-                    },
-                    { onSuccess: () => submittedForm.reset() },
-                  );
-                }}
-              >
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <div className="grid gap-1.5">
-                    <Label htmlFor="team-name">Team name</Label>
-                    <Input id="team-name" name="name" required placeholder="Design" />
-                  </div>
-                  <div className="grid gap-1.5">
-                    <Label htmlFor="team-slug">URL slug</Label>
-                    <Input
-                      id="team-slug"
-                      name="slug"
-                      required
-                      pattern="[a-z0-9]+(?:-[a-z0-9]+)*"
-                      placeholder="design"
-                    />
-                  </div>
-                </div>
-                <div className="grid gap-1.5">
-                  <Label htmlFor="team-description">Description</Label>
-                  <Textarea
-                    id="team-description"
-                    name="description"
-                    placeholder="What this team works on."
-                  />
-                </div>
-                <div className="grid gap-1.5">
-                  <Label htmlFor="parent-team">Parent team</Label>
-                  <Select id="parent-team" name="parentTeamId" defaultValue="">
-                    <option value="">No parent team</option>
-                    {teams.data?.map((team) => (
-                      <option key={team.id} value={team.id}>
-                        {team.name}
-                      </option>
-                    ))}
-                  </Select>
-                </div>
-                <Button type="submit" variant="outline" disabled={createTeam.isPending}>
-                  {createTeam.isPending ? "Adding…" : "Add team"}
-                </Button>
-              </form>
-              {access.data?.canAssignDirectors ? (
-                <p className="mt-5 text-sm text-muted-foreground">
-                  Default directors prefill each cycle. Confirm assignments under Assign a team
-                  director to grant access. Save a blank ID to clear a default.
-                </p>
+              {teams.data?.length === 0 ? (
+                <>
+                  <p className="mb-3">Set up the first committee to begin.</p>
+                  <form
+                    className="grid gap-4"
+                    onSubmit={(event) => {
+                      event.preventDefault();
+                      const data = new FormData(event.currentTarget);
+                      const submittedForm = event.currentTarget;
+                      createTeam.mutate(
+                        {
+                          body: {
+                            name: field(data, "name"),
+                            slug: field(data, "slug"),
+                            description: field(data, "description") || null,
+                            parentTeamId: null,
+                          },
+                        },
+                        { onSuccess: () => submittedForm.reset() },
+                      );
+                    }}
+                  >
+                    <div className="grid gap-4 sm:grid-cols-2">
+                      <div className="grid gap-1.5">
+                        <Label htmlFor="team-name">Committee name</Label>
+                        <Input id="team-name" name="name" required placeholder="Design" />
+                      </div>
+                      <div className="grid gap-1.5">
+                        <Label htmlFor="team-slug">URL slug</Label>
+                        <Input
+                          id="team-slug"
+                          name="slug"
+                          required
+                          pattern="[a-z0-9]+(?:-[a-z0-9]+)*"
+                          placeholder="design"
+                        />
+                      </div>
+                    </div>
+                    <div className="grid gap-1.5">
+                      <Label htmlFor="team-description">Description</Label>
+                      <Textarea
+                        id="team-description"
+                        name="description"
+                        placeholder="What this committee works on."
+                      />
+                    </div>
+                    <Button type="submit" variant="outline" disabled={createTeam.isPending}>
+                      {createTeam.isPending ? "Adding…" : "Add committee"}
+                    </Button>
+                  </form>
+                </>
               ) : null}
               {defaults.isError ? <p role="alert">Could not load director preferences.</p> : null}
               <ul className="mt-6 divide-y divide-slate-100 rounded-xl border border-slate-100">
@@ -473,8 +468,9 @@ function RecruitmentSetupPage() {
             <CardHeader>
               <CardTitle>Leadership directory</CardTitle>
               <CardDescription>
-                Senior Advisory Board members can open and score submissions across all seven teams.
-                Team directors are appointed per cycle. Other titles are for reference.
+                Senior Advisory Board members can open and score submissions across all seven
+                committees. Committee directors are appointed per cycle. Other titles are for
+                reference.
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-3">
@@ -488,7 +484,7 @@ function RecruitmentSetupPage() {
                       {office.data.andrewId
                         ? "Recruit administrator: " + office.data.andrewId
                         : "No director appointed yet."}{" "}
-                      This appointment controls cycles, team directors and shared recruitment
+                      This appointment controls cycles, committee directors and shared recruitment
                       settings. Editing titles alone does not change access.
                     </p>
                     {appointment === null ? (
@@ -652,6 +648,7 @@ function RecruitmentSetupPage() {
                 <Label htmlFor="selected-cycle">Select a cycle</Label>
                 <Select
                   id="selected-cycle"
+                  disabled={addingOpenings}
                   value={selectedCycleId}
                   onChange={(event) => setSelectedCycleId(event.target.value)}
                 >
@@ -670,38 +667,67 @@ function RecruitmentSetupPage() {
                   </p>
                 ) : (
                   <form
-                    className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end"
-                    onSubmit={(event) => {
+                    key={selectedCycleId}
+                    className="grid gap-3"
+                    onSubmit={async (event) => {
                       event.preventDefault();
-                      const formData = new FormData(event.currentTarget);
-                      const submittedForm = event.currentTarget;
-                      createOpening.mutate(
-                        {
-                          params: { path: { cycleId: selectedCycleId } },
-                          body: { teamId: field(formData, "teamId") },
-                        },
-                        { onSuccess: () => submittedForm.reset() },
-                      );
+                      const ids = new FormData(event.currentTarget).getAll("teamId");
+                      if (!ids.length) {
+                        toast.error("Select at least one committee.");
+                        return;
+                      }
+                      setAddingOpenings(true);
+                      try {
+                        const results = await Promise.allSettled(
+                          ids.map((id) =>
+                            createOpening.mutateAsync({
+                              params: { path: { cycleId: selectedCycleId } },
+                              body: { teamId: String(id) },
+                            }),
+                          ),
+                        );
+                        await openings.refetch();
+                        const failed = results.filter((r) => r.status === "rejected").length;
+                        if (failed)
+                          toast.error(
+                            `Could not add ${failed} of ${ids.length} openings. Check the list and retry.`,
+                          );
+                        else toast.success("Draft openings created.");
+                      } finally {
+                        setAddingOpenings(false);
+                      }
                     }}
                   >
-                    <div className="grid gap-1.5">
-                      <Label htmlFor="opening-team">Team for this opening</Label>
-                      <Select id="opening-team" name="teamId" required defaultValue="">
-                        <option value="" disabled>
-                          Select a team
-                        </option>
-                        {teams.data?.map((team) => (
-                          <option key={team.id} value={team.id}>
-                            {team.name}
-                          </option>
-                        ))}
-                      </Select>
-                    </div>
+                    <fieldset disabled={!openings.data || addingOpenings}>
+                      <legend className="mb-2 text-sm font-medium">Participating committees</legend>
+                      <div className="grid gap-2 sm:grid-cols-2">
+                        {teams.data?.map((team) => {
+                          const included = openings.data?.some((o) => o.teamId === team.id);
+                          return (
+                            <label key={team.id} className="flex items-center gap-2 text-sm">
+                              {included ? (
+                                <input key="included" type="checkbox" disabled checked readOnly />
+                              ) : (
+                                <input type="checkbox" name="teamId" value={team.id} />
+                              )}
+                              {team.name}
+                              {included ? " (added)" : ""}
+                            </label>
+                          );
+                        })}
+                      </div>
+                    </fieldset>
                     <Button
                       type="submit"
-                      disabled={createOpening.isPending || teams.data?.length === 0}
+                      disabled={
+                        addingOpenings ||
+                        !openings.data ||
+                        !teams.data?.some(
+                          (team) => !openings.data?.some((o) => o.teamId === team.id),
+                        )
+                      }
                     >
-                      {createOpening.isPending ? "Adding…" : "Add draft opening"}
+                      {addingOpenings ? "Adding..." : "Add draft openings"}
                     </Button>
                   </form>
                 )
@@ -714,22 +740,22 @@ function RecruitmentSetupPage() {
               className="mt-6 space-y-4 rounded-xl border bg-background p-5"
             >
               <h3 id="directors-title" className="text-xl font-semibold">
-                Assign a team director
+                Assign a committee director
               </h3>
               {!access.data?.canAssignDirectors ? (
                 <p className="text-sm">
-                  Only a Recruit organization administrator can appoint team directors.
+                  Only a Recruit organization administrator can appoint committee directors.
                 </p>
               ) : !selectedCycle ? (
                 <p className="text-sm">
                   Select a cycle above or create a draft cycle first. Then add an opening for each
-                  team that needs a director.
+                  committee that needs a director.
                 </p>
               ) : (
                 <>
                   {!isArchived && openings.data?.length === 0 ? (
                     <p className="text-sm">
-                      Add a draft opening above to choose a director for that team.
+                      Add a draft opening above to choose a director for that committee.
                     </p>
                   ) : null}
                   {openings.data ? (
@@ -747,7 +773,7 @@ function RecruitmentSetupPage() {
             <RubricList cycleId={selectedCycleId} openings={openings.data ?? []} />
             {selectedCycleId === "" ? (
               <p className="mt-5 text-sm text-slate-500">
-                Choose a cycle to see its openings and add teams.
+                Choose a cycle to see its openings and add committees.
               </p>
             ) : openings.isPending ? (
               <Skeleton className="mt-5 h-20 w-full" />
@@ -757,8 +783,8 @@ function RecruitmentSetupPage() {
               </p>
             ) : openings.data?.length === 0 ? (
               <p className="mt-5 rounded-xl border border-dashed border-slate-200 p-5 text-sm text-slate-500">
-                No openings yet. Add one for a team above; it will stay a draft until an authorized
-                director opens it.
+                No openings yet. Add one for a committee above and it will stay a draft until an
+                authorized director opens it.
               </p>
             ) : (
               <>
@@ -855,7 +881,7 @@ function RecruitmentSetupPage() {
                                 <p className="text-xs leading-5 text-slate-600">
                                   {nextStatus === "open"
                                     ? "Opening makes this committee visible to applicants when the cycle is open. A published form and server-approved dates are required."
-                                    : "Closing stops new applications for this team."}
+                                    : "Closing stops new applications for this committee."}
                                 </p>
                                 <div className="mt-2 flex gap-2">
                                   <Button

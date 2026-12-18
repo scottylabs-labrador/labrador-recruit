@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowUpRight } from "lucide-react";
 
 import { CommitteeCard } from "@/components/recruit/CommitteeCard.tsx";
+import { RecruitArt } from "@/components/recruit/RecruitArt.tsx";
 import { Skeleton } from "@/components/ui/skeleton.tsx";
 import { useIdentityProvider } from "@/hooks/useIdentityProvider";
 import { $api } from "@/lib/apiClient";
@@ -110,7 +111,7 @@ function RecruitPage() {
             ) : null}
           </div>
         </div>
-        <img src="/campus.webp" alt="" width="1480" height="1480" fetchPriority="high" />
+        <RecruitArt scene="campus" />
       </header>
 
       <section aria-labelledby="committees" className="mt-12 border-y py-10 sm:mt-14">
@@ -126,7 +127,7 @@ function RecruitPage() {
                   here.
                 </p>
                 <p className="text-sm leading-6 text-muted-foreground">
-                  Our teams build tools for campus life, from planning your semester with{" "}
+                  Our committees build tools for campus life, from planning your semester with{" "}
                   <a
                     className="font-semibold text-primary-strong underline underline-offset-4"
                     href="https://www.cmucourses.com/"
@@ -155,14 +156,7 @@ function RecruitPage() {
             )}
           </div>
           <div className="makers-art">
-            <img
-              src="/makers.webp"
-              alt=""
-              width="1470"
-              height="630"
-              loading="lazy"
-              className="mix-blend-multiply"
-            />
+            <RecruitArt scene="committees" />
           </div>
         </div>
       </section>
@@ -177,12 +171,12 @@ function RecruitPage() {
               <strong>01 / Sign in</strong>Sign in with your CMU Andrew ID.
             </li>
             <li>
-              <strong>02 / Introduce yourself</strong>Answer the shared questions once for all your
-              committees.
+              <strong>02 / Choose committees</strong>Pick the committees you want to join.
             </li>
             <li>
-              <strong>03 / Choose teams</strong>
-              Pick your committees and complete their questions. Your drafts save as you type.
+              <strong>03 / Answer questions</strong>
+              Answer shared questions once, then complete each committee?s questions. Drafts save as
+              you type.
             </li>
             <li>
               <strong>04 / Submit</strong>Review your answers and submit each application.
@@ -198,23 +192,17 @@ function RecruitPage() {
             <h2 id="faq" className="mb-6 font-serif text-3xl tracking-tight">
               Questions
             </h2>
-            <img
-              src="/mail.webp"
-              alt=""
-              width="800"
-              height="600"
-              loading="lazy"
-              className="mail-art"
-            />
+            <RecruitArt scene="review" className="mail-art" />
           </div>
           <div className="answers">
             <details>
               <summary>Can I apply to more than one committee?</summary>
               <p className="mt-1 text-[0.95rem] leading-7 text-muted-foreground">
-                Yes.{" "}
-                {current?.maxCommitteesPerApplicant == null
-                  ? "Apply to as many as you are genuinely interested in."
-                  : `This cycle allows up to ${current.maxCommitteesPerApplicant}.`}{" "}
+                {current?.maxCommitteesPerApplicant === 1
+                  ? "This cycle allows one committee per applicant."
+                  : current?.maxCommitteesPerApplicant == null
+                    ? "Check the cycle details for any limit on the number of committees."
+                    : `This cycle allows up to ${current.maxCommitteesPerApplicant}.`}{" "}
                 The shared questions are answered once and reused.
               </p>
             </details>
@@ -228,9 +216,9 @@ function RecruitPage() {
             <details>
               <summary>Who reads my application?</summary>
               <p className="mt-1 text-[0.95rem] leading-7 text-muted-foreground">
-                Directors and assigned reviewers for the teams you apply to can read your submitted
-                answers. Senior Advisory Board members can review submissions across all seven
-                teams. Drafts stay private.
+                Directors and assigned reviewers for the committees you apply to can read your
+                submitted answers. Senior Advisory Board members can review submissions across all
+                seven committees. Drafts stay private.
               </p>
             </details>
             <details>

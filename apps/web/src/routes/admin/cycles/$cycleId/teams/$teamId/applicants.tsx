@@ -125,7 +125,7 @@ function ApplicantListPage() {
         </Link>
       </header>
       <div className="mb-5">
-        <TeamRubric key={cycleId + teamId} cycleId={cycleId} teamId={teamId} teamName="Team" />
+        <TeamRubric key={cycleId + teamId} cycleId={cycleId} teamId={teamId} teamName="Committee" />
       </div>
 
       <form
@@ -198,8 +198,8 @@ function ApplicantListPage() {
           <div>
             <h2 className="font-semibold">Assign a reviewer for {selected.applicantName}</h2>
             <p className="mt-1 text-sm text-muted-foreground">
-              This grants reviewer access for this team and cycle. Reviewers can read their assigned
-              applications after signing in.
+              This grants reviewer access for this committee and cycle. Reviewers can read their
+              assigned applications after signing in.
             </p>
           </div>
           <div className="grid gap-2">
@@ -234,7 +234,7 @@ function ApplicantListPage() {
                   rubric.data.version +
                   " applies to new reviews: " +
                   rubric.data.criteria.map((c) => c.name).join(", ")
-                : "Publish the team rubric above before assigning a reviewer."}
+                : "Publish the committee rubric above before assigning a reviewer."}
             </p>
           </div>
           {assign.isError && (

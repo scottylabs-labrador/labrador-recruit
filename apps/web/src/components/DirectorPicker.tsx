@@ -49,7 +49,7 @@ export function DirectorPicker({ defaults = [], cycle, openings, writable }: Pro
               key={row.teamId + ":" + row.id}
             >
               <strong>
-                Director of {openings.find((o) => o.teamId === row.teamId)?.teamName ?? "Team"}
+                Director of {openings.find((o) => o.teamId === row.teamId)?.teamName ?? "Committee"}
               </strong>
               <span>
                 {row.name} ({row.id})
@@ -69,15 +69,15 @@ export function DirectorPicker({ defaults = [], cycle, openings, writable }: Pro
           }}
         >
           <p className="text-sm text-muted-foreground">
-            Directors can publish questions and manage applicants for their team in {cycle.name}.
-            Each person must sign in to Recruit once.
+            Directors can publish questions and manage applicants for their committee in{" "}
+            {cycle.name}. Each person must sign in to Recruit once.
           </p>
           <fieldset
             disabled={grant.isPending}
             className="grid items-end gap-3 sm:grid-cols-[1fr_1fr_auto]"
           >
             <div className="grid gap-2">
-              <Label htmlFor="director-team">Team</Label>
+              <Label htmlFor="director-team">Committee</Label>
               <Select
                 id="director-team"
                 required
@@ -88,7 +88,7 @@ export function DirectorPicker({ defaults = [], cycle, openings, writable }: Pro
                   setQuery(defaults.find((d) => d.teamId === e.target.value)?.andrewId ?? "");
                 }}
               >
-                <option value="">Choose a team</option>
+                <option value="">Choose a committee</option>
                 {openings.map((o) => (
                   <option key={o.teamId} value={o.teamId}>
                     {o.teamName}
@@ -139,7 +139,7 @@ export function DirectorPicker({ defaults = [], cycle, openings, writable }: Pro
             </fieldset>
           ) : null}
           {existing ? (
-            <p role="status">Already a director of this team.</p>
+            <p role="status">Already a director of this committee.</p>
           ) : person && team ? (
             <Button
               type="button"

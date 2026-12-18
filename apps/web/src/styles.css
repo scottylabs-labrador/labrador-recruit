@@ -1,7 +1,14 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
-@import "@fontsource-variable/geist";
+/* Fontsource Inter 5.3.2, SIL OFL. See /fonts/Inter-LICENSE.txt. */
+@font-face {
+  font-family: "Inter";
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+  src: url("/fonts/inter-latin-wght-normal.woff2") format("woff2");
+}
 
 @custom-variant dark (&:is(.dark *));
 
@@ -17,25 +24,26 @@ code {
 }
 
 :root {
-  --background: #fbf7ef;
-  --foreground: #30201a;
+  --background: #f6fdff;
+  --foreground: #1e1e1e;
   --card: oklch(1 0 0);
-  --card-foreground: #30201a;
+  --card-foreground: #1e1e1e;
   --popover: oklch(1 0 0);
-  --popover-foreground: #30201a;
-  --primary: #8b2926;
+  --popover-foreground: #1e1e1e;
+  --primary: #0a6b94;
   --primary-foreground: #fff;
-  --primary-strong: #681e1b;
-  --secondary: #f3e9dc;
+  --primary-strong: #085373;
+  --secondary: #f0f4f8;
   --secondary-foreground: oklch(0.205 0 0);
-  --muted: #f3e9dc;
-  --muted-foreground: #655348;
-  --accent: #f3e9dc;
-  --accent-foreground: oklch(0.205 0 0);
+  --muted: #f0f4f8;
+  --muted-foreground: #4a5662;
+  --accent: #e7f5fa;
+  --accent-foreground: #063f58;
   --destructive: oklch(0.58 0.22 27);
-  --border: #decebb;
-  --input: #decebb;
-  --ring: #8b2926;
+  --border: #d9e1e7;
+  --input: #798d9a;
+  --ring: #0a6b94;
+  --brand: #0e96d1;
   --chart-1: oklch(0.809 0.105 251.813);
   --chart-2: oklch(0.623 0.214 259.815);
   --chart-3: oklch(0.546 0.245 262.881);
@@ -43,26 +51,26 @@ code {
   --chart-5: oklch(0.424 0.199 265.638);
   --radius: 0.625rem;
   --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: #30201a;
+  --sidebar-foreground: #1e1e1e;
   --sidebar-primary: oklch(0.205 0 0);
   --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: #f3e9dc;
+  --sidebar-accent: #f0f4f8;
   --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: #decebb;
+  --sidebar-border: #d9e1e7;
   --sidebar-ring: oklch(0.708 0 0);
 }
 
 .dark {
-  --background: #30201a;
+  --background: #1e1e1e;
   --foreground: oklch(0.985 0 0);
   --card: oklch(0.205 0 0);
   --card-foreground: oklch(0.985 0 0);
   --popover: oklch(0.205 0 0);
   --popover-foreground: oklch(0.985 0 0);
 
-  --primary: #f1aa91;
-  --primary-foreground: #30201a;
-  --primary-strong: #ffd1b7;
+  --primary: #77cdf2;
+  --primary-foreground: #1e1e1e;
+  --primary-strong: #c4eaf9;
   --secondary: oklch(0.269 0 0);
   --secondary-foreground: oklch(0.985 0 0);
   --muted: oklch(0.269 0 0);
@@ -89,7 +97,7 @@ code {
 }
 
 @theme inline {
-  --font-sans: "Inter", "Geist Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
   --color-primary-strong: var(--primary-strong);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
@@ -144,25 +152,42 @@ code {
 }
 
 @theme {
-  --font-serif: Georgia, "Times New Roman", serif;
-  --color-slate-50: #fbf7ef;
-  --color-slate-100: #f3ece0;
-  --color-slate-200: #e6daca;
-  --color-slate-300: #dacabb;
-  --color-slate-500: #786557;
-  --color-slate-600: #685448;
-  --color-slate-700: #594136;
-  --color-slate-800: #45322b;
-  --color-slate-900: #38261f;
-  --color-slate-950: #30201a;
+  --font-serif: var(--font-sans);
+  --color-slate-50: #f6fdff;
+  --color-slate-100: #f0f4f8;
+  --color-slate-200: #d9e1e7;
+  --color-slate-300: #b7c5d1;
+  --color-slate-500: #576775;
+  --color-slate-600: #4a5662;
+  --color-slate-700: #38444f;
+  --color-slate-800: #253746;
+  --color-slate-900: #172c37;
+  --color-slate-950: #1e1e1e;
 }
 @layer base {
   html {
     scroll-padding-top: 7rem;
   }
   h1 {
-    font-family: var(--font-serif);
+    font-weight: 600;
     letter-spacing: -0.03em;
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+  h2,
+  h3 {
+    font-weight: 600;
+    letter-spacing: -0.02em;
+  }
+  input {
+    accent-color: var(--primary);
+  }
+  ::selection {
+    background: #c4eaf9;
+    color: #063f58;
   }
   summary,
   button:enabled {
@@ -195,6 +220,9 @@ code {
   .portal-link:is([aria-current="page"], :hover) {
     background: var(--accent);
     color: var(--primary);
+  }
+  .portal-link[aria-current="page"] {
+    box-shadow: inset 0 -2px var(--brand);
   }
   .campus-hero {
     display: grid;
@@ -249,9 +277,10 @@ code {
   .chapter::before {
     content: "";
     display: block;
-    background: url("/steps.webp") 0 0 / 200% 200% no-repeat;
+    background: url("/recruit-spots.png") 50% 21.27% / 361.45% 303.03% no-repeat;
+    mix-blend-mode: multiply;
     width: 7rem;
-    aspect-ratio: 1;
+    aspect-ratio: 166 / 132;
     margin-left: -0.8rem;
   }
   .chapter::before {
@@ -261,14 +290,14 @@ code {
   }
   .apply-steps li:nth-child(2)::before,
   .chapter.review::before {
-    background-position: 100% 0;
+    background-position: 90.09% 21.27%;
   }
   .apply-steps li:nth-child(3)::before,
   .chapter.teams::before {
-    background-position: 0 100%;
+    background-position: 50% 79.85%;
   }
   .apply-steps li:nth-child(4)::before {
-    background-position: 100% 100%;
+    background-position: 90.09% 79.85%;
   }
   .answers details {
     border-top: 1px solid var(--border);

@@ -47,7 +47,7 @@ function ReviewQueuePage() {
     return (
       <QueueMessage
         title="Senior Advisory Board reviewer"
-        text="You can review submissions across all seven teams. No cycle is currently available."
+        text="You can review submissions across all seven committees. No cycle is currently available."
       />
     );
   }
@@ -154,7 +154,7 @@ function ReviewQueuePage() {
             <section className="mt-6 rounded-xl border bg-white p-5">
               <h2 className="font-semibold">Your rankings</h2>
               <p className="mt-1 text-sm text-slate-600">
-                Each team and rubric version has its own ranking. We multiply each score by its
+                Each committee and rubric version has its own ranking. We multiply each score by its
                 weight, then divide the sum by the total weight. Ties share a rank. Open a review to
                 see the scores.
               </p>
@@ -271,11 +271,11 @@ function BoardQueue({ cycleId }: { cycleId: string }) {
       </p>
       <select
         className="rounded-lg border p-2"
-        aria-label="Filter by team"
+        aria-label="Filter by committee"
         value={filter}
         onChange={(e) => setFilter(e.target.value)}
       >
-        <option value="">All teams</option>
+        <option value="">All committees</option>
         {[...new Set(available.data?.map((item) => item.teamName))].map((name) => (
           <option key={name}>{name}</option>
         ))}

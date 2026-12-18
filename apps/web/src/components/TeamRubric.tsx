@@ -190,7 +190,7 @@ export function RubricList({
     <section aria-label="Review rubrics" className="my-6 space-y-3">
       <h2 className="font-serif text-2xl">Review rubrics</h2>
       <p className="text-sm text-muted-foreground">
-        Publish a separate scoring guide for each team in this cycle.
+        Publish a separate scoring guide for each committee in this cycle.
       </p>
       {allowed.map((team) => (
         <TeamRubric
