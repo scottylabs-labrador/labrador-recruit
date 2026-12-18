@@ -164,6 +164,14 @@ function RecruitmentSetupPage() {
               Create a cycle, organize participating teams, then add one draft opening for each
               team.
             </p>
+            <a
+              href="/demo.html"
+              target="_blank"
+              rel="noreferrer"
+              className="mt-3 inline-block text-sm font-semibold text-primary underline underline-offset-4"
+            >
+              Try the four-role demo with sample data
+            </a>
           </div>
           <img src="/calendar.webp" alt="" width="800" height="600" />
         </header>
