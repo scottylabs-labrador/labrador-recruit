@@ -4,6 +4,7 @@ import { toast } from "react-toastify";
 
 import type { RankableApplication } from "@/components/applicant/PreferenceRanking.tsx";
 import { PreferenceRanking } from "@/components/applicant/PreferenceRanking.tsx";
+import { RecruitArt } from "@/components/recruit/RecruitArt.tsx";
 import { Badge } from "@/components/ui/badge.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { Skeleton } from "@/components/ui/skeleton.tsx";
@@ -166,14 +167,7 @@ function CommitteesPage() {
             deadline.
           </p>
           <div className="makers-art">
-            <img
-              src="/makers.webp"
-              alt=""
-              width="1470"
-              height="630"
-              loading="lazy"
-              className="mix-blend-multiply"
-            />
+            <RecruitArt scene="committees" />
           </div>
         </div>
       ) : (

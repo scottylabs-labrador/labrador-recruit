@@ -3,8 +3,9 @@ import { useEffect, useRef, useState } from "react";
 import { z } from "zod";
 
 import { DynamicFormRenderer } from "@/components/forms/DynamicFormRenderer.tsx";
+import { ReviewDecision, ReviewScale } from "@/components/review-controls";
 import { Button } from "@/components/ui/button.tsx";
-import { Label, Select, Textarea } from "@/components/ui/field.tsx";
+import { Label, Textarea } from "@/components/ui/field.tsx";
 import { Skeleton } from "@/components/ui/skeleton.tsx";
 import { $api } from "@/lib/apiClient";
 
@@ -298,76 +299,26 @@ function AssignmentEditor({ cycleId, assignmentId }: { cycleId: string; assignme
                     Relative weight {Number(criterion.weight)} · Score {criterion.minimumScore} to{" "}
                     {criterion.maximumScore}
                   </p>
-                  <Select
+                  <ReviewScale
                     id={`score-${criterion.id}`}
-                    aria-label={`Score ${criterion.name}`}
+                    label={`Score ${criterion.name}`}
+                    min={criterion.minimumScore}
+                    max={criterion.maximumScore}
+                    value={scoreMap.get(criterion.id)}
                     disabled={submitted}
-                    value={scoreMap.get(criterion.id)?.toString() ?? ""}
-                    onChange={(event) => setScore(criterion.id, Number(event.currentTarget.value))}
-                    className="mt-3 w-full rounded-lg border-slate-300 bg-white"
-                  >
-                    <option value="">Choose a score</option>
-                    {Array.from(
-                      { length: criterion.maximumScore - criterion.minimumScore + 1 },
-                      (_, index) => criterion.minimumScore + index,
-                    ).map((score) => (
-                      <option key={score} value={score}>
-                        {score}
-                      </option>
-                    ))}
-                  </Select>
+                    onPick={(score) => setScore(criterion.id, score)}
+                  />
                 </div>
               ))}
 
               <div className="grid gap-4 sm:grid-cols-2">
-                <div className="space-y-1.5">
-                  <Label htmlFor="recommendation">
-                    Recommendation <span className="text-destructive">Required to submit</span>
-                  </Label>
-                  <Select
-                    id="recommendation"
-                    disabled={submitted}
-                    value={draft.recommendation ?? ""}
-                    onChange={(event) =>
-                      setDraft({
-                        ...draft,
-                        recommendation: (event.currentTarget.value ||
-                          null) as ReviewDraft["recommendation"],
-                      })
-                    }
-                    className="w-full rounded-lg border-slate-300 bg-white"
-                  >
-                    <option value="">Choose one</option>
-                    <option value="strong_yes">Strong yes</option>
-                    <option value="yes">Yes</option>
-                    <option value="unsure">Unsure</option>
-                    <option value="no">No</option>
-                    <option value="strong_no">Strong no</option>
-                  </Select>
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="confidence">
-                    Confidence <span className="text-destructive">Required to submit</span>
-                  </Label>
-                  <Select
-                    id="confidence"
-                    disabled={submitted}
-                    value={draft.confidence ?? ""}
-                    onChange={(event) =>
-                      setDraft({
-                        ...draft,
-                        confidence: (event.currentTarget.value ||
-                          null) as ReviewDraft["confidence"],
-                      })
-                    }
-                    className="w-full rounded-lg border-slate-300 bg-white"
-                  >
-                    <option value="">Choose one</option>
-                    <option value="high">High</option>
-                    <option value="medium">Medium</option>
-                    <option value="low">Low</option>
-                  </Select>
-                </div>
+                <ReviewDecision
+                  recommendation={draft.recommendation}
+                  confidence={draft.confidence}
+                  disabled={submitted}
+                  onRecommend={(recommendation) => setDraft({ ...draft, recommendation })}
+                  onConfidence={(confidence) => setDraft({ ...draft, confidence })}
+                />
               </div>
 
               <div className="space-y-1.5">
@@ -383,7 +334,7 @@ function AssignmentEditor({ cycleId, assignmentId }: { cycleId: string; assignme
                   className="min-h-32 rounded-lg border-slate-300 bg-white"
                 />
                 <p className="text-xs text-slate-500">
-                  Internal to the review team. Up to 10,000 characters.
+                  Internal to the review committee. Up to 10,000 characters.
                 </p>
               </div>
             </div>

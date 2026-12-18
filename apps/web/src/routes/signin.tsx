@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 
+import { RecruitArt } from "@/components/recruit/RecruitArt.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { SignInForm } from "@/components/user/SignInForm";
 import { useIdentityProvider } from "@/hooks/useIdentityProvider";
@@ -35,11 +36,7 @@ function SignInPage() {
   return (
     <div className="mx-auto grid w-full max-w-[1140px] gap-10 px-5 py-8 sm:px-8 md:grid-cols-2 md:gap-14 md:py-14">
       <div className="min-w-0 self-start">
-        <img
-          src="/terrier.webp"
-          alt=""
-          className="mx-auto h-56 w-full rounded-md object-cover object-[center_43%] sm:h-72 md:h-auto"
-        />
+        <RecruitArt scene="signin" className="mx-auto w-full max-w-56 md:max-w-md" />
       </div>
       <div className="min-w-0 self-center">
         <p className="font-mono text-xs tracking-widest text-primary-strong uppercase">
@@ -84,8 +81,8 @@ function SignInPage() {
               ScottyLabs members score applications. Applicants are not evaluated by any model.
             </li>
             <li>
-              Your selected teams' directors and assigned reviewers can read submissions. Senior
-              Advisory Board members can review submissions across all seven teams.
+              Your selected committees' directors and assigned reviewers can read submissions.
+              Senior Advisory Board members can review submissions across all seven committees.
             </li>
             <li>CMU provides your name and Andrew ID. You can edit your other profile details.</li>
             <li>Your drafts save automatically and stay private until you submit.</li>

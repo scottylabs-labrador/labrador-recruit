@@ -1,5 +1,6 @@
 import { createFileRoute, Link, Outlet, redirect, useLocation } from "@tanstack/react-router";
 
+import { RecruitArt } from "@/components/recruit/RecruitArt.tsx";
 import { Skeleton } from "@/components/ui/skeleton.tsx";
 import { $api } from "@/lib/apiClient";
 import { authClient } from "@/lib/authClient";
@@ -15,7 +16,7 @@ import { authClient } from "@/lib/authClient";
  * where they were going, rather than a screen full of failed requests.
  *
  * There is deliberately no role check here. Authority is per cycle and per
- * team, so "is this person staff" is not a question with an answer at this
+ * committee, so "is this person staff" is not a question with an answer at this
  * level - the only honest check is the one each endpoint already makes.
  */
 export const Route = createFileRoute("/admin")({
@@ -70,7 +71,7 @@ function AdminHome() {
           </p>
           <h1 className="mt-2 text-4xl tracking-tight sm:text-5xl">Staff workspace</h1>
           <p className="mt-3 text-sm leading-6 text-muted-foreground">
-            Choose a recruitment cycle to manage its team forms. Your access is checked by the
+            Choose a recruitment cycle to manage its committee forms. Your access is checked by the
             server for each cycle.
           </p>
           {surfaces.data?.adminSetup ? (
@@ -82,7 +83,7 @@ function AdminHome() {
             </Link>
           ) : null}
         </div>
-        <img src="/calendar.webp" alt="" width="800" height="600" />
+        <RecruitArt scene="calendar" className="staff-art" />
       </header>
 
       {cycles.length === 0 ? (
@@ -113,7 +114,9 @@ function AdminHome() {
                     <span className="block text-base font-semibold tracking-tight text-slate-950 group-hover:text-primary-strong">
                       {cycle.name}
                     </span>
-                    <span className="mt-1 block text-sm text-slate-500">Manage team forms</span>
+                    <span className="mt-1 block text-sm text-slate-500">
+                      Manage committee forms
+                    </span>
                   </span>
                   <span aria-hidden="true" className="text-xl text-primary">
                     →

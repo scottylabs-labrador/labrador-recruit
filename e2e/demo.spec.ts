@@ -1,5 +1,7 @@
 import { expect, test } from "@playwright/test";
 
+import { reviewFrame } from "./reviewFrame.ts";
+
 test("the isolated role demo follows one submission and never calls Recruit APIs", async ({
   page,
 }) => {
@@ -13,28 +15,34 @@ test("the isolated role demo follows one submission and never calls Recruit APIs
   await click("Create sample cycle");
   await page.getByLabel("Person", { exact: true }).selectOption({ label: "Miriam Okafor" });
   await click("Assign director");
-  await page.getByLabel("Team", { exact: true }).selectOption({ label: "Design" });
+  await page.getByLabel("Committee", { exact: true }).selectOption({ label: "Design" });
   await page.getByLabel("Person", { exact: true }).selectOption({ label: "Jun Tanaka" });
   await click("Assign director");
   await expect(
-    page.getByRole("list", { name: "Team directors" }).getByText("Jun Tanaka"),
+    page.getByRole("list", { name: "Committee directors" }).getByText("Jun Tanaka"),
   ).toBeVisible();
+  await reviewFrame(page, "06-mobile/01-org-admin");
   await click("Switch to Miriam Okafor");
   await page.getByText("Labrador rubric", { exact: true }).click();
   await page.getByLabel("Criterion 1").fill("Collaboration");
   await page.getByLabel("Weight 1").fill("3");
   await click("Apply rubric");
-  await page.getByLabel("Team question").fill("What would you build?");
+  await page.getByLabel("Committee question").fill("What would you build?");
   await click("Publish this version");
   await click("Switch to Alex Quinn");
   await page.getByLabel("What would you build?").fill("A room finder.");
   await click("Submit my application");
   await click("Switch to Miriam Okafor");
   await expect(page.getByText("A room finder.")).toBeVisible();
+  await reviewFrame(page, "06-mobile/02-director");
   await click("Assign reviewer");
   await click("Switch to Layla Haddad");
   await expect(page.getByText("A room finder.")).toBeVisible();
   await expect(page.getByText(/Collaboration .*weight 3/)).toBeVisible();
+  await page.getByRole("radio", { name: "No", exact: true }).check();
+  await page.getByRole("slider", { name: "Confidence" }).press("Home");
+  await expect(page.getByRole("slider", { name: "Confidence" })).toHaveValue("1");
+  await reviewFrame(page, "06-mobile/03-reviewer");
   await click("Submit review");
   await expect(page.getByText(/4.25 .* Rank #1/)).toBeVisible();
   await click("Student Alex Quinn");

@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { toast } from "react-toastify";
 
 import { ApplicationCard } from "@/components/applicant/ApplicationCard.tsx";
+import { RecruitArt } from "@/components/recruit/RecruitArt.tsx";
 import { Skeleton } from "@/components/ui/skeleton.tsx";
 import { $api } from "@/lib/apiClient";
 import { useSession } from "@/lib/authClient";
@@ -82,7 +83,7 @@ function DashboardPage() {
             See what ScottyLabs does
           </Link>
         </div>
-        <img className="rounded-2xl" src="/workbench.webp" alt="" />
+        <RecruitArt scene="calendar" />
       </div>
     );
   }
@@ -94,18 +95,29 @@ function DashboardPage() {
 
   return (
     <div className="mx-auto w-full max-w-[1400px] px-6 py-10">
-      <header className="max-w-[62ch]">
-        <h1 className="chapter text-3xl font-semibold">Hello, {firstName(auth?.user.name)}</h1>
-        <p className="mt-2 text-[0.95rem] leading-7 text-muted-foreground">
-          {profile.data.cycleName}. Applications close{" "}
-          {formatDeadline(profile.data.closesAt, cycle.data?.timeZone ?? "America/New_York")}.
-        </p>
+      <header className="workspace-intro">
+        <div>
+          <h1 className="text-3xl font-semibold">Hello, {firstName(auth?.user.name)}</h1>
+          <p className="mt-2 text-[0.95rem] leading-7 text-muted-foreground">
+            {profile.data.cycleName}. Applications close{" "}
+            {formatDeadline(profile.data.closesAt, cycle.data?.timeZone ?? "America/New_York")}.
+          </p>
+        </div>
+        <RecruitArt scene="welcome" className="staff-art" />
       </header>
 
-      <section aria-labelledby="progress" className="mt-8">
+      <section aria-labelledby="progress" className="mt-8 rounded-2xl border bg-card p-5">
         <h2 id="progress" className="text-sm font-semibold">
           Your progress
         </h2>
+        {list.length > 0 && (
+          <progress
+            className="mt-3 h-2 w-full accent-primary"
+            aria-label="Applications submitted"
+            value={submitted}
+            max={list.length}
+          />
+        )}
         {list.length === 0 ? (
           <p className="mt-2 max-w-[62ch] text-[0.95rem] leading-7 text-muted-foreground">
             You have not started an application yet. Pick the committees you are interested in, then

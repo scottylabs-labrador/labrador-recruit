@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 
+import { RecruitArt } from "@/components/recruit/RecruitArt.tsx";
 import { Badge } from "@/components/ui/badge.tsx";
 import { Skeleton } from "@/components/ui/skeleton.tsx";
 import {
@@ -63,7 +64,7 @@ function SubmissionsPage() {
             Browse committees
           </Link>
         </div>
-        <img src="/mail.webp" alt="" width="800" height="600" loading="lazy" className="mail-art" />
+        <RecruitArt scene="form" className="mail-art" />
       </div>
     );
   }

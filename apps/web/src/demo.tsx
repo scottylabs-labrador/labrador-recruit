@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { createRoot } from "react-dom/client";
 
+import { RecruitArt } from "@/components/recruit/RecruitArt.tsx";
+import { ReviewDecision, ReviewScale } from "@/components/review-controls";
 import { Button } from "@/components/ui/button";
 import { Input, Textarea, Select } from "@/components/ui/field";
 
@@ -14,7 +16,7 @@ const profiles = {
     "Director of ScottyLabs",
     "Dana Chen",
     "Recruitment setup",
-    "Create the cycle, publish shared questions and appoint team directors.",
+    "Create the cycle, publish shared questions and appoint committee directors.",
     "calendar",
   ],
   lead: [
@@ -22,27 +24,27 @@ const profiles = {
     "Miriam Okafor",
     "Labrador workspace",
     "Manage Labrador questions and applicants for this cycle only.",
-    "makers",
+    "committees",
   ],
   student: [
     "Student",
     "Alex Quinn",
     "My application",
-    "Answer the shared questions once. Submit separately to each team you choose.",
-    "workbench",
+    "Answer the shared questions once. Submit separately to each committee you choose.",
+    "welcome",
   ],
   reviewer: [
     "Reviewer",
     "Layla Haddad",
     "Your reviews",
     "Only assigned applications appear here. Peer reviews stay hidden until you submit.",
-    "mail",
+    "review",
   ],
 } as const;
 type Role = keyof typeof profiles;
 const stages = [
   "Set up the cycle",
-  "Publish team questions",
+  "Publish committee questions",
   "Submit an application",
   "Assign a reviewer",
   "Score the application",
@@ -70,27 +72,29 @@ function Tour({ reset }: { reset: () => void }) {
       directors[0]?.person ?? "Unassigned",
       team + " workspace",
       "Manage " + team + " questions and applicants for this cycle only.",
-      "makers",
+      "committees",
     ] as const,
   };
   const waiting = step === 1 && !directors.length;
   const [cycle, setCycle] = useState("Spring 2027");
   const [shared, setShared] = useState("What would you like to learn at ScottyLabs?");
   const [question, setQuestion] = useState("What campus tool would you build with Labrador?");
-  const [intro, setIntro] = useState("I want to learn how to ship accessible apps with a team.");
+  const [intro, setIntro] = useState(
+    "I want to learn how to ship accessible apps with a committee.",
+  );
   const [answer, setAnswer] = useState(
     "I would build a study room finder that shows quiet spaces near my next class.",
   );
   const [rubrics, setRubrics] = useState<Record<string, { name: string; weight: number }[]>>({});
   const defaultRows = [
-    { name: "Team fit", weight: 1 },
+    { name: "Committee fit", weight: 1 },
     { name: "Project idea", weight: 1 },
   ];
   const rubric = rubrics[team] ?? defaultRows;
   const [fit, setFit] = useState("4");
   const [ideas, setIdeas] = useState("5");
-  const [recommendation, setRec] = useState("Yes");
-  const [confidence, setConfidence] = useState("High");
+  const [recommendation, setRec] = useState("yes");
+  const [confidence, setConfidence] = useState<"high" | "medium" | "low">("high");
   const [notes, setNotes] = useState("Clear campus use case and a practical first version.");
   const [label, name, heading, description, art] = people[role];
   const done = step === 5;
@@ -156,7 +160,7 @@ function Tour({ reset }: { reset: () => void }) {
             </button>
           ))}
         </nav>
-        <div className="workspace-intro py-5">
+        <div className="workspace-intro mt-4 py-5">
           <div>
             <p className="text-xs font-semibold uppercase tracking-widest text-primary">
               {name} / {label}
@@ -164,20 +168,14 @@ function Tour({ reset }: { reset: () => void }) {
             <h1 className="my-3 text-4xl sm:text-5xl">{heading}</h1>
             <p className="max-w-[52ch] leading-6 text-muted-foreground">{description}</p>
           </div>
-          <img
-            src={"/" + art + ".webp"}
-            width="800"
-            height="600"
-            alt=""
-            className="max-h-40 rounded-xl object-contain"
-          />
+          <RecruitArt scene={art} className="staff-art" />
         </div>
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-accent px-5 py-4">
           <div role="status">
             <span className="mr-3 font-mono text-xs text-primary">
               {done ? "Done" : step + 1 + " / 5"}
             </span>
-            <strong>{waiting ? "Assign a team director" : stages[step]}</strong>
+            <strong>{waiting ? "Assign a committee director" : stages[step]}</strong>
           </div>
           {done ? (
             <Button onClick={reset}>Run again</Button>
@@ -215,20 +213,20 @@ function Tour({ reset }: { reset: () => void }) {
                   <p role="status">Shared form published.</p>
                 )}
                 <div className="space-y-3 border-t pt-5">
-                  <h2 className={title}>Assign a team director</h2>
+                  <h2 className={title}>Assign a committee director</h2>
                   <p className="text-sm text-muted-foreground">
                     {step === 0 ? "Create the sample cycle to enable assignments. " : ""}The
-                    walkthrough follows the first team you assign.
+                    walkthrough follows the first committee you assign.
                   </p>
                   <fieldset disabled={step === 0} className="grid gap-3 sm:grid-cols-2">
                     <label className={field}>
-                      Team
+                      Committee
                       <Select
-                        aria-label="Team"
+                        aria-label="Committee"
                         value={pickedTeam}
                         onChange={(e) => setPickedTeam(e.target.value)}
                       >
-                        <option value="">Choose a team</option>
+                        <option value="">Choose a committee</option>
                         {demoTeams
                           .filter((t) => !directors.some((d) => d.team === t))
                           .map((t) => (
@@ -262,7 +260,7 @@ function Tour({ reset }: { reset: () => void }) {
                   >
                     Assign director
                   </Button>
-                  <ul aria-label="Team directors" aria-live="polite" className="divide-y">
+                  <ul aria-label="Committee directors" aria-live="polite" className="divide-y">
                     {directors.map((d) => (
                       <li key={d.team} className="flex flex-wrap justify-between gap-2 py-3">
                         <strong>{d.team}</strong>
@@ -275,13 +273,13 @@ function Tour({ reset }: { reset: () => void }) {
             )}
             {role === "lead" && (
               <>
-                <h2 className={title}>{team} &middot; Team form</h2>
+                <h2 className={title}>{team} &middot; Committee form</h2>
                 {step === 0 || waiting ? (
                   <p>Waiting for a director assignment.</p>
                 ) : (
                   <>
                     <label className={field}>
-                      Team question
+                      Committee question
                       <Textarea
                         value={question}
                         disabled={step !== 1}
@@ -356,54 +354,27 @@ function Tour({ reset }: { reset: () => void }) {
                     </h3>
                     {responses}
                     <div className="grid gap-4 sm:grid-cols-2">
-                      <label className={field}>
-                        {rubric[0]?.name} (weight {rubric[0]?.weight})
-                        <Select
-                          disabled={done}
-                          value={fit}
-                          onChange={(e) => setFit(e.target.value)}
-                        >
-                          {[1, 2, 3, 4, 5].map((n) => (
-                            <option key={n}>{n}</option>
-                          ))}
-                        </Select>
-                      </label>
-                      <label className={field}>
-                        {rubric[1]?.name} (weight {rubric[1]?.weight})
-                        <Select
-                          disabled={done}
-                          value={ideas}
-                          onChange={(e) => setIdeas(e.target.value)}
-                        >
-                          {[1, 2, 3, 4, 5].map((n) => (
-                            <option key={n}>{n}</option>
-                          ))}
-                        </Select>
-                      </label>
-                      <label className={field}>
-                        Recommendation
-                        <Select
-                          disabled={done}
-                          value={recommendation}
-                          onChange={(e) => setRec(e.target.value)}
-                        >
-                          {["Strong yes", "Yes", "Unsure", "No", "Strong no"].map((n) => (
-                            <option key={n}>{n}</option>
-                          ))}
-                        </Select>
-                      </label>
-                      <label className={field}>
-                        Confidence
-                        <Select
-                          disabled={done}
-                          value={confidence}
-                          onChange={(e) => setConfidence(e.target.value)}
-                        >
-                          {["High", "Medium", "Low"].map((n) => (
-                            <option key={n}>{n}</option>
-                          ))}
-                        </Select>
-                      </label>
+                      {rubric.slice(0, 2).map((row, i) => (
+                        <div key={i === 0 ? "fit" : "ideas"} className={field}>
+                          <label htmlFor={"demo-score-" + i}>
+                            {row.name} (weight {row.weight})
+                          </label>
+                          <ReviewScale
+                            id={"demo-score-" + i}
+                            label={"Score " + row.name}
+                            value={Number(i === 0 ? fit : ideas)}
+                            disabled={done}
+                            onPick={(n) => (i === 0 ? setFit : setIdeas)(String(n))}
+                          />
+                        </div>
+                      ))}
+                      <ReviewDecision
+                        recommendation={recommendation}
+                        confidence={confidence}
+                        disabled={done}
+                        onRecommend={setRec}
+                        onConfidence={setConfidence}
+                      />
                     </div>
                     <label className={field}>
                       Reviewer comments
@@ -498,12 +469,12 @@ function Tour({ reset }: { reset: () => void }) {
               {
                 {
                   admin:
-                    "Admin setup creates a draft cycle with dates, teams and openings. Find directors by full name or Andrew ID. Publish shared questions from Staff workspace. This demo combines those steps.",
-                  lead: "Open your cycle in Staff workspace. Publish the team form and check that the cycle and opening are open. Use Applicants to assign each submission to a reviewer.",
+                    "Admin setup creates a draft cycle with dates, committees and openings. Find directors by full name or Andrew ID. Publish shared questions from Staff workspace. This demo combines those steps.",
+                  lead: "Open your cycle in Staff workspace. Publish the committee form and check that the cycle and opening are open. Use Applicants to assign each submission to a reviewer.",
                   student:
                     "Sign in with your Andrew ID. Choose committees, save drafts and review each submission. History shows your application status. Reviewer notes and scores are private.",
                   reviewer:
-                    "Use Review queue to score your assigned responses. Your rankings compare your submitted reviews within one team and rubric version. A rank is not an admission decision.",
+                    "Use Review queue to score your assigned responses. Your rankings compare your submitted reviews within one committee and rubric version. A rank is not an admission decision.",
                 }[role]
               }
             </p>

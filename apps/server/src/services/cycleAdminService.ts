@@ -23,6 +23,7 @@ import {
   NotFoundError,
   ValidationFailedError,
 } from "../middlewares/errorHandler.ts";
+import { validateReadTarget } from "./rankingService.ts";
 
 export interface CreateCycleInput {
   slug: string;
@@ -435,10 +436,10 @@ export const cycleAdminService = {
     const opensAt = parseInstant(input.opensAt, "opensAt");
     const closesAt = parseInstant(input.closesAt, "closesAt");
     validateWindow(opensAt, closesAt, "Opening window");
+    if (input.minimumReviews != null) validateReadTarget(input.minimumReviews);
     for (const [field, value] of [
       ["applicationLimit", input.applicationLimit],
       ["capacity", input.capacity],
-      ["minimumReviews", input.minimumReviews],
     ] as const) {
       if (value != null && value < 1) throw new ValidationFailedError(`${field} must be positive.`);
     }

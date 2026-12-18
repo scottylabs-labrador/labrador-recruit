@@ -129,10 +129,9 @@ describe("an organization admin", () => {
     expect(ability.can("publish", on("FormVersion", { teamId: null }))).toBe(true);
   });
 
-  it("does not own a committee's form", () => {
-    // Running the cycle is not running a committee. A director owns their own
-    // questions, and an org admin who needs to change them asks or grants.
-    expect(ability.can("update", on("Form", { teamId: LABRADOR }))).toBe(false);
+  it("edits committee drafts while the committee retains creation and publication", () => {
+    expect(ability.can("update", on("Form", { teamId: LABRADOR }))).toBe(true);
+    expect(ability.can("create", on("Form", { teamId: LABRADOR }))).toBe(false);
     expect(ability.can("publish", on("Form", { teamId: LABRADOR }))).toBe(false);
   });
 
@@ -579,8 +578,20 @@ describe("a condition never matches a subject that omits its field", () => {
     expect(orgAdmin.can("update", on("Form", { teamId: null }))).toBe(true);
   });
 
-  it("still refuses the org admin a committee's form", () => {
-    expect(orgAdmin.can("update", on("Form", { teamId: LABRADOR }))).toBe(false);
+  it("allows committee draft edits only when the team is present", () => {
+    expect(orgAdmin.can("update", on("Form", { teamId: LABRADOR }))).toBe(true);
+    expect(orgAdmin.can("update", on("FormVersion", {}))).toBe(false);
+  });
+
+  it("limits a director's shared draft edits to the appointed cycle", () => {
+    const grants = [grant("committee_director")];
+    const director = defineAbilityFor(scoped({ grants }));
+    const previous = defineAbilityFor(scoped({ grants, cycleId: "cycle-2" }));
+    const shared = on("Form", { teamId: null });
+    expect(director.can("update", shared)).toBe(true);
+    expect(director.can("create", shared)).toBe(false);
+    expect(director.can("publish", shared)).toBe(false);
+    expect(previous.can("update", shared)).toBe(false);
   });
 
   it("denies a director whose subject omits the team, rather than guessing", () => {

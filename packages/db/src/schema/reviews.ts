@@ -4,6 +4,7 @@ import {
   foreignKey,
   index,
   integer,
+  jsonb,
   numeric,
   boolean,
   pgTable,
@@ -371,3 +372,48 @@ export const reviewScoreRelations = relations(reviewScore, ({ one }) => ({
     references: [rubricCriterion.id],
   }),
 }));
+
+/** A saved committee ranking keeps the scoring inputs and target in effect at save time. */
+export const rankingSnapshot = pgTable(
+  "ranking_snapshot",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    openingId: uuid("opening_id")
+      .notNull()
+      .references(() => recruitmentOpening.id, { onDelete: "cascade" }),
+    savedBy: text("saved_by")
+      .notNull()
+      .references(() => user.id, { onDelete: "restrict" }),
+    savedAt: timestamp("saved_at", { withTimezone: true }).defaultNow().notNull(),
+    requiredReads: integer("required_reads").notNull(),
+    rows: jsonb("rows")
+      .$type<
+        Array<{
+          applicationId: string;
+          name: string;
+          reads: number;
+          preference: number | null;
+          score: number | null;
+          place: number | null;
+          contributions: Array<{
+            reviewId: string;
+            version: number;
+            score: number;
+            criteria: Array<{
+              name: string;
+              score: number;
+              weight: number;
+              min: number;
+              max: number;
+            }>;
+          }>;
+        }>
+      >()
+      .notNull(),
+  },
+  (table) => [
+    index("ranking_snapshot_opening_saved_idx").on(table.openingId, table.savedAt),
+    check("ranking_snapshot_required_reads_ck", sql`${table.requiredReads} >= 0`),
+    check("ranking_snapshot_rows_ck", sql`jsonb_typeof(${table.rows}) = 'array'`),
+  ],
+);

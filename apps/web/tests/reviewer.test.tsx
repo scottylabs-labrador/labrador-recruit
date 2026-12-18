@@ -49,7 +49,7 @@ describe("reviewer workspace", () => {
       screen.getByRole("textbox", { name: "Reviewer comments" }),
     ]);
     expect(screen.queryByDisplayValue("I want to build tools for CMU.")).toBeNull();
-    await user.selectOptions(screen.getByRole("combobox", { name: "Score Motivation" }), "4");
+    await user.click(screen.getByRole("button", { name: "Score Motivation 4" }));
 
     await waitFor(() => expect(reviewDraftCalls).toHaveLength(1), { timeout: 5_000 });
     expect(reviewDraftCalls[0]?.scores).toEqual([{ criterionId: "criterion-1", score: 4 }]);
@@ -62,9 +62,9 @@ describe("reviewer workspace", () => {
 
     const submit = await screen.findByRole("button", { name: "Submit review" });
     expect(submit).toHaveProperty("disabled", true);
-    await user.selectOptions(screen.getByRole("combobox", { name: "Score Motivation" }), "5");
-    await user.selectOptions(screen.getByRole("combobox", { name: /recommendation/i }), "yes");
-    await user.selectOptions(screen.getByRole("combobox", { name: /confidence/i }), "high");
+    await user.click(screen.getByRole("button", { name: "Score Motivation 5" }));
+    await user.click(screen.getByRole("radio", { name: "Yes" }));
+    await user.click(screen.getByRole("button", { name: "Confidence high" }));
 
     await waitFor(() =>
       expect(screen.getByRole("button", { name: "Submit review" })).toHaveProperty(

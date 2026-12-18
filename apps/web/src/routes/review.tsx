@@ -3,6 +3,7 @@ import { CheckCircle2, Clock3 } from "lucide-react";
 import { useState } from "react";
 import { z } from "zod";
 
+import { RecruitArt } from "@/components/recruit/RecruitArt.tsx";
 import { Skeleton } from "@/components/ui/skeleton.tsx";
 import { $api } from "@/lib/apiClient";
 
@@ -26,7 +27,7 @@ function ReviewQueuePage() {
     "get",
     "/cycles/{cycleId}/review/assignments",
     { params: { path: { cycleId: activeCycle?.id ?? "" } } },
-    { enabled: activeCycle !== undefined },
+    { enabled: activeCycle !== undefined, refetchInterval: 5000 },
   );
 
   const board = surfaces.data?.boardReviewer === true;
@@ -47,7 +48,7 @@ function ReviewQueuePage() {
     return (
       <QueueMessage
         title="Senior Advisory Board reviewer"
-        text="You can review submissions across all seven teams. No cycle is currently available."
+        text="You can review submissions across all seven committees. No cycle is currently available."
       />
     );
   }
@@ -109,6 +110,9 @@ function ReviewQueuePage() {
           <div>
             <p className="text-xs text-slate-500">{board ? "In your queue" : "Assigned"}</p>
             <p className="text-lg font-semibold">{list.length}</p>
+            <p className="text-sm font-medium text-primary">
+              {list.length - completed} left to review
+            </p>
           </div>
         </div>
         <div className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4">
@@ -154,7 +158,7 @@ function ReviewQueuePage() {
             <section className="mt-6 rounded-xl border bg-white p-5">
               <h2 className="font-semibold">Your rankings</h2>
               <p className="mt-1 text-sm text-slate-600">
-                Each team and rubric version has its own ranking. We multiply each score by its
+                Each committee and rubric version has its own ranking. We multiply each score by its
                 weight, then divide the sum by the total weight. Ties share a rank. Open a review to
                 see the scores.
               </p>
@@ -235,7 +239,7 @@ function QueueMessage({ title, text }: { title: string; text: string }) {
             Visit ScottyLabs Recruit
           </Link>
         </div>
-        <img src="/mail.webp" alt="" width="800" height="600" loading="lazy" className="mail-art" />
+        <RecruitArt scene="review" className="staff-art" />
       </div>
     </main>
   );
@@ -271,11 +275,11 @@ function BoardQueue({ cycleId }: { cycleId: string }) {
       </p>
       <select
         className="rounded-lg border p-2"
-        aria-label="Filter by team"
+        aria-label="Filter by committee"
         value={filter}
         onChange={(e) => setFilter(e.target.value)}
       >
-        <option value="">All teams</option>
+        <option value="">All committees</option>
         {[...new Set(available.data?.map((item) => item.teamName))].map((name) => (
           <option key={name}>{name}</option>
         ))}

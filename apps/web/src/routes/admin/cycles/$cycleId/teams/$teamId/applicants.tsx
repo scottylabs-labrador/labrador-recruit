@@ -2,6 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { z } from "zod";
 
+import { CommitteeRankings } from "@/components/CommitteeRankings";
 import { TeamRubric } from "@/components/TeamRubric";
 import { Badge } from "@/components/ui/badge.tsx";
 import { Button, buttonVariants } from "@/components/ui/button.tsx";
@@ -39,17 +40,22 @@ function ApplicantListPage() {
   const filters = filtersSchema.parse(Route.useSearch());
   const navigate = useNavigate({ from: Route.fullPath });
   const [search, setSearch] = useState(filters.search ?? "");
-  const applicants = $api.useQuery("get", "/cycles/{cycleId}/teams/{teamId}/applications", {
-    params: {
-      path: { cycleId, teamId },
-      query: {
-        search: filters.search,
-        status: filters.status,
-        sort: filters.sort,
-        direction: filters.direction,
+  const applicants = $api.useQuery(
+    "get",
+    "/cycles/{cycleId}/teams/{teamId}/applications",
+    {
+      params: {
+        path: { cycleId, teamId },
+        query: {
+          search: filters.search,
+          status: filters.status,
+          sort: filters.sort,
+          direction: filters.direction,
+        },
       },
     },
-  });
+    { refetchInterval: (query) => (query.state.status === "error" ? false : 5000) },
+  );
 
   const rubric = $api.useQuery(
     "get",
@@ -124,10 +130,19 @@ function ApplicantListPage() {
           Back to cycle forms
         </Link>
       </header>
+      {board.isSuccess && (
+        <CommitteeRankings
+          key={cycleId + teamId}
+          cycleId={cycleId}
+          teamId={teamId}
+          filters={filters}
+        />
+      )}
       <div className="mb-5">
-        <TeamRubric key={cycleId + teamId} cycleId={cycleId} teamId={teamId} teamName="Team" />
+        <TeamRubric key={cycleId + teamId} cycleId={cycleId} teamId={teamId} teamName="Committee" />
       </div>
 
+      <h2 className="mb-3 text-xl font-semibold">Reviewer assignments</h2>
       <form
         className="mb-5 grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:grid-cols-[minmax(220px,1fr)_190px_190px_auto] sm:items-end"
         onSubmit={(event) => {
@@ -171,7 +186,7 @@ function ApplicantListPage() {
             }
           >
             <option value="submittedAt">Submission date</option>
-            <option value="reviewProgress">Review progress</option>
+            <option value="reviewProgress">Assignment progress</option>
           </Select>
         </div>
         <Button type="submit">Search</Button>
@@ -198,8 +213,8 @@ function ApplicantListPage() {
           <div>
             <h2 className="font-semibold">Assign a reviewer for {selected.applicantName}</h2>
             <p className="mt-1 text-sm text-muted-foreground">
-              This grants reviewer access for this team and cycle. Reviewers can read their assigned
-              applications after signing in.
+              This grants reviewer access for this committee and cycle. Reviewers can read their
+              assigned applications after signing in.
             </p>
           </div>
           <div className="grid gap-2">
@@ -234,7 +249,7 @@ function ApplicantListPage() {
                   rubric.data.version +
                   " applies to new reviews: " +
                   rubric.data.criteria.map((c) => c.name).join(", ")
-                : "Publish the team rubric above before assigning a reviewer."}
+                : "Publish the committee rubric above before assigning a reviewer."}
             </p>
           </div>
           {assign.isError && (
@@ -277,7 +292,7 @@ function ApplicantListPage() {
                 <TableHead>Applicant</TableHead>
                 <TableHead>Submitted</TableHead>
                 <TableHead>Status</TableHead>
-                <TableHead>Review progress</TableHead>
+                <TableHead>Assignment progress</TableHead>
                 <TableHead>Assigned reviewers</TableHead>
                 <TableHead>
                   <span className="sr-only">Open</span>
@@ -299,7 +314,7 @@ function ApplicantListPage() {
                   <TableCell>
                     {applicant.completedReviews === null || applicant.assignedReviewers === null
                       ? "Director-only"
-                      : `${applicant.completedReviews} / ${applicant.assignedReviewers} reviews`}
+                      : `${applicant.completedReviews} / ${applicant.assignedReviewers} assigned reviews`}
                   </TableCell>
                   <TableCell>
                     {applicant.assignedReviewerNames === null

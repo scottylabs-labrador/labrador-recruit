@@ -228,6 +228,7 @@ export const committeeService = {
                 inArray(reviewAssignment.applicationId, ids),
                 eq(reviewAssignment.teamId, teamId),
                 ne(reviewAssignment.status, "cancelled"),
+                ne(reviewAssignment.status, "conflicted"),
               ),
             )
         : [];

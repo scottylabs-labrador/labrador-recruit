@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 import { form, formVersion, question, recruitmentOpening, team } from "@recruit/db/schema";
 
 import { alice, db, resetDb, seedAlice, seedOpenCycle, sessionCookie } from "./db.ts";
+import { reviewFrame } from "./reviewFrame.ts";
 
 test.beforeEach(async () => {
   await resetDb();
@@ -83,27 +84,33 @@ test("an applicant completes, reviews, and submits two committee applications", 
   await page.getByLabel(/your major/i).fill("Computer Science");
   await page.getByRole("button", { name: /save draft/i }).click();
   await expect(page.getByText(/^Saved /)).toBeVisible();
+  await reviewFrame(page, "02-applicant/05-shared");
 
   await page.goto("/app/apply/labrador");
   await page.getByLabel("Why Labrador?").fill("I want to build tools for CMU.");
   await page.getByRole("button", { name: /save draft/i }).click();
   await expect(page.getByText(/^Saved /)).toBeVisible();
+  await reviewFrame(page, "02-applicant/06-labrador");
 
   await page.goto("/app/apply/design");
   await page.getByLabel("Why Design?").fill("I want to make products easier to use.");
   await page.getByRole("button", { name: /save draft/i }).click();
   await expect(page.getByText(/^Saved /)).toBeVisible();
+  await reviewFrame(page, "02-applicant/07-design");
 
   // Read back the shared answer and both committee-specific answers from the API.
   await page.goto("/app/review");
   await expect(page.getByText("Computer Science")).toBeVisible();
   await expect(page.getByText("I want to build tools for CMU.")).toBeVisible();
   await expect(page.getByText("I want to make products easier to use.")).toBeVisible();
+  await reviewFrame(page, "02-applicant/08-review");
 
   await page.getByRole("button", { name: /submit my application/i }).click();
   await expect(page.getByText(/your application has been submitted/i)).toBeVisible();
+  await reviewFrame(page, "02-applicant/09-confirmation");
 
   await page.goto("/app/submissions");
   await expect(page.getByRole("row", { name: /labrador/i }).getByText("Submitted")).toBeVisible();
   await expect(page.getByRole("row", { name: /design/i }).getByText("Submitted")).toBeVisible();
+  await reviewFrame(page, "02-applicant/10-submissions");
 });

@@ -7,6 +7,7 @@ import {
   recruitmentOpening,
   review,
   reviewAssignment,
+  reviewScore,
   rubric,
   rubricCriterion,
   team,
@@ -328,5 +329,74 @@ describe("reviewer flow", () => {
         comments: null,
       });
     expect(selfSubmit.status).toBe(404);
+  });
+});
+
+describe("committee read targets and saved rankings", () => {
+  it("counts submitted reviews once, recomputes live means and preserves prior snapshots", async () => {
+    const lead = await seedStaff("ranklead", { role: "committee_director", cycleId, teamId });
+    const url = `/v1/cycles/${cycleId}/teams/${teamId}/rankings`;
+    const read = () => request(app).get(url).set(lead.headers).expect(200);
+    const setTarget = (requiredReads: number) =>
+      request(app).patch(url).set(lead.headers).send({ requiredReads }).expect(200);
+    const [peer] = await testDb.select().from(review).where(eq(review.reviewerId, "peerreviewer"));
+    await testDb.insert(reviewScore).values({
+      reviewId: peer!.id,
+      rubricId: peer!.rubricId,
+      criterionId,
+      score: 5,
+    });
+    const assignment = `/v1/cycles/${cycleId}/review/assignments/${assignmentId}`;
+    const payload = {
+      scores: [{ criterionId, score: 3 }],
+      recommendation: "yes",
+      confidence: "medium",
+      comments: "Confidential notes",
+    };
+    await request(app)
+      .patch(assignment + "/draft")
+      .set(reviewerHeaders)
+      .send(payload)
+      .expect(200);
+    const initial = await read();
+    expect(initial.body).toMatchObject({
+      requiredReads: 3,
+      remainingReads: 2,
+      remainingApplications: 1,
+      rows: [{ applicationId: peer!.applicationId, place: 1, score: 100, reads: 1 }],
+    });
+    await setTarget(2);
+    const before = await read();
+    expect(before.body).toMatchObject({
+      requiredReads: 2,
+      remainingReads: 1,
+      remainingApplications: 1,
+    });
+    await request(app)
+      .post(url + "/snapshots")
+      .set(lead.headers)
+      .expect(200);
+    await request(app)
+      .post(assignment + "/submit")
+      .set(reviewerHeaders)
+      .send(payload)
+      .expect(200);
+    const after = await read();
+    expect(after.body).toMatchObject({
+      requiredReads: 2,
+      remainingReads: 0,
+      remainingApplications: 0,
+      rows: [{ applicationId: peer!.applicationId, place: 1, score: 75, reads: 2 }],
+    });
+    expect(after.body.rows[0].contributions).toHaveLength(2);
+    expect(JSON.stringify(after.body)).not.toContain("Confidential notes");
+    await setTarget(0);
+    const disabled = await read();
+    expect(disabled.body).toMatchObject({
+      requiredReads: 0,
+      remainingReads: 0,
+      remainingApplications: 0,
+      snapshots: [{ requiredReads: 2, rows: before.body.rows }],
+    });
   });
 });
