@@ -138,30 +138,26 @@ export async function publishTeamRubric(
       })
       .returning({ id: rubric.id });
     if (!created) throw new ConflictError("Could not publish rubric.");
-    await tx
-      .insert(rubricCriterion)
-      .values(
-        criteria.map((c, i) => ({
-          ...c,
-          weight: String(c.weight),
-          rubricId: created.id,
-          position: i + 1,
-          minimumScore: 1,
-          maximumScore: 5,
-        })),
-      );
-    await tx
-      .insert(auditEvent)
-      .values({
-        actorUserId: actorId,
-        cycleId,
-        teamId,
-        action: "rubric.created",
-        subjectType: "rubric",
-        subjectId: created.id,
-        metadataJson: { version, criteria: criteria.length },
-        createdAt: now,
-      });
+    await tx.insert(rubricCriterion).values(
+      criteria.map((c, i) => ({
+        ...c,
+        weight: String(c.weight),
+        rubricId: created.id,
+        position: i + 1,
+        minimumScore: 1,
+        maximumScore: 5,
+      })),
+    );
+    await tx.insert(auditEvent).values({
+      actorUserId: actorId,
+      cycleId,
+      teamId,
+      action: "rubric.created",
+      subjectType: "rubric",
+      subjectId: created.id,
+      metadataJson: { version, criteria: criteria.length },
+      createdAt: now,
+    });
     return { version, criteria };
   });
 }
