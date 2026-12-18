@@ -200,6 +200,9 @@ export function defineAbilityFor(user: ScopedUser): AppAbility {
     can(["read", "create", "update", "publish"], "Form", { teamId: null });
     can(["read", "create", "update", "publish"], "FormVersion", { teamId: null });
 
+    // Organization admins manage scoring criteria without getting access to applications.
+    can(["read", "create", "update"], "Rubric");
+
     // Releasing decisions is the organization's act and nobody else's: it is
     // what turns a recorded outcome into something an applicant can see.
     can("release", "Decision");

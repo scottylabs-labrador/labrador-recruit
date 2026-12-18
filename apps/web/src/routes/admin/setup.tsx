@@ -3,6 +3,7 @@ import { useState } from "react";
 import { toast } from "react-toastify";
 
 import { DirectorPicker } from "@/components/DirectorPicker";
+import { RubricList } from "@/components/TeamRubric";
 import { Badge } from "@/components/ui/badge.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import {
@@ -475,6 +476,7 @@ function RecruitmentSetupPage() {
                 </>
               )}
             </section>
+            <RubricList cycleId={selectedCycleId} openings={openings.data ?? []} />
             {selectedCycleId === "" ? (
               <p className="mt-5 text-sm text-slate-500">
                 Choose a cycle to see its openings and add teams.

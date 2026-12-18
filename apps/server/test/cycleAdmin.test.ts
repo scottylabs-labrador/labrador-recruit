@@ -161,6 +161,47 @@ describe("cycle and opening setup", () => {
     expect(editorOpenings.status).toBe(200);
     expect(editorOpenings.body[0]?.canManageApplicants).toBe(false);
 
+    const org = await seedStaff("rubric-admin", { role: "org_admin" });
+    const reviewer = await seedStaff("rubric-reviewer", {
+      role: "reviewer",
+      teamId: design.body.id,
+      cycleId: cycle.body.id,
+    });
+    const url = (id: string, teamId: string) => "/v1/cycles/" + id + "/teams/" + teamId + "/rubric";
+    const designUrl = url(cycle.body.id, design.body.id);
+    const labUrl = url(cycle.body.id, labrador.body.id);
+    const draft = {
+      version: 0,
+      criteria: [{ name: "Craft", weight: 2, description: "Attention to detail" }],
+    };
+    await request(app).post(designUrl).set(director.headers).send(draft).expect(200);
+    await request(app).post(labUrl).set(director.headers).send(draft).expect(404);
+    await request(app)
+      .post(url(otherCycle.body.id, design.body.id))
+      .set(director.headers)
+      .send(draft)
+      .expect(404);
+    for (const headers of [reviewer.headers, editor.headers, adminHeaders]) {
+      await request(app).post(designUrl).set(headers).send(draft).expect(404);
+    }
+    await request(app).post(designUrl).set(org.headers).send(draft).expect(409);
+    await request(app)
+      .post(designUrl)
+      .set(org.headers)
+      .send({ ...draft, version: 1, criteria: [] })
+      .expect(422);
+    await request(app)
+      .post(designUrl)
+      .set(org.headers)
+      .send({ ...draft, version: 1 })
+      .expect(200);
+    await request(app)
+      .post(labUrl)
+      .set(org.headers)
+      .send({ version: 0, criteria: [{ name: "Reliability", weight: 1, description: "" }] })
+      .expect(200);
+    const updated = await request(app).get(designUrl).set(director.headers).expect(200);
+    expect(updated.body).toEqual({ ...draft, version: 2 });
     const wrongCycle = await request(app)
       .get(`/v1/admin/cycles/${otherCycle.body.id}/openings`)
       .set(director.headers);
