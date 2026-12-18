@@ -1,5 +1,7 @@
 import { expect, test } from "@playwright/test";
 
+import { reviewFrame } from "./reviewFrame.ts";
+
 test("the isolated role demo follows one submission and never calls Recruit APIs", async ({
   page,
 }) => {
@@ -19,6 +21,7 @@ test("the isolated role demo follows one submission and never calls Recruit APIs
   await expect(
     page.getByRole("list", { name: "Committee directors" }).getByText("Jun Tanaka"),
   ).toBeVisible();
+  await reviewFrame(page, "06-mobile/01-org-admin");
   await click("Switch to Miriam Okafor");
   await page.getByText("Labrador rubric", { exact: true }).click();
   await page.getByLabel("Criterion 1").fill("Collaboration");
@@ -31,6 +34,7 @@ test("the isolated role demo follows one submission and never calls Recruit APIs
   await click("Submit my application");
   await click("Switch to Miriam Okafor");
   await expect(page.getByText("A room finder.")).toBeVisible();
+  await reviewFrame(page, "06-mobile/02-director");
   await click("Assign reviewer");
   await click("Switch to Layla Haddad");
   await expect(page.getByText("A room finder.")).toBeVisible();
@@ -38,6 +42,7 @@ test("the isolated role demo follows one submission and never calls Recruit APIs
   await page.getByRole("radio", { name: "No", exact: true }).check();
   await page.getByRole("slider", { name: "Confidence" }).press("Home");
   await expect(page.getByRole("slider", { name: "Confidence" })).toHaveValue("1");
+  await reviewFrame(page, "06-mobile/03-reviewer");
   await click("Submit review");
   await expect(page.getByText(/4.25 .* Rank #1/)).toBeVisible();
   await click("Student Alex Quinn");

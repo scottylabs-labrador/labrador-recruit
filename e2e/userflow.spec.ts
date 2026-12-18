@@ -9,6 +9,7 @@ import {
   seedOpenCycle,
   sessionCookie,
 } from "./db.ts";
+import { reviewFrame } from "./reviewFrame.ts";
 
 test.beforeEach(async () => {
   await resetDb();
@@ -29,9 +30,11 @@ test("a guest reads what is recruiting and is sent to sign in", async ({ page })
   await expect(committee.getByText(/product teams building for the CMU community/i)).toBeVisible();
 
   await expect(page.getByText("02 / Choose committees")).toBeVisible();
+  await reviewFrame(page, "01-public/01-open");
   await page.getByRole("link", { name: "Sign in to apply" }).click();
   await expect(page).toHaveURL(/\/signin/);
   await expect(page.getByRole("button", { name: "Sign in with your Andrew ID" })).toBeVisible();
+  await reviewFrame(page, "01-public/02-sign-in");
 });
 
 test("applicant pages skip application requests between cycles", async ({ page, context }) => {
@@ -45,6 +48,7 @@ test("applicant pages skip application requests between cycles", async ({ page, 
   await expect(
     page.getByRole("heading", { name: "Applications are not open", exact: true }),
   ).toBeVisible();
+  await reviewFrame(page, "02-applicant/01-between-cycles");
   await expect(page.getByRole("alert")).toHaveCount(0);
   await page.goto("/app/committees");
   await expect(page.getByText(/No committees are recruiting at the moment/i)).toBeVisible();
@@ -66,6 +70,7 @@ test("the landing page says nothing is recruiting when nothing is", async ({ pag
     page.getByRole("heading", { name: /applications are not open right now/i }),
   ).toBeVisible();
   await expect(page.getByText(/no committees are recruiting/i)).toBeVisible();
+  await reviewFrame(page, "01-public/03-closed");
 });
 
 test("an unauthenticated visitor to the applicant surface keeps their destination", async ({
@@ -113,6 +118,7 @@ test("a signed-in applicant sees their dashboard against the real stack", async 
   await expect(page.getByRole("heading", { name: /hello, alice/i })).toBeVisible();
   await expect(page.getByText(/end to end recruitment/i).first()).toBeVisible();
   await expect(page.getByText(/have not started an application/i)).toBeVisible();
+  await reviewFrame(page, "02-applicant/02-dashboard");
 });
 
 test("an applicant can start an application end to end", async ({ page, context }) => {
@@ -127,9 +133,11 @@ test("an applicant can start an application end to end", async ({ page, context 
   // The row is created by the API, read back by the next request, and the card
   // changes because of what the server said - not because the click succeeded.
   await expect(labrador.getByText(/already applied/i)).toBeVisible();
+  await reviewFrame(page, "02-applicant/03-committees");
 
   await page.goto("/app/dashboard");
   await expect(page.getByText(/0 of 1 application submitted/i)).toBeVisible();
+  await reviewFrame(page, "02-applicant/04-in-progress");
 });
 
 test("an applicant answers both forms, reviews and submits", async ({ page, context }) => {
@@ -214,6 +222,7 @@ test("the deadline is enforced by the server, not the browser", async ({ page, c
   // The server's own refusal, word for word, so this cannot pass on some other
   // element that happens to contain "deadline".
   await expect(page.getByText("The deadline for this recruitment cycle has passed.")).toBeVisible();
+  await reviewFrame(page, "02-applicant/11-deadline");
   await expect(page.getByText(/your application has been submitted/i)).toBeHidden();
 });
 
@@ -289,6 +298,7 @@ test("a long form with every question type fits a phone", async ({ page, context
   // A real file input now that #21 is built, not the placeholder it replaced.
   await expect(page.getByLabel("Choose a file")).toBeVisible();
   await expect(page.getByText(/PDF, PNG or JPEG, up to 10MB/i)).toBeVisible();
+  await reviewFrame(page, "06-mobile/04-question-types");
 
   const overflow = await page.evaluate(() => {
     const root = (

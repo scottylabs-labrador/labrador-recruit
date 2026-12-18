@@ -447,12 +447,24 @@ describe("publishing", () => {
     expect(res.status).toBe(200);
   });
 
-  it("does not let a committee director publish the common form", async () => {
+  it("lets a committee director edit but not publish the common form", async () => {
     const boss = await director();
+    expect((await addQuestion(boss.headers, SHORT_TEXT, commonForm)).status).toBe(201);
+    await request(app)
+      .post(`/v1/forms/${commonForm}/publish`)
+      .set(boss.headers)
+      .send({})
+      .expect(404);
+  });
 
-    const res = await addQuestion(boss.headers, SHORT_TEXT, commonForm);
-
-    expect(res.status).toBe(404);
+  it("lets an org admin edit but not publish a committee draft", async () => {
+    const admin = await seedStaff("dadmin", { role: "org_admin" });
+    expect((await addQuestion(admin.headers, SHORT_TEXT, labradorForm)).status).toBe(201);
+    await request(app)
+      .post(`/v1/forms/${labradorForm}/publish`)
+      .set(admin.headers)
+      .send({})
+      .expect(404);
   });
 });
 

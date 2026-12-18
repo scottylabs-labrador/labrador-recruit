@@ -13,6 +13,7 @@ import {
 import { eq } from "drizzle-orm";
 
 import { alice, db, resetDb, seedAlice, seedOpenCycle, seedUser, sessionCookie } from "./db.ts";
+import { reviewFrame } from "./reviewFrame.ts";
 
 const reviewer = {
   id: "reviewer",
@@ -171,6 +172,7 @@ test("a reviewer completes an assigned review and sees peer feedback only after 
   await page.goto(`/review?cycleId=${seeded.cycleId}`);
   const assignmentLink = page.getByRole("link", { name: /labrador application/i });
   await expect(assignmentLink).toBeVisible();
+  await reviewFrame(page, "05-reviewer/01-queue");
   await expect(assignmentLink).toHaveAttribute(
     "href",
     `/review/${ownAssignment!.id}?cycleId=${seeded.cycleId}`,
@@ -178,6 +180,7 @@ test("a reviewer completes an assigned review and sees peer feedback only after 
   await assignmentLink.click();
 
   await expect(page.getByText("Because of the people.")).toBeVisible();
+  await reviewFrame(page, "05-reviewer/02-unscored");
   await expect(page.getByRole("heading", { name: "Submitted peer reviews" })).toHaveCount(0);
 
   const scale = page.getByRole("slider", { name: "Score Problem solving" });
@@ -188,12 +191,15 @@ test("a reviewer completes an assigned review and sees peer feedback only after 
   await page.getByRole("slider", { name: "Confidence" }).press("End");
   await page.getByLabel("Reviewer comments").fill("My independent assessment.");
   await expect(page.getByText("Draft saved")).toBeVisible({ timeout: 10_000 });
+  await reviewFrame(page, "05-reviewer/03-draft");
   await expect(page.getByRole("heading", { name: "Submitted peer reviews" })).toHaveCount(0);
 
   await page.getByRole("button", { name: "Submit review" }).click();
   await expect(page.getByRole("heading", { name: "Submitted peer reviews" })).toBeVisible();
   await expect(page.getByText("Peer assessment is visible after submission.")).toBeVisible();
+  await reviewFrame(page, "05-reviewer/04-submitted");
   await expect(page.getByLabel("Reviewer comments")).toHaveValue("My independent assessment.");
   await page.goto(`/review?cycleId=${seeded.cycleId}`);
   await expect(page.getByText("Score 4.00", { exact: true })).toBeVisible();
+  await reviewFrame(page, "05-reviewer/05-score");
 });

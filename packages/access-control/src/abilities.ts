@@ -191,7 +191,7 @@ export function defineAbilityFor(user: ScopedUser): AppAbility {
     can(["read", "create", "update", "delete"], "RecruitmentOpening");
 
     /*
-     * The common form is the organization's, and only the common form.
+     * Only the organization owns publication of the common form.
      *
      * `teamId: null` is what makes a form common — the database enforces it
      * with a check constraint — so this condition is the same statement the
@@ -199,6 +199,10 @@ export function defineAbilityFor(user: ScopedUser): AppAbility {
      */
     can(["read", "create", "update", "publish"], "Form", { teamId: null });
     can(["read", "create", "update", "publish"], "FormVersion", { teamId: null });
+
+    // Help with existing committee drafts. The committee still creates and publishes its form.
+    can(["read", "update"], "Form", { teamId: { $ne: null } });
+    can(["read", "update"], "FormVersion", { teamId: { $ne: null } });
 
     // Organization admins manage scoring criteria without getting access to applications.
     can(["read", "create", "update"], "Rubric");
@@ -216,6 +220,9 @@ export function defineAbilityFor(user: ScopedUser): AppAbility {
 
   const directs = teamsFor(user, "committee_director");
   if (directs.length > 0) {
+    // Directors in this cycle may collaborate on its existing shared draft.
+    can(["read", "update"], "Form", { teamId: null });
+    can(["read", "update"], "FormVersion", { teamId: null });
     can(["read", "update"], "RecruitmentOpening", {
       teamId: { $in: directs },
       cycleId: user.cycleId ?? "",
