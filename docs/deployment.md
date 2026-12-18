@@ -179,25 +179,25 @@ client is unregistered or `PASSWORD_SIGN_IN=on`; a deployment with a missing
 OIDC client must be fixed rather than opened to password login. Local password
 accounts remain a development convenience and do not grant staff permissions.
 
-### The generated secret is not where the path suggests
+### Configure the staging client and OpenBao secret
 
-Goldador derives the OpenBao path from the client id by splitting on `-`:
+Goldador uses the final segment of the client ID as the environment and the
+preceding segments as the team slug. Read the staging credentials from
+`labrador-recruit/generated/staging` in OpenBao for `labrador-recruit-staging`.
+See [Goldador's Keycloak outputs](https://github.com/scottylabs-labrador/goldador/blob/main/infra/keycloak/outputs.tf).
 
-```hcl
-slug = split("-", client_id)[0]
-env  = split("-", client_id)[1]
+Add this exact callback to the staging client's allowed redirects in Keycloak
+through Goldador before enabling sign-in:
+
+```text
+https://recruit-web-v2-recruit-v2-staging.up.railway.app/api/auth/oauth2/callback/keycloak
 ```
 
-For a hyphenated slug such as `labrador-recruit` that yields `slug = "labrador"`
-and `env = "recruit"` for _every_ environment, so all four clients
-(`-local`, `-dev`, `-staging`, `-prod`) write to the single path
-`labrador/generated/recruit` and overwrite each other. Whichever applies last
-wins, which is why that path holds the **local** client's credentials and there
-is no `prod` entry at all.
-
-Until Goldador is fixed, read the prod client's secret from the Keycloak admin
-console rather than OpenBao. Fixing it means keeping all but the last segment as
-the slug and the last as the environment.
+Set `AUTH_CLIENT_ID` and `AUTH_CLIENT_SECRET` on the staging API using the
+matching OpenBao entry. Enter the secret in Railway and keep it out of Git.
+Keep `SERVER_URL` and `BETTER_AUTH_URL` on the public preview origin.
+Test with an applicant, director, reviewer, and organization admin. Verify
+that staff permissions apply only to the assigned teams and cycles.
 
 ## Deploys
 
