@@ -146,8 +146,16 @@ export const cycleAdminService = {
   },
 
   async directorDefaults(ability: AppAbility) {
-    assertCan(ability, "read", "PermissionGrant", {});
-    return db.select().from(directorDefault);
+    // Only organization admins can read the director invitation directory.
+    // Setup-only administrators can read grants but cannot appoint directors.
+    assertCan(ability, "read", "Invitation", {});
+    const rows = await db.select().from(directorDefault);
+    return rows.filter(({ teamId }) =>
+      ability.can(
+        "grant",
+        forSubject("PermissionGrant", { teamId, role: "committee_director" }) as never,
+      ),
+    );
   },
 
   async saveDirectorDefault(
