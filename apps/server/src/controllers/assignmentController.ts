@@ -1,11 +1,16 @@
 import type { Request as ExpressRequest } from "express";
-import { Body, Controller, Path, Post, Request, Route, Security, SuccessResponse } from "tsoa";
+import { Body, Controller, Get, Path, Post, Request, Route, Security, SuccessResponse } from "tsoa";
 
 import { getAcUserFromRequest } from "../lib/accessControl.ts";
 import { BEARER_AUTH, OIDC_AUTH } from "../lib/authentication.ts";
 import { getAbilityFor } from "../lib/authorize.ts";
 import { AuthenticationError, NotFoundError } from "../middlewares/errorHandler.ts";
 import { assignReviewer, type AssignReviewerInput } from "../services/assignmentService.ts";
+import {
+  publishTeamRubric,
+  readTeamRubric,
+  type TeamRubric,
+} from "../services/teamRubricService.ts";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -33,5 +38,34 @@ export class AssignmentController extends Controller {
       applicationId,
       body,
     );
+  }
+}
+
+@Route("cycles/{cycleId}/teams/{teamId}/rubric")
+export class TeamRubricController extends Controller {
+  @Get()
+  @Security(OIDC_AUTH)
+  @Security(BEARER_AUTH)
+  async read(
+    @Request() req: ExpressRequest,
+    @Path() cycleId: string,
+    @Path() teamId: string,
+  ): Promise<TeamRubric> {
+    if (!UUID.test(teamId) || !UUID.test(cycleId)) throw new NotFoundError();
+    return readTeamRubric(await getAbilityFor(req, cycleId), cycleId, teamId);
+  }
+  @Post()
+  @Security(OIDC_AUTH)
+  @Security(BEARER_AUTH)
+  async publish(
+    @Request() req: ExpressRequest,
+    @Path() cycleId: string,
+    @Path() teamId: string,
+    @Body() body: TeamRubric,
+  ): Promise<TeamRubric> {
+    if (!UUID.test(teamId) || !UUID.test(cycleId)) throw new NotFoundError();
+    const caller = await getAcUserFromRequest(req);
+    if (!caller.id) throw new AuthenticationError();
+    return publishTeamRubric(await getAbilityFor(req, cycleId), caller.id, cycleId, teamId, body);
   }
 }

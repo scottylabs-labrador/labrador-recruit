@@ -81,6 +81,12 @@ function Tour({ reset }: { reset: () => void }) {
   const [answer, setAnswer] = useState(
     "I would build a study room finder that shows quiet spaces near my next class.",
   );
+  const [rubrics, setRubrics] = useState<Record<string, { name: string; weight: number }[]>>({});
+  const defaultRows = [
+    { name: "Team fit", weight: 1 },
+    { name: "Project idea", weight: 1 },
+  ];
+  const rubric = rubrics[team] ?? defaultRows;
   const [fit, setFit] = useState("4");
   const [ideas, setIdeas] = useState("5");
   const [recommendation, setRec] = useState("Yes");
@@ -88,7 +94,12 @@ function Tour({ reset }: { reset: () => void }) {
   const [notes, setNotes] = useState("Clear campus use case and a practical first version.");
   const [label, name, heading, description, art] = people[role];
   const done = step === 5;
-  const score = (Number(fit) + Number(ideas)) / 2;
+  const score = Number(
+    (
+      rubric.reduce((sum, row, i) => sum + row.weight * Number(i === 0 ? fit : ideas), 0) /
+      rubric.reduce((sum, row) => sum + row.weight, 0)
+    ).toFixed(3),
+  );
   const next = waiting ? "admin" : (order[step] ?? "admin");
   const go = (to: Role) => {
     setRole(to);
@@ -291,8 +302,8 @@ function Tour({ reset }: { reset: () => void }) {
                         {step === 3 ? (
                           <>
                             <p>
-                              Assign Layla Haddad to this application. The sample rubric uses two
-                              equally weighted criteria, team fit and project idea.
+                              Assign Layla Haddad to this application. Criteria:{" "}
+                              {rubric.map((c) => c.name).join(", ")}.
                             </p>
                             <Button onClick={advance}>Assign reviewer</Button>
                           </>
@@ -346,7 +357,7 @@ function Tour({ reset }: { reset: () => void }) {
                     {responses}
                     <div className="grid gap-4 sm:grid-cols-2">
                       <label className={field}>
-                        Team fit
+                        {rubric[0]?.name} (weight {rubric[0]?.weight})
                         <Select
                           disabled={done}
                           value={fit}
@@ -358,7 +369,7 @@ function Tour({ reset }: { reset: () => void }) {
                         </Select>
                       </label>
                       <label className={field}>
-                        Project idea
+                        {rubric[1]?.name} (weight {rubric[1]?.weight})
                         <Select
                           disabled={done}
                           value={ideas}
@@ -418,6 +429,65 @@ function Tour({ reset }: { reset: () => void }) {
                 )}
               </>
             )}
+
+            {(role === "admin" || role === "lead") &&
+              directors
+                .filter((_, i) => role === "admin" || i === 0)
+                .map((d) => (
+                  <details key={d.team} className="border-t pt-4">
+                    <summary className="font-semibold">{d.team} rubric</summary>
+                    <p className="my-3 text-sm">
+                      Two sample criteria, each scored from 1 to 5. Higher weights count more.
+                    </p>
+                    <form
+                      className="space-y-3"
+                      onSubmit={(event) => {
+                        event.preventDefault();
+                        const form = new FormData(event.currentTarget);
+                        const rows = [0, 1].map((i) => ({
+                          name: String(form.get("name" + i)).trim(),
+                          weight: Number(form.get("weight" + i)),
+                        }));
+                        if (rows.every((row) => row.name) && rows[0]?.name !== rows[1]?.name)
+                          setRubrics({ ...rubrics, [d.team]: rows });
+                      }}
+                    >
+                      {(rubrics[d.team] ?? defaultRows).map((row, i) => (
+                        <div className="grid grid-cols-[1fr_6rem] gap-3" key={i}>
+                          <label className={field}>
+                            Criterion {i + 1}
+                            <Input
+                              required
+                              name={"name" + i}
+                              defaultValue={row.name}
+                              disabled={step >= 4 && d.team === team}
+                            />
+                          </label>
+                          <label className={field}>
+                            Weight {i + 1}
+                            <Input
+                              required
+                              type="number"
+                              min="1"
+                              max="100"
+                              name={"weight" + i}
+                              defaultValue={row.weight}
+                              disabled={step >= 4 && d.team === team}
+                            />
+                          </label>
+                        </div>
+                      ))}
+                      <Button type="submit" disabled={step >= 4 && d.team === team}>
+                        Apply rubric
+                      </Button>
+                      {rubrics[d.team] && (
+                        <p role="status">
+                          Applied to {d.team}: {rubrics[d.team]?.map((c) => c.name).join(", ")}
+                        </p>
+                      )}
+                    </form>
+                  </details>
+                ))}
           </section>
           <aside className={panel}>
             <h2 className={title}>On the live site</h2>

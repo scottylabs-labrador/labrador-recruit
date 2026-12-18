@@ -40,12 +40,22 @@ test("a new organization admin appoints a director who publishes a team question
   await page.goto("/admin");
   await page.getByRole("link", { name: /Spring recruitment/ }).click();
   await expect(page.getByRole("button", { name: "Create form", exact: true })).toHaveCount(0);
+  await click("Design rubric");
+  await click("Create rubric");
+  await page.getByLabel("Criterion 1").fill("Visual communication");
+  await click("Publish rubric");
+  await expect(page.getByText("Visual communication", { exact: true })).toBeVisible();
   await click("Create shared form");
   await expect(page.getByRole("region", { name: /add a question/i })).toBeVisible();
   await context.clearCookies();
   await context.addCookies([await sessionCookie(alice.sessionToken)]);
   await page.goto("/admin");
   await page.getByRole("link", { name: /Spring recruitment/ }).click();
+  await click("Design rubric");
+  await click("Edit rubric");
+  await page.getByLabel("Criterion 1").fill("Clarity");
+  await click("Publish rubric");
+  await expect(page.getByText("Clarity", { exact: true })).toBeVisible();
   await click("Create form");
   await page
     .getByRole("region", { name: /add a question/i })

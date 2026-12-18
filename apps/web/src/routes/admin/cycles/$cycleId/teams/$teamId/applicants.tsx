@@ -2,9 +2,10 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { z } from "zod";
 
+import { TeamRubric } from "@/components/TeamRubric";
 import { Badge } from "@/components/ui/badge.tsx";
 import { Button, buttonVariants } from "@/components/ui/button.tsx";
-import { Input, Label, Select, Textarea } from "@/components/ui/field.tsx";
+import { Input, Label, Select } from "@/components/ui/field.tsx";
 import { Skeleton } from "@/components/ui/skeleton.tsx";
 import {
   Table,
@@ -47,6 +48,12 @@ function ApplicantListPage() {
     },
   });
 
+  const rubric = $api.useQuery(
+    "get",
+    "/cycles/{cycleId}/teams/{teamId}/rubric",
+    { params: { path: { cycleId, teamId } } },
+    { enabled: applicants.isSuccess },
+  );
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const selected = applicants.data?.find((item) => item.applicationId === selectedId);
   const assign = $api.useMutation(
@@ -114,6 +121,9 @@ function ApplicantListPage() {
           Back to cycle forms
         </Link>
       </header>
+      <div className="mb-5">
+        <TeamRubric key={cycleId + teamId} cycleId={cycleId} teamId={teamId} teamName="Team" />
+      </div>
 
       <form
         className="mb-5 grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:grid-cols-[minmax(220px,1fr)_190px_190px_auto] sm:items-end"
@@ -171,16 +181,12 @@ function ApplicantListPage() {
             event.preventDefault();
             const fields = new FormData(event.currentTarget);
             const reviewerId = fields.get("reviewerId");
-            const criteria = fields.get("criteria") ?? "";
-            if (typeof reviewerId !== "string" || typeof criteria !== "string") return;
+            if (typeof reviewerId !== "string" || !rubric.data?.version) return;
             assign.mutate({
               params: { path: { cycleId, teamId, applicationId: selected.applicationId } },
               body: {
                 reviewerId: reviewerId.trim(),
-                criteria: criteria
-                  .split("\n")
-                  .map((line) => line.trim())
-                  .filter(Boolean),
+                criteria: [],
               },
             });
           }}
@@ -204,18 +210,13 @@ function ApplicantListPage() {
             />
           </div>
           <div className="grid gap-2">
-            <Label htmlFor="criteria">First assignment only ? Team rubric</Label>
-            <Textarea
-              id="criteria"
-              name="criteria"
-              rows={3}
-              placeholder={"Motivation\nCollaboration"}
-              aria-describedby="rubric-help"
-            />
-            <p id="rubric-help" className="text-sm text-muted-foreground">
-              If this opening has no published rubric, enter one criterion per line. Assigning
-              publishes these criteria with equal weights and scores from 1 to 5. Existing rubrics
-              always apply.
+            <p className="text-sm">
+              {rubric.data?.version
+                ? "Rubric v" +
+                  rubric.data.version +
+                  " applies to new reviews: " +
+                  rubric.data.criteria.map((c) => c.name).join(", ")
+                : "Publish the team rubric above before assigning a reviewer."}
             </p>
           </div>
           {assign.isError && (
@@ -224,7 +225,7 @@ function ApplicantListPage() {
             </p>
           )}
           <div className="flex gap-2">
-            <Button type="submit" disabled={assign.isPending}>
+            <Button type="submit" disabled={assign.isPending || !rubric.data?.version}>
               {assign.isPending ? "Assigning..." : "Confirm assignment"}
             </Button>
             <Button

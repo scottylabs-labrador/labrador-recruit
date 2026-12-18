@@ -1,6 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { toast } from "react-toastify";
 
+import { RubricList } from "@/components/TeamRubric";
 import { Badge } from "@/components/ui/badge.tsx";
 import { Button, buttonVariants } from "@/components/ui/button.tsx";
 import { Skeleton } from "@/components/ui/skeleton.tsx";
@@ -81,6 +82,7 @@ function CycleFormsPage() {
         </p>
       </header>
 
+      <RubricList cycleId={cycleId} openings={openings.data ?? []} />
       {access.data?.adminSetup && forms.data && !forms.data.some((f) => f.kind === "common") ? (
         <section className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-xl border bg-white p-5">
           <div>

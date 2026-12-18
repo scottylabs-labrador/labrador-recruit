@@ -20,6 +20,10 @@ test("the isolated role demo follows one submission and never calls Recruit APIs
     page.getByRole("list", { name: "Team directors" }).getByText("Jun Tanaka"),
   ).toBeVisible();
   await click("Switch to Miriam Okafor");
+  await page.getByText("Labrador rubric", { exact: true }).click();
+  await page.getByLabel("Criterion 1").fill("Collaboration");
+  await page.getByLabel("Weight 1").fill("3");
+  await click("Apply rubric");
   await page.getByLabel("Team question").fill("What would you build?");
   await click("Publish this version");
   await click("Switch to Alex Quinn");
@@ -30,8 +34,9 @@ test("the isolated role demo follows one submission and never calls Recruit APIs
   await click("Assign reviewer");
   await click("Switch to Layla Haddad");
   await expect(page.getByText("A room finder.")).toBeVisible();
+  await expect(page.getByText(/Collaboration .*weight 3/)).toBeVisible();
   await click("Submit review");
-  await expect(page.getByText(/4.5 .* Rank #1/)).toBeVisible();
+  await expect(page.getByText(/4.25 .* Rank #1/)).toBeVisible();
   await click("Student Alex Quinn");
   await expect(page.getByText("Submitted to Labrador")).toBeVisible();
   await expect(page.getByText("Your rankings")).toHaveCount(0);
