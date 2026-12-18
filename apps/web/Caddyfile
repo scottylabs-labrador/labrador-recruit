@@ -38,15 +38,8 @@
     # origin, which flips the cookie back to SameSite=Lax and takes the whole
     # question off the table.
     #
-    # The API's paths are enumerated rather than matched by prefix: the
-    # interface has its own client-side routes under /recruitment/<cycleId>/...
-    # and a catch-all would swallow them. Every API resource here is a fixed
-    # word where a cycle id would otherwise be. One `path` directive, because
-    # repeating a matcher type ANDs it and no request is under all of them.
-    # Both the bare path and the sub-tree: in Caddy `/recruitment/cycles/*`
-    # does not match `/recruitment/cycles` itself, which is the collection the
-    # interface lists cycles from.
-    @api path /api/* /auth/* /admin/* /recruitment/cycles /recruitment/cycles/* /recruitment/applications/* /recruitment/assignments/* /recruitment/candidacies/* /recruitment/imports/* /recruitment/memberships/*
+    # Staff routes such as /admin/setup belong to the SPA.
+    @api path /api/auth/* /v1 /v1/* /__local-storage/*
 
     # `handle` blocks rather than bare directives: Caddy runs `try_files` (a
     # rewrite) before `reverse_proxy`, so without this every API path is

@@ -103,3 +103,45 @@ jobs:
 
       - name: Run end-to-end tests
         run: bun run test:e2e
+
+  deploy-smoke:
+    name: Deployment image smoke test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build both Railway images
+        run: |
+          docker build -f apps/server/Dockerfile -t recruit-api .
+          docker build -f apps/web/Dockerfile --build-arg VITE_SERVER_URL=http://localhost:4080 -t recruit-web .
+      - name: Test migrations, API routing and staff links with isolated data
+        run: |
+          set -eu
+          docker network create recruit-test
+          docker run -d --name db --network recruit-test -e POSTGRES_PASSWORD=fixture postgres:18
+          for i in {1..45}; do
+            docker exec db pg_isready -h localhost -U postgres && break
+            sleep 1
+          done
+          export DATABASE_URL=postgresql://postgres:fixture@db:5432/postgres?sslmode=disable
+          docker exec db psql -U postgres -c 'CREATE TABLE applicant (id int)'
+          if docker run --rm --network recruit-test -e DATABASE_URL recruit-api > legacy.log 2>&1; then
+            exit 1
+          fi
+          grep 'Legacy Recruit database detected' legacy.log
+          docker exec db psql -U postgres -c 'DROP TABLE applicant'
+          docker run -d --name api --network recruit-test -e DATABASE_URL \
+            -e ADMIN_GROUP=fixture -e ALLOWED_ORIGINS_REGEX='^http://localhost:4080$' \
+            -e SERVER_PORT=3000 -e SERVER_URL=http://localhost:4080 -e BETTER_AUTH_URL=http://localhost:4080 \
+            -e BETTER_AUTH_SECRET="$(openssl rand -hex 32)" -e ALLOW_LOCAL_FILE_STORAGE=on \
+            -e AUTH_ISSUER=https://example.invalid -e AUTH_JWKS_URI=https://example.invalid/keys \
+            -e AUTH_CLIENT_ID=fixture -e AUTH_CLIENT_SECRET=fixture recruit-api
+          docker run -d --name web --network recruit-test -p 127.0.0.1:4080:3000 -e API_ORIGIN=http://api:3000 recruit-web
+          trap 'docker logs api; docker logs web | tail -10' EXIT
+          curl -fsS --retry 15 --retry-delay 2 --retry-all-errors http://localhost:4080/v1/health | grep '"ok"'
+          curl -fsS http://localhost:4080/v1/openings | grep -Fx '[]'
+          curl -fsS http://localhost:4080/admin/setup | grep 'type="module"'
+          docker exec web sh -c 'grep -rl http://localhost:4080 /app/dist/assets | grep js'
+          docker exec db psql -U postgres -c 'SELECT count(*) FROM recruitment_cycle'

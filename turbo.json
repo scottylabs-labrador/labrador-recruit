@@ -8,6 +8,7 @@
     },
     "@recruit/server#build:api": {},
     "build": {
+      "env": ["VITE_SERVER_URL", "VITE_PUBLIC_POSTHOG_HOST", "VITE_PUBLIC_POSTHOG_KEY"],
       "dependsOn": ["^build", "@recruit/server#build:api"],
       "inputs": ["$TURBO_DEFAULT$", ".env*"],
       "outputs": ["dist/**"]
