@@ -239,6 +239,7 @@ describe("reviewer flow", () => {
     expect(queue.body).toHaveLength(1);
     expect(queue.body[0].assignmentId).toBe(assignmentId);
     expect(queue.body[0].reviewStatus).toBe("submitted");
+    expect(queue.body[0].ranking).toMatchObject({ place: 1, score: "4.00" });
 
     const edit = await request(app)
       .patch(`/v1/cycles/${cycleId}/review/assignments/${assignmentId}/draft`)

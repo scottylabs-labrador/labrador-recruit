@@ -191,4 +191,6 @@ test("a reviewer completes an assigned review and sees peer feedback only after 
   await expect(page.getByRole("heading", { name: "Submitted peer reviews" })).toBeVisible();
   await expect(page.getByText("Peer assessment is visible after submission.")).toBeVisible();
   await expect(page.getByLabel("Reviewer comments")).toHaveValue("My independent assessment.");
+  await page.goto(`/review?cycleId=${seeded.cycleId}`);
+  await expect(page.getByText("Score 4.00", { exact: true })).toBeVisible();
 });

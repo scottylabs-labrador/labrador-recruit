@@ -25,7 +25,7 @@ import {
   rubricCriterion,
   team,
 } from "@recruit/db/schema";
-import { and, asc, desc, eq, isNotNull, ne, or, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNotNull, ne, or, sql, type SQL } from "drizzle-orm";
 import type { PgTableWithColumns, TableConfig } from "drizzle-orm/pg-core";
 
 import { assertCan } from "../lib/authorize.ts";
@@ -58,6 +58,7 @@ export interface ReviewAssignmentSummary {
   assignedAt: string;
   dueAt: string | null;
   applicationStatus: string;
+  ranking: { rubricVersion: number; score: string; place: number } | null;
   reviewStatus: "draft" | "submitted" | null;
 }
 
@@ -497,6 +498,40 @@ export const reviewService = {
       )
       // Oldest assignment first is the stable queue order promised to reviewers.
       .orderBy(asc(reviewAssignment.assignedAt), asc(reviewAssignment.id));
+    if (rows.length === 0) return [];
+    // Rank only visible, submitted assessments by this reviewer. PostgreSQL
+    // numeric keeps decimal weights exact. Equal displayed scores share a rank.
+    const rubricAccess = predicate(ability, "read", "Rubric", rubric);
+    const weighted = sql`round(sum(${reviewScore.score} * ${rubricCriterion.weight}) / nullif(sum(${rubricCriterion.weight}), 0), 2)`;
+    const ranked = await db
+      .select({
+        assignmentId: review.assignmentId,
+        rubricVersion: rubric.version,
+        score: sql<string>`${weighted}::text`,
+        place: sql<number>`rank() over (partition by ${review.teamId}, ${review.rubricId} order by ${weighted} desc)::int`,
+      })
+      .from(review)
+      .innerJoin(rubric, eq(rubric.id, review.rubricId))
+      .innerJoin(rubricCriterion, eq(rubricCriterion.rubricId, rubric.id))
+      .innerJoin(
+        reviewScore,
+        and(eq(reviewScore.reviewId, review.id), eq(reviewScore.criterionId, rubricCriterion.id)),
+      )
+      .where(
+        and(
+          ownReviewAccess,
+          rubricAccess,
+          eq(review.reviewerId, userId),
+          eq(review.status, "submitted"),
+          inArray(
+            review.assignmentId,
+            rows.map((row) => row.assignmentId),
+          ),
+        ),
+      )
+      .groupBy(review.assignmentId, review.teamId, review.rubricId, rubric.version)
+      .having(sql`sum(${rubricCriterion.weight}) > 0`);
+    const ranks = new Map(ranked.map(({ assignmentId, ...ranking }) => [assignmentId, ranking]));
     const summaries: ReviewAssignmentSummary[] = [];
     for (const row of rows) {
       const [own] = await db
@@ -510,6 +545,7 @@ export const reviewService = {
         assignedAt: row.assignedAt.toISOString(),
         dueAt: row.dueAt?.toISOString() ?? null,
         applicationStatus: row.applicationStatus,
+        ranking: own?.status === "submitted" ? (ranks.get(row.assignmentId) ?? null) : null,
         reviewStatus: (own?.status as ReviewAssignmentSummary["reviewStatus"]) ?? null,
       });
     }

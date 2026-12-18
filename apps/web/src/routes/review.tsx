@@ -134,35 +134,73 @@ function ReviewQueuePage() {
           </p>
         </div>
       ) : (
-        <ul className="mt-6 grid gap-3">
-          {list.map((assignment) => (
-            <li key={assignment.assignmentId}>
-              <Link
-                to="/review/$assignmentId"
-                params={{ assignmentId: assignment.assignmentId }}
-                search={{ cycleId: activeCycle!.id }}
-                className="group flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-sky-200 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600 sm:flex-row sm:items-center sm:justify-between"
-              >
-                <span>
-                  <span className="block font-semibold text-slate-950 group-hover:text-sky-800">
-                    {assignment.teamName} application
+        <>
+          {completed > 0 && (
+            <section className="mt-6 rounded-xl border bg-white p-5">
+              <h2 className="font-semibold">Your rankings</h2>
+              <p className="mt-1 text-sm text-slate-600">
+                Each team and rubric version has its own ranking. We multiply each score by its
+                weight, then divide the sum by the total weight. Ties share a rank. Open a review to
+                see the scores.
+              </p>
+              <ol className="mt-3 divide-y">
+                {list
+                  .filter((item) => item.ranking)
+                  .sort(
+                    (a, b) =>
+                      a.teamName.localeCompare(b.teamName) ||
+                      a.ranking!.rubricVersion - b.ranking!.rubricVersion ||
+                      a.ranking!.place - b.ranking!.place,
+                  )
+                  .map((item) => (
+                    <li key={item.assignmentId}>
+                      <Link
+                        to="/review/$assignmentId"
+                        params={{ assignmentId: item.assignmentId }}
+                        search={{ cycleId: activeCycle!.id }}
+                        className="flex flex-wrap items-center justify-between gap-2 py-3 text-sm hover:underline"
+                      >
+                        <span>
+                          #{item.ranking!.place} ? {item.teamName} ? Rubric v
+                          {item.ranking!.rubricVersion} ? Review {item.assignmentId.slice(0, 8)}
+                        </span>
+                        <strong>Score {item.ranking!.score}</strong>
+                      </Link>
+                    </li>
+                  ))}
+              </ol>
+            </section>
+          )}
+          <ul className="mt-6 grid gap-3">
+            {list.map((assignment) => (
+              <li key={assignment.assignmentId}>
+                <Link
+                  to="/review/$assignmentId"
+                  params={{ assignmentId: assignment.assignmentId }}
+                  search={{ cycleId: activeCycle!.id }}
+                  className="group flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-sky-200 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600 sm:flex-row sm:items-center sm:justify-between"
+                >
+                  <span>
+                    <span className="block font-semibold text-slate-950 group-hover:text-sky-800">
+                      {assignment.teamName} application
+                    </span>
+                    <span className="mt-1 block text-sm text-slate-500">
+                      Assigned {new Date(assignment.assignedAt).toLocaleDateString()}
+                    </span>
                   </span>
-                  <span className="mt-1 block text-sm text-slate-500">
-                    Assigned {new Date(assignment.assignedAt).toLocaleDateString()}
+                  <span className="inline-flex items-center gap-2 text-sm font-medium text-sky-800">
+                    {assignment.reviewStatus === "submitted"
+                      ? "Review submitted"
+                      : assignment.reviewStatus === "draft"
+                        ? "Continue review"
+                        : "Start review"}
+                    <span aria-hidden="true">&rarr;</span>
                   </span>
-                </span>
-                <span className="inline-flex items-center gap-2 text-sm font-medium text-sky-800">
-                  {assignment.reviewStatus === "submitted"
-                    ? "Review submitted"
-                    : assignment.reviewStatus === "draft"
-                      ? "Continue review"
-                      : "Start review"}
-                  <span aria-hidden="true">&rarr;</span>
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </>
       )}
     </main>
   );
