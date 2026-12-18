@@ -37,6 +37,7 @@ export function CommitteeCard(props: CommitteeCardProps) {
   return (
     <article
       aria-labelledby={headingId}
+      data-committee={props.teamSlug}
       className="group flex flex-col overflow-hidden rounded-lg border border-stone-300 bg-white p-6 transition-colors hover:border-primary focus-within:border-primary"
     >
       <div className="flex flex-wrap items-start justify-between gap-3">

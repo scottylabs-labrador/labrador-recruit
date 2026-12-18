@@ -55,8 +55,11 @@ function RecruitPage() {
       <header className="campus-hero">
         <div className="max-w-[35rem] py-4">
           <p className="mb-4 font-mono text-xs tracking-widest text-primary uppercase">
-            Carnegie Mellon University
+            ScottyLabs / Carnegie Mellon University
           </p>
+          <div className="join-title">
+            Build with <span>ScottyLabs</span>
+          </div>
           <h1 className="font-serif text-[clamp(2.6rem,5vw,4.6rem)] leading-[1.02] font-medium tracking-[-0.045em] text-balance wrap-anywhere">
             {current === undefined ? "Applications are not open right now" : current.name}
           </h1>
@@ -111,7 +114,7 @@ function RecruitPage() {
             ) : null}
           </div>
         </div>
-        <RecruitArt scene="campus" />
+        <img src="/terrier.webp" width="1440" height="960" alt="" fetchPriority="high" />
       </header>
 
       <section aria-labelledby="committees" className="mt-12 border-y py-10 sm:mt-14">
@@ -138,7 +141,7 @@ function RecruitPage() {
                 </p>
               </div>
             ) : (
-              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              <div className="committee-grid grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {list.map((opening) => (
                   <CommitteeCard
                     key={opening.openingId}

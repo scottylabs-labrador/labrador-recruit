@@ -583,6 +583,17 @@ describe("a condition never matches a subject that omits its field", () => {
     expect(orgAdmin.can("update", on("FormVersion", {}))).toBe(false);
   });
 
+  it("limits a director's shared draft edits to the appointed cycle", () => {
+    const grants = [grant("committee_director")];
+    const director = defineAbilityFor(scoped({ grants }));
+    const previous = defineAbilityFor(scoped({ grants, cycleId: "cycle-2" }));
+    const shared = on("Form", { teamId: null });
+    expect(director.can("update", shared)).toBe(true);
+    expect(director.can("create", shared)).toBe(false);
+    expect(director.can("publish", shared)).toBe(false);
+    expect(previous.can("update", shared)).toBe(false);
+  });
+
   it("denies a director whose subject omits the team, rather than guessing", () => {
     const director = defineAbilityFor(scoped({ grants: [grant("committee_director")] }));
 

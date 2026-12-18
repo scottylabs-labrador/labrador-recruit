@@ -671,7 +671,9 @@ function RecruitmentSetupPage() {
                     className="grid gap-3"
                     onSubmit={async (event) => {
                       event.preventDefault();
-                      const ids = new FormData(event.currentTarget).getAll("teamId");
+                      const ids = new FormData(event.currentTarget)
+                        .getAll("teamId")
+                        .filter((id) => typeof id === "string");
                       if (!ids.length) {
                         toast.error("Select at least one committee.");
                         return;
@@ -682,7 +684,7 @@ function RecruitmentSetupPage() {
                           ids.map((id) =>
                             createOpening.mutateAsync({
                               params: { path: { cycleId: selectedCycleId } },
-                              body: { teamId: String(id) },
+                              body: { teamId: id },
                             }),
                           ),
                         );

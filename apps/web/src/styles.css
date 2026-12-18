@@ -486,3 +486,114 @@ code {
     }
   }
 }
+
+:root {
+  --spectrum: linear-gradient(110deg, #009ecd, #2953e4 38%, #853fc4 65%, #e62255);
+}
+body {
+  border-top: 4px solid transparent;
+  border-image: var(--spectrum) 1;
+}
+body:has(.campus-hero) {
+  background: white;
+}
+.campus-hero {
+  padding-block: clamp(1rem, 4vw, 4rem);
+}
+.join-title {
+  font-weight: 800;
+  font-size: clamp(2.7rem, 5.8vw, 5rem);
+  color: #101222;
+  line-height: 1.02;
+  letter-spacing: -0.065em;
+}
+.join-title span {
+  display: block;
+  background: var(--spectrum);
+  background-clip: text;
+  color: transparent;
+  width: fit-content;
+  padding-right: 0.08em;
+}
+.campus-hero h1 {
+  font-size: clamp(1.3rem, 2vw, 1.8rem);
+  margin-top: 1.6rem;
+  letter-spacing: -0.035em;
+  font-weight: 650;
+  line-height: 1.2;
+}
+.campus-hero .recruit-action {
+  background: #111326;
+  border-radius: 99px;
+  padding: 0.9rem 1.6rem;
+}
+.campus-hero .recruit-action:hover {
+  background: #2748bf;
+}
+.campus-hero img {
+  height: auto;
+}
+.committee-grid article,
+.apply-steps li {
+  --ink: #245bda;
+  --wash: #eef5ff;
+  background: var(--wash);
+  border: 0;
+  border-radius: 1.25rem;
+  padding: 1.4rem;
+}
+.committee-grid [data-committee="design"],
+.apply-steps li:nth-child(2) {
+  --ink: #ad2168;
+  --wash: #fff0f6;
+}
+.committee-grid [data-committee="labrador"],
+.apply-steps li:nth-child(3) {
+  --ink: #6830bf;
+  --wash: #f3efff;
+}
+.committee-grid [data-committee="events"],
+.apply-steps li:nth-child(4) {
+  --ink: #a23c0b;
+  --wash: #fff3de;
+}
+.committee-grid [data-committee="finance"] {
+  --ink: #07664d;
+  --wash: #e5f9ee;
+}
+.committee-grid [data-committee="outreach"] {
+  --ink: #05667f;
+  --wash: #def8ff;
+}
+.committee-grid [data-committee="foundry"] {
+  --ink: #b3263c;
+  --wash: #ffecee;
+}
+.committee-grid h3,
+.apply-steps strong {
+  color: var(--ink);
+}
+.committee-grid article a {
+  background: var(--ink);
+  border-radius: 99px;
+}
+.committee-grid article a:hover {
+  background: #111326;
+}
+.workspace-intro {
+  background: linear-gradient(115deg, #e0f7ff, #efeeff 64%, #fff1f6);
+  border-radius: 1.5rem;
+  padding: clamp(1.2rem, 3vw, 2.6rem);
+}
+.portal-link[aria-current="page"] {
+  background: #eeeaff;
+  color: #492ca1;
+}
+input[type="range"] {
+  accent-color: #6444cb;
+}
+@media (forced-colors: active) {
+  .join-title span {
+    color: CanvasText;
+  }
+}
