@@ -93,8 +93,8 @@ function SignInPage() {
           If sign-in does not work
         </h2>
         <p className="mt-3 text-sm leading-6 text-muted-foreground">
-          Tell ScottyLabs which page you were trying to open and what happened. Never send your
-          password.
+          If a permissions issue is blocking your access, a ScottyLabs administrator can fix it.
+          Tell us which page you were trying to open and what happened. Never send your password.
         </p>
         <a
           href="mailto:hello@scottylabs.org"

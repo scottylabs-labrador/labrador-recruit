@@ -86,7 +86,7 @@ function RecruitPage() {
           )}
 
           <p className="mt-4 text-[0.95rem] leading-7 text-slate-300">
-            ScottyLabs members review your application. We never use AI to score your answers.
+            ScottyLabs members review your application. Applicants are not evaluated by any model.
           </p>
 
           <Link
