@@ -8,23 +8,10 @@ const envSchema = z.object({
   AUTH_ISSUER: z.url(),
   AUTH_CLIENT_ID: z.string(),
   AUTH_CLIENT_SECRET: z.string(),
-  /**
-   * Goldador groups whose members may sign in, comma-separated.
-   *
-   * `ADMIN_GROUP` is always allowed on top of this, so an administrator
-   * cannot be locked out by an empty or mistyped list. Defaults to empty
-   * because a deployment with no identity provider never consults it.
-   */
-  AUTH_ALLOWED_GROUPS: z.string().default(""),
   AUTH_JWKS_URI: z.url(),
   /**
-   * Whether an Andrew ID and password can be used to sign in.
-   *
-   * "auto" - the default - means "only while there is no identity
-   * provider", so the cutover to single sign-on needs no second variable
-   * changed and cannot be half-done. "on" and "off" force it either way,
-   * which is what lets the tests exercise both doors against one
-   * configured client id.
+   * Local password accounts are a development convenience only. This flag
+   * cannot enable password sign-in in a deployed environment.
    */
   PASSWORD_SIGN_IN: z.enum(["auto", "on", "off"]).default("auto"),
   BETTER_AUTH_URL: z.url(), // https://www.better-auth.com/docs/installation#set-environment-variables
@@ -62,6 +49,45 @@ const envSchema = z.object({
    * than inheriting it.
    */
   GITHUB_ENRICHMENT: z.enum(["on", "off"]).default("off"),
+  /*
+   * Object storage for applicant uploads.
+   *
+   * All optional, because `#11` has not provisioned a bucket yet and a
+   * deployment without one still has to boot. When the four `R2_*` values are
+   * present the R2 adapter is used; otherwise storage falls back to the local
+   * filesystem adapter, which `lib/storage.ts` refuses to do in production.
+   */
+  S3_ENDPOINT: z.url().startsWith("https://").optional(),
+  S3_REGION: z.string().min(1).default("auto"),
+  VERIFY_UPLOAD_STORAGE: z.enum(["on", "off"]).default("off"),
+  R2_ACCOUNT_ID: z.string().optional(),
+  R2_ACCESS_KEY_ID: z.string().optional(),
+  R2_SECRET_ACCESS_KEY: z.string().optional(),
+  R2_BUCKET: z.string().optional(),
+  /** Where the local adapter writes. Development and tests only. */
+  FILE_STORAGE_ROOT: z.string().optional(),
+  /**
+   * Signs the local adapter's presigned URLs.
+   *
+   * No default. The first version shipped a published placeholder, reasoning
+   * that the adapter could never run in production - and the guard that was
+   * supposed to guarantee that was itself fail-open. Two mistakes that only
+   * bite together are still two mistakes, so this is optional and
+   * `lib/storage.ts` generates a random per-boot value when it is unset. A
+   * secret in the repository is a secret.
+   */
+  FILE_STORAGE_SECRET: z.string().optional(),
+  /**
+   * Opt in to the filesystem storage adapter.
+   *
+   * Required for it to be used at all, rather than inferred from `NODE_ENV`
+   * not being "production". An unset or misspelled `NODE_ENV` is an ordinary
+   * deployment mistake - `#11` records two variables that have already gone
+   * wrong that way on Railway - and inferring from its absence means the
+   * failure mode is "silently store applicant resumes on a container disk",
+   * which nobody notices until somebody asks for a file back.
+   */
+  ALLOW_LOCAL_FILE_STORAGE: z.enum(["on", "off"]).default("off"),
   SENTRY_DSN: z.string().optional(),
   SERVER_URL: z.url(),
   SERVER_PORT: z.coerce.number().default(80),

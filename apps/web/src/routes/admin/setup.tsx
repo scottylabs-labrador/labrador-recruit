@@ -1,0 +1,671 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { useState } from "react";
+import { toast } from "react-toastify";
+
+import { Badge } from "@/components/ui/badge.tsx";
+import { Button } from "@/components/ui/button.tsx";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card.tsx";
+import { FieldHint, Input, Label, Select, Textarea } from "@/components/ui/field.tsx";
+import { Skeleton } from "@/components/ui/skeleton.tsx";
+import { $api } from "@/lib/apiClient";
+import { useSession } from "@/lib/authClient";
+
+function field(data: FormData, key: string) {
+  const value = data.get(key);
+  return typeof value === "string" ? value.trim() : "";
+}
+
+function nextCycleStatus(status: string): string | null {
+  switch (status) {
+    case "draft":
+      return "scheduled";
+    case "scheduled":
+      return "open";
+    case "open":
+      return "closed";
+    case "closed":
+      return "reviewing";
+    case "decisions_released":
+      return "archived";
+    default:
+      return null;
+  }
+}
+
+export const Route = createFileRoute("/admin/setup")({
+  component: RecruitmentSetupPage,
+});
+
+function RecruitmentSetupPage() {
+  const { data: session } = useSession();
+  const access = $api.useQuery("get", "/me", {});
+  const initialize = $api.useMutation("post", "/admin/bootstrap/org-admin", {
+    onSuccess: () => {
+      void access.refetch();
+      toast.success(
+        "Organization access enabled. Open the staff workspace to manage shared forms.",
+      );
+    },
+    onError: () =>
+      toast.error("Could not initialize access. An organization administrator may already exist."),
+  });
+  const browserTimeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+  const cycles = $api.useQuery("get", "/admin/cycles", {});
+  const teams = $api.useQuery("get", "/admin/teams", {});
+  const [selectedCycleId, setSelectedCycleId] = useState("");
+  const [confirmCycleStatus, setConfirmCycleStatus] = useState<string | null>(null);
+  const [confirmOpeningId, setConfirmOpeningId] = useState<string | null>(null);
+  const openings = $api.useQuery(
+    "get",
+    "/admin/cycles/{cycleId}/openings",
+    { params: { path: { cycleId: selectedCycleId } } },
+    { enabled: selectedCycleId !== "" },
+  );
+
+  const createCycle = $api.useMutation("post", "/admin/cycles", {
+    onSuccess: (data) => {
+      void cycles.refetch();
+      setSelectedCycleId(data.id);
+      toast.success("Recruitment cycle created as a draft.");
+    },
+    onError: () => toast.error("Could not create this cycle. Check your access and try again."),
+  });
+  const createTeam = $api.useMutation("post", "/admin/teams", {
+    onSuccess: () => {
+      void teams.refetch();
+      toast.success("Team added.");
+    },
+    onError: () => toast.error("Could not add this team. Check your access and try again."),
+  });
+  const grantDirector = $api.useMutation("post", "/grants", {
+    onSuccess: (_, request) =>
+      toast.success("Director access granted to " + request.body.userId + "."),
+    onError: () =>
+      toast.error(
+        "Could not grant access. Check the Andrew ID, existing grants and your permissions.",
+      ),
+  });
+  const createOpening = $api.useMutation("post", "/admin/cycles/{cycleId}/openings", {
+    onSuccess: () => {
+      void openings.refetch();
+      toast.success("Opening created as a draft.");
+    },
+    onError: () => toast.error("Could not create this opening. Check your access and try again."),
+  });
+  const transitionCycle = $api.useMutation("post", "/admin/cycles/{cycleId}/transition", {
+    onSuccess: () => {
+      setConfirmCycleStatus(null);
+      void cycles.refetch();
+      void openings.refetch();
+      toast.success("Cycle status updated.");
+    },
+    onError: () =>
+      toast.error("The cycle could not move to that status. Check its dates and setup."),
+  });
+  const transitionOpening = $api.useMutation(
+    "post",
+    "/admin/cycles/{cycleId}/openings/{openingId}/transition",
+    {
+      onSuccess: () => {
+        setConfirmOpeningId(null);
+        void openings.refetch();
+        toast.success("Team opening status updated.");
+      },
+      onError: () =>
+        toast.error(
+          "The opening could not move to that status. Check the cycle and published form.",
+        ),
+    },
+  );
+
+  const canManageSetup = !cycles.isPending && !cycles.isError && !teams.isPending && !teams.isError;
+  const selectedCycle = cycles.data?.find((cycle) => cycle.id === selectedCycleId);
+  const isArchived = selectedCycle?.status === "archived";
+
+  if (cycles.isPending || teams.isPending) {
+    return (
+      <div className="mx-auto w-full max-w-6xl px-5 py-10 sm:px-8">
+        <Skeleton className="h-9 w-72" />
+        <Skeleton className="mt-6 h-52 w-full" />
+      </div>
+    );
+  }
+
+  if (!canManageSetup) {
+    return (
+      <div className="mx-auto w-full max-w-3xl px-5 py-12 sm:px-8">
+        <div className="rounded-2xl border border-rose-200 bg-rose-50 p-6 text-rose-950">
+          <h1 className="text-xl font-semibold">Setup access unavailable</h1>
+          <p className="mt-2 text-sm leading-6">
+            This workspace could not load the cycle and team setup data for your account. Ask a
+            ScottyLabs organization admin to grant the appropriate access.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <main className="min-h-[calc(100vh-4rem)] bg-slate-50">
+      <div className="mx-auto w-full max-w-6xl px-5 py-8 sm:px-8 sm:py-10">
+        <header className="mb-8 overflow-hidden rounded-3xl bg-slate-950 px-6 py-7 text-white shadow-lg shadow-slate-950/10 sm:px-8">
+          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-cyan-300">
+            ScottyLabs Recruit
+          </p>
+          <div className="mt-3 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
+                Recruitment setup
+              </h1>
+              <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-300">
+                Create a cycle, organize participating teams, then add one draft opening for each
+                team.
+              </p>
+            </div>
+            <Badge className="w-fit border-cyan-300/30 bg-cyan-300/10 text-cyan-100">
+              Staff workspace
+            </Badge>
+          </div>
+        </header>
+        {session?.user && access.data?.adminSetup && !access.data.staff ? (
+          <section className="mb-5 rounded-xl border border-sky-200 bg-sky-50 p-5">
+            <h2 className="font-semibold">Set up the first organization administrator</h2>
+            <p className="my-3 text-sm text-slate-700">
+              This one-time step gives {session.user.id} permission to assign directors and publish
+              shared questions. If a recruitment administrator already exists, ask them to manage
+              access.
+            </p>
+            <Button
+              disabled={initialize.isPending}
+              onClick={() => {
+                if (
+                  window.confirm(
+                    "Become the first organization administrator for ScottyLabs Recruit?",
+                  )
+                )
+                  initialize.mutate({ body: { userId: session.user.id } });
+              }}
+            >
+              Enable organization access
+            </Button>
+          </section>
+        ) : null}
+
+        <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+          <Card className="overflow-hidden rounded-2xl border-slate-200 shadow-sm">
+            <div className="h-1 bg-gradient-to-r from-sky-500 via-cyan-400 to-emerald-400" />
+            <CardHeader>
+              <CardTitle>Create a recruitment cycle</CardTitle>
+              <CardDescription>
+                Every new cycle begins in Draft and starts with no applicant access.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <form
+                className="grid gap-4"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  const data = new FormData(event.currentTarget);
+                  const opensAtLocal = field(data, "opensAt");
+                  const closesAtLocal = field(data, "closesAt");
+                  const opensAt = new Date(opensAtLocal);
+                  const closesAt = new Date(closesAtLocal);
+                  if (!opensAtLocal || Number.isNaN(opensAt.getTime()) || opensAt <= new Date()) {
+                    toast.error("Choose an opening date and time in the future.");
+                    return;
+                  }
+                  if (!closesAtLocal || Number.isNaN(closesAt.getTime()) || closesAt <= opensAt) {
+                    toast.error("The closing date and time must be later than the opening.");
+                    return;
+                  }
+                  const submittedForm = event.currentTarget;
+                  createCycle.mutate(
+                    {
+                      body: {
+                        name: field(data, "name"),
+                        slug: field(data, "slug"),
+                        description: field(data, "description") || null,
+                        timeZone: browserTimeZone,
+                        opensAt: opensAt.toISOString(),
+                        closesAt: closesAt.toISOString(),
+                      },
+                    },
+                    { onSuccess: () => submittedForm.reset() },
+                  );
+                }}
+              >
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div className="grid gap-1.5">
+                    <Label htmlFor="cycle-name">Cycle name</Label>
+                    <Input id="cycle-name" name="name" required placeholder="Fall 2027" />
+                  </div>
+                  <div className="grid gap-1.5">
+                    <Label htmlFor="cycle-slug">URL slug</Label>
+                    <Input
+                      id="cycle-slug"
+                      name="slug"
+                      required
+                      pattern="[a-z0-9]+(?:-[a-z0-9]+)*"
+                      placeholder="fall-2027"
+                    />
+                  </div>
+                </div>
+                <div className="grid gap-1.5">
+                  <Label htmlFor="cycle-description">Description</Label>
+                  <Textarea
+                    id="cycle-description"
+                    name="description"
+                    placeholder="A short description for applicants."
+                  />
+                </div>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div className="grid gap-1.5">
+                    <Label htmlFor="cycle-opens-at">Opens at ({browserTimeZone})</Label>
+                    <Input id="cycle-opens-at" name="opensAt" type="datetime-local" required />
+                  </div>
+                  <div className="grid gap-1.5">
+                    <Label htmlFor="cycle-closes-at">Closes at ({browserTimeZone})</Label>
+                    <Input id="cycle-closes-at" name="closesAt" type="datetime-local" required />
+                  </div>
+                </div>
+                <FieldHint>
+                  Times are entered in your browser&apos;s time zone and sent as ISO timestamps. The
+                  server enforces the opening and closing deadlines.
+                </FieldHint>
+                <Button type="submit" disabled={createCycle.isPending}>
+                  {createCycle.isPending ? "Creating…" : "Create draft cycle"}
+                </Button>
+              </form>
+            </CardContent>
+          </Card>
+
+          <Card className="overflow-hidden rounded-2xl border-slate-200 shadow-sm">
+            <div className="h-1 bg-gradient-to-r from-emerald-500 via-cyan-400 to-sky-500" />
+            <CardHeader>
+              <CardTitle>Team directory</CardTitle>
+              <CardDescription>
+                Teams can be reused across cycles. Parent teams are optional.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <form
+                className="grid gap-4"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  const data = new FormData(event.currentTarget);
+                  const submittedForm = event.currentTarget;
+                  createTeam.mutate(
+                    {
+                      body: {
+                        name: field(data, "name"),
+                        slug: field(data, "slug"),
+                        description: field(data, "description") || null,
+                        parentTeamId: field(data, "parentTeamId") || null,
+                      },
+                    },
+                    { onSuccess: () => submittedForm.reset() },
+                  );
+                }}
+              >
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div className="grid gap-1.5">
+                    <Label htmlFor="team-name">Team name</Label>
+                    <Input id="team-name" name="name" required placeholder="Design" />
+                  </div>
+                  <div className="grid gap-1.5">
+                    <Label htmlFor="team-slug">URL slug</Label>
+                    <Input
+                      id="team-slug"
+                      name="slug"
+                      required
+                      pattern="[a-z0-9]+(?:-[a-z0-9]+)*"
+                      placeholder="design"
+                    />
+                  </div>
+                </div>
+                <div className="grid gap-1.5">
+                  <Label htmlFor="team-description">Description</Label>
+                  <Textarea
+                    id="team-description"
+                    name="description"
+                    placeholder="What this team works on."
+                  />
+                </div>
+                <div className="grid gap-1.5">
+                  <Label htmlFor="parent-team">Parent team</Label>
+                  <Select id="parent-team" name="parentTeamId" defaultValue="">
+                    <option value="">No parent team</option>
+                    {teams.data?.map((team) => (
+                      <option key={team.id} value={team.id}>
+                        {team.name}
+                      </option>
+                    ))}
+                  </Select>
+                </div>
+                <Button type="submit" variant="outline" disabled={createTeam.isPending}>
+                  {createTeam.isPending ? "Adding…" : "Add team"}
+                </Button>
+              </form>
+              <ul className="mt-6 divide-y divide-slate-100 rounded-xl border border-slate-100">
+                {teams.data?.map((team) => (
+                  <li
+                    key={team.id}
+                    className="flex items-center justify-between gap-3 px-3 py-2.5 text-sm"
+                  >
+                    <span className="font-medium text-slate-900">{team.name}</span>
+                    <span className="text-xs text-slate-500">/{team.slug}</span>
+                  </li>
+                ))}
+              </ul>
+            </CardContent>
+          </Card>
+        </div>
+
+        <Card className="mt-5 overflow-hidden rounded-2xl border-slate-200 shadow-sm">
+          <div className="h-1 bg-gradient-to-r from-violet-500 via-sky-400 to-cyan-400" />
+          <CardHeader>
+            <CardTitle>Cycle openings</CardTitle>
+            <CardDescription>
+              Openings are created as drafts. Archived cycles stay read-only.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)]">
+              <div className="grid gap-1.5">
+                <Label htmlFor="selected-cycle">Select a cycle</Label>
+                <Select
+                  id="selected-cycle"
+                  value={selectedCycleId}
+                  onChange={(event) => setSelectedCycleId(event.target.value)}
+                >
+                  <option value="">Choose a cycle</option>
+                  {cycles.data?.map((cycle) => (
+                    <option key={cycle.id} value={cycle.id}>
+                      {cycle.name} · {cycle.status.replaceAll("_", " ")}
+                    </option>
+                  ))}
+                </Select>
+              </div>
+              {selectedCycleId !== "" && selectedCycle !== undefined ? (
+                isArchived ? (
+                  <p className="self-end rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm leading-6 text-amber-950">
+                    This cycle is archived. Its setup is read-only.
+                  </p>
+                ) : (
+                  <form
+                    className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end"
+                    onSubmit={(event) => {
+                      event.preventDefault();
+                      const formData = new FormData(event.currentTarget);
+                      const submittedForm = event.currentTarget;
+                      createOpening.mutate(
+                        {
+                          params: { path: { cycleId: selectedCycleId } },
+                          body: { teamId: field(formData, "teamId") },
+                        },
+                        { onSuccess: () => submittedForm.reset() },
+                      );
+                    }}
+                  >
+                    <div className="grid gap-1.5">
+                      <Label htmlFor="opening-team">Team for this opening</Label>
+                      <Select id="opening-team" name="teamId" required defaultValue="">
+                        <option value="" disabled>
+                          Select a team
+                        </option>
+                        {teams.data?.map((team) => (
+                          <option key={team.id} value={team.id}>
+                            {team.name}
+                          </option>
+                        ))}
+                      </Select>
+                    </div>
+                    <Button
+                      type="submit"
+                      disabled={createOpening.isPending || teams.data?.length === 0}
+                    >
+                      {createOpening.isPending ? "Adding…" : "Add draft opening"}
+                    </Button>
+                  </form>
+                )
+              ) : null}
+            </div>
+
+            {selectedCycle && !isArchived && openings.data?.length ? (
+              <form
+                key={selectedCycleId}
+                className="mt-6 rounded-xl border border-slate-200 bg-slate-50 p-4"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  const data = new FormData(event.currentTarget);
+                  const userId = field(data, "userId").toLowerCase();
+                  const teamId = field(data, "teamId");
+                  const opening = openings.data?.find((item) => item.teamId === teamId);
+                  if (!userId || !opening) return;
+                  if (
+                    window.confirm(
+                      "Grant " +
+                        userId +
+                        " director access to " +
+                        opening.teamName +
+                        " for " +
+                        selectedCycle.name +
+                        "?",
+                    )
+                  )
+                    grantDirector.mutate({
+                      body: {
+                        userId,
+                        teamId,
+                        cycleId: selectedCycleId,
+                        role: "committee_director",
+                      },
+                    });
+                }}
+              >
+                <h3 className="font-semibold text-slate-950">Assign a team director</h3>
+                <p className="mt-1 text-sm text-slate-600">
+                  Directors can publish their team's questions and manage applicants for{" "}
+                  {selectedCycle.name}. They must sign in once before you add them.
+                </p>
+                <div className="mt-4 grid items-end gap-3 sm:grid-cols-[1fr_1fr_auto]">
+                  <div className="grid gap-1.5">
+                    <Label htmlFor="director-team">Team</Label>
+                    <Select id="director-team" name="teamId" required defaultValue="">
+                      <option value="">Choose a team</option>
+                      {openings.data.map((o) => (
+                        <option key={o.teamId} value={o.teamId}>
+                          {o.teamName}
+                        </option>
+                      ))}
+                    </Select>
+                  </div>
+                  <div className="grid gap-1.5">
+                    <Label htmlFor="director-id">Andrew ID</Label>
+                    <Input
+                      id="director-id"
+                      name="userId"
+                      placeholder="andrewid"
+                      required
+                      pattern="[^@ ]+"
+                    />
+                  </div>
+                  <Button type="submit" disabled={grantDirector.isPending}>
+                    Assign director
+                  </Button>
+                </div>
+              </form>
+            ) : null}
+            {selectedCycleId === "" ? (
+              <p className="mt-5 text-sm text-slate-500">
+                Choose a cycle to see its openings and add teams.
+              </p>
+            ) : openings.isPending ? (
+              <Skeleton className="mt-5 h-20 w-full" />
+            ) : openings.isError ? (
+              <p className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950">
+                You do not have access to openings in this cycle, or they could not be loaded.
+              </p>
+            ) : openings.data?.length === 0 ? (
+              <p className="mt-5 rounded-xl border border-dashed border-slate-200 p-5 text-sm text-slate-500">
+                No openings yet. Add one for a team above; it will stay a draft until an authorized
+                director opens it.
+              </p>
+            ) : (
+              <>
+                {selectedCycle !== undefined &&
+                !isArchived &&
+                nextCycleStatus(selectedCycle.status) !== null ? (
+                  <div className="mt-5 rounded-xl border border-sky-100 bg-sky-50 p-4">
+                    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                      <div>
+                        <p className="text-sm font-semibold text-slate-900">Cycle status</p>
+                        <p className="mt-1 text-sm text-slate-600">
+                          Current: {selectedCycle.status.replaceAll("_", " ")}
+                        </p>
+                      </div>
+                      {confirmCycleStatus === null ? (
+                        <Button
+                          variant="outline"
+                          onClick={() =>
+                            setConfirmCycleStatus(nextCycleStatus(selectedCycle.status))
+                          }
+                        >
+                          Review next step
+                        </Button>
+                      ) : (
+                        <div className="rounded-lg border border-sky-200 bg-white p-3 sm:max-w-md">
+                          <p className="text-sm text-slate-800">
+                            Move this cycle from{" "}
+                            <strong>{selectedCycle.status.replaceAll("_", " ")}</strong> to{" "}
+                            <strong>{confirmCycleStatus.replaceAll("_", " ")}</strong>?
+                          </p>
+                          <p className="mt-1 text-xs leading-5 text-slate-500">
+                            This action is checked and recorded in the audit log. Server time
+                            controls opening dates.
+                          </p>
+                          <div className="mt-3 flex gap-2">
+                            <Button
+                              size="sm"
+                              disabled={transitionCycle.isPending}
+                              onClick={() =>
+                                transitionCycle.mutate({
+                                  params: { path: { cycleId: selectedCycleId } },
+                                  body: {
+                                    status: confirmCycleStatus as
+                                      | "scheduled"
+                                      | "open"
+                                      | "closed"
+                                      | "reviewing"
+                                      | "archived",
+                                  },
+                                })
+                              }
+                            >
+                              {transitionCycle.isPending ? "Updating…" : "Confirm transition"}
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              onClick={() => setConfirmCycleStatus(null)}
+                            >
+                              Cancel
+                            </Button>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                ) : null}
+                <ul className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                  {openings.data?.map((opening) => {
+                    const nextStatus =
+                      opening.status === "draft"
+                        ? "open"
+                        : opening.status === "open"
+                          ? "closed"
+                          : null;
+                    return (
+                      <li
+                        key={opening.openingId}
+                        className="rounded-xl border border-slate-200 bg-white p-4"
+                      >
+                        <div className="flex items-start justify-between gap-4">
+                          <div>
+                            <p className="font-semibold text-slate-900">{opening.teamName}</p>
+                            <p className="mt-1 text-xs text-slate-500">/{opening.teamSlug}</p>
+                          </div>
+                          <Badge variant={opening.status === "open" ? "success" : "muted"}>
+                            {opening.status.replaceAll("_", " ")}
+                          </Badge>
+                        </div>
+                        {nextStatus !== null && !isArchived ? (
+                          <div className="mt-4 border-t border-slate-100 pt-3">
+                            {confirmOpeningId === opening.openingId ? (
+                              <div>
+                                <p className="text-xs leading-5 text-slate-600">
+                                  {nextStatus === "open"
+                                    ? "Opening makes this committee visible to applicants when the cycle is open. A published form and server-approved dates are required."
+                                    : "Closing stops new applications for this team."}
+                                </p>
+                                <div className="mt-2 flex gap-2">
+                                  <Button
+                                    size="sm"
+                                    disabled={transitionOpening.isPending}
+                                    onClick={() =>
+                                      transitionOpening.mutate({
+                                        params: {
+                                          path: {
+                                            cycleId: selectedCycleId,
+                                            openingId: opening.openingId,
+                                          },
+                                        },
+                                        body: { status: nextStatus },
+                                      })
+                                    }
+                                  >
+                                    {transitionOpening.isPending ? "Updating…" : "Confirm"}
+                                  </Button>
+                                  <Button
+                                    size="sm"
+                                    variant="ghost"
+                                    onClick={() => setConfirmOpeningId(null)}
+                                  >
+                                    Cancel
+                                  </Button>
+                                </div>
+                              </div>
+                            ) : (
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                disabled={
+                                  nextStatus === "open" &&
+                                  selectedCycle?.status !== "scheduled" &&
+                                  selectedCycle?.status !== "open"
+                                }
+                                onClick={() => setConfirmOpeningId(opening.openingId)}
+                              >
+                                {nextStatus === "open" ? "Review opening" : "Review close"}
+                              </Button>
+                            )}
+                          </div>
+                        ) : null}
+                      </li>
+                    );
+                  })}
+                </ul>
+              </>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+    </main>
+  );
+}

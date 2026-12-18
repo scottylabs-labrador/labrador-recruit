@@ -43,8 +43,8 @@ import { defineRailway, github, postgres, preserve, project, service, volume } f
  * `website = recruit.scottylabs.org` and `server = api.recruit.scottylabs.org`,
  * and `infra/keycloak/teams.tf` generates the prod client's one permitted
  * redirect URI from `server`. Keycloak accepts that URI and rejects every
- * other, the Railway hostname included - so on `up.railway.app` the only way in
- * is an Andrew ID and password.
+ * other, the Railway hostname included. Production has no password fallback,
+ * so the domain switch must stay off until the ScottyLabs hostnames are ready.
  *
  * Flip this to `true` only once both CNAMEs resolve and Railway reports the
  * domains verified. Doing it earlier points the interface at a hostname that
@@ -131,28 +131,13 @@ export default defineRailway(() => {
       // Derived from WEB_HOST so the allow-list cannot be left pointing at
       // the previous origin when the domain switch is flipped.
       ALLOWED_ORIGINS_REGEX: `^https://${WEB_HOST.replaceAll(".", "\\.")}$`,
-      /**
-       * The Goldador groups permitted to sign in, which is the team slug.
-       * `ADMIN_GROUP` is always allowed on top of this.
-       */
-      AUTH_ALLOWED_GROUPS: "labrador-recruit",
-      /**
-       * The registered prod client. Setting this to a real id is the cutover:
-       * the interface starts offering CMU single sign-on and stops offering
-       * Andrew ID and password in the same change, because `PASSWORD_SIGN_IN`
-       * is `auto`.
-       *
-       * Returning it to `not-yet-registered` is the escape hatch, and restores
-       * password sign-in immediately. That is what makes it safe for the group
-       * gate to fail closed.
-       */
+      /** The registered prod client; production never offers password sign-in. */
       // Tied to the domain switch, because the two cannot disagree: Goldador
       // registered exactly one redirect URI for this client, derived from
       // `api.recruit.scottylabs.org`. On the Railway hostname Keycloak rejects
       // the callback, so single sign-on there would authenticate people at CMU
-      // and then strand them - with password sign-in already disabled, since
-      // `PASSWORD_SIGN_IN` is `auto`. Falling back to the sentinel keeps that
-      // combination unreachable.
+      // and then strand them. Production has no password fallback, so this
+      // combination remains unreachable until the ScottyLabs domain is active.
       AUTH_CLIENT_ID: USE_SCOTTYLABS_DOMAIN ? "labrador-recruit-prod" : "not-yet-registered",
       /**
        * Held by Railway, never written here.

@@ -1,0 +1,444 @@
+import type { AppAbility } from "@recruit/access-control";
+import { drizzleWhere, forSubject, NotPermittedError } from "@recruit/access-control";
+import { isLegalCycleTransition, type CycleStatus } from "@recruit/common";
+import {
+  auditEvent,
+  form,
+  formVersion,
+  recruitmentCycle,
+  recruitmentOpening,
+  team,
+} from "@recruit/db/schema";
+import { and, asc, desc, eq, type SQL } from "drizzle-orm";
+
+import { assertCan } from "../lib/authorize.ts";
+import { assertCycleWritable } from "../lib/cycleWrites.ts";
+import { db } from "../lib/db.ts";
+import {
+  ConflictError,
+  NotFoundError,
+  ValidationFailedError,
+} from "../middlewares/errorHandler.ts";
+
+export interface CreateCycleInput {
+  slug: string;
+  name: string;
+  description?: string | null;
+  timeZone?: string;
+  opensAt?: string | null;
+  closesAt?: string | null;
+  maxCommitteesPerApplicant?: number | null;
+  requirePreferenceRanking?: boolean;
+}
+
+export interface CreateTeamInput {
+  slug: string;
+  name: string;
+  description?: string | null;
+  parentTeamId?: string | null;
+}
+
+export interface CreateOpeningInput {
+  teamId: string;
+  opensAt?: string | null;
+  closesAt?: string | null;
+  applicationLimit?: number | null;
+  capacity?: number | null;
+  minimumReviews?: number | null;
+}
+
+export interface CycleTransitionInput {
+  status: CycleStatus;
+}
+
+export interface OpeningTransitionInput {
+  status: "open" | "closed";
+}
+
+function parseInstant(value: string | null | undefined, field: string): Date | null {
+  if (value == null) return null;
+  const instant = new Date(value);
+  if (Number.isNaN(instant.getTime())) {
+    throw new ValidationFailedError(`${field} must be a valid timestamp.`);
+  }
+  return instant;
+}
+
+function validateWindow(opensAt: Date | null, closesAt: Date | null, field: string): void {
+  if (opensAt !== null && closesAt !== null && closesAt <= opensAt) {
+    throw new ValidationFailedError(`${field} must close after it opens.`);
+  }
+}
+
+function validateTimeZone(timeZone: string): void {
+  try {
+    new Intl.DateTimeFormat("en", { timeZone }).format();
+  } catch {
+    throw new ValidationFailedError("timeZone must be a valid IANA time zone.");
+  }
+}
+
+function validateId(id: string): void {
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
+    throw new NotFoundError();
+  }
+}
+
+function rowFilter(
+  ability: AppAbility,
+  subjectName: "RecruitmentCycle" | "Team" | "RecruitmentOpening",
+  table: unknown,
+): SQL | undefined {
+  try {
+    return drizzleWhere(ability, "read", subjectName, table as never);
+  } catch (error) {
+    if (error instanceof NotPermittedError) throw new NotFoundError();
+    throw error;
+  }
+}
+
+export const cycleAdminService = {
+  async listCycles(ability: AppAbility) {
+    const where = rowFilter(ability, "RecruitmentCycle", recruitmentCycle);
+    const query = db.select().from(recruitmentCycle).orderBy(desc(recruitmentCycle.createdAt));
+    return await (where === undefined ? query : query.where(where));
+  },
+
+  async createCycle(ability: AppAbility, createdBy: string, input: CreateCycleInput) {
+    assertCan(ability, "create", "RecruitmentCycle", {});
+    const slug = input.slug.trim().toLowerCase();
+    const name = input.name.trim();
+    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || name === "") {
+      throw new ValidationFailedError("Provide a name and a lowercase, hyphenated slug.");
+    }
+    const timeZone = input.timeZone ?? "America/New_York";
+    validateTimeZone(timeZone);
+    const opensAt = parseInstant(input.opensAt, "opensAt");
+    const closesAt = parseInstant(input.closesAt, "closesAt");
+    validateWindow(opensAt, closesAt, "Application window");
+    if (input.maxCommitteesPerApplicant != null && input.maxCommitteesPerApplicant < 1) {
+      throw new ValidationFailedError("maxCommitteesPerApplicant must be positive.");
+    }
+    const [existing] = await db
+      .select({ id: recruitmentCycle.id })
+      .from(recruitmentCycle)
+      .where(eq(recruitmentCycle.slug, slug));
+    if (existing) throw new ConflictError("A cycle with that slug already exists.");
+    const now = new Date();
+    const [created] = await db
+      .insert(recruitmentCycle)
+      .values({
+        slug,
+        name,
+        description: input.description ?? null,
+        timeZone,
+        opensAt,
+        closesAt,
+        maxCommitteesPerApplicant: input.maxCommitteesPerApplicant ?? null,
+        requirePreferenceRanking: input.requirePreferenceRanking ?? false,
+        createdBy,
+        createdAt: now,
+        updatedAt: now,
+      })
+      .returning();
+    return created;
+  },
+
+  async listTeams(ability: AppAbility) {
+    const where = rowFilter(ability, "Team", team);
+    const query = db.select().from(team).orderBy(asc(team.displayOrder), asc(team.name));
+    return await (where === undefined ? query : query.where(where));
+  },
+
+  async createTeam(ability: AppAbility, input: CreateTeamInput) {
+    assertCan(ability, "create", "Team", {});
+    const slug = input.slug.trim().toLowerCase();
+    const name = input.name.trim();
+    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || name === "") {
+      throw new ValidationFailedError("Provide a name and a lowercase, hyphenated slug.");
+    }
+    const parentTeamId = input.parentTeamId ?? null;
+    if (parentTeamId !== null) {
+      const [parent] = await db.select({ id: team.id }).from(team).where(eq(team.id, parentTeamId));
+      if (!parent) throw new NotFoundError();
+    }
+    const [existing] = await db.select({ id: team.id }).from(team).where(eq(team.slug, slug));
+    if (existing) throw new ConflictError("A team with that slug already exists.");
+    const now = new Date();
+    const [created] = await db
+      .insert(team)
+      .values({
+        slug,
+        name,
+        description: input.description ?? null,
+        parentTeamId,
+        active: true,
+        displayOrder: 0,
+        createdAt: now,
+        updatedAt: now,
+      })
+      .returning();
+    return created;
+  },
+
+  async listOpenings(ability: AppAbility, cycleId: string) {
+    validateId(cycleId);
+    const where = rowFilter(ability, "RecruitmentOpening", recruitmentOpening);
+    const filter = and(eq(recruitmentOpening.cycleId, cycleId), where);
+    const rows = await db
+      .select({
+        openingId: recruitmentOpening.id,
+        teamId: team.id,
+        teamSlug: team.slug,
+        teamName: team.name,
+        status: recruitmentOpening.status,
+        opensAt: recruitmentOpening.opensAt,
+        closesAt: recruitmentOpening.closesAt,
+        applicationLimit: recruitmentOpening.applicationLimit,
+        capacity: recruitmentOpening.capacity,
+        minimumReviews: recruitmentOpening.minimumReviews,
+      })
+      .from(recruitmentOpening)
+      .innerJoin(team, eq(recruitmentOpening.teamId, team.id))
+      .where(filter)
+      .orderBy(asc(team.displayOrder), asc(team.name));
+    return rows.map((row) => ({
+      ...row,
+      opensAt: row.opensAt?.toISOString() ?? null,
+      closesAt: row.closesAt?.toISOString() ?? null,
+      canCreateForm: ability.can("create", forSubject("Form", { teamId: row.teamId }) as never),
+      canManageApplicants: ability.can(
+        "assign",
+        forSubject("ReviewAssignment", { teamId: row.teamId }) as never,
+      ),
+    }));
+  },
+
+  async createOpening(ability: AppAbility, cycleId: string, input: CreateOpeningInput) {
+    validateId(cycleId);
+    const [cycle] = await db
+      .select({ id: recruitmentCycle.id, status: recruitmentCycle.status })
+      .from(recruitmentCycle)
+      .where(eq(recruitmentCycle.id, cycleId));
+    if (!cycle) throw new NotFoundError();
+    assertCan(ability, "read", "RecruitmentCycle", { id: cycleId });
+    assertCan(ability, "create", "RecruitmentOpening", { teamId: input.teamId });
+    assertCycleWritable(cycle);
+    const [selectedTeam] = await db
+      .select({ id: team.id })
+      .from(team)
+      .where(and(eq(team.id, input.teamId), eq(team.active, true)));
+    if (!selectedTeam) throw new NotFoundError();
+    const opensAt = parseInstant(input.opensAt, "opensAt");
+    const closesAt = parseInstant(input.closesAt, "closesAt");
+    validateWindow(opensAt, closesAt, "Opening window");
+    for (const [field, value] of [
+      ["applicationLimit", input.applicationLimit],
+      ["capacity", input.capacity],
+      ["minimumReviews", input.minimumReviews],
+    ] as const) {
+      if (value != null && value < 1) throw new ValidationFailedError(`${field} must be positive.`);
+    }
+    const [existing] = await db
+      .select({ id: recruitmentOpening.id })
+      .from(recruitmentOpening)
+      .where(
+        and(eq(recruitmentOpening.cycleId, cycleId), eq(recruitmentOpening.teamId, input.teamId)),
+      );
+    if (existing) throw new ConflictError("This team already has an opening in this cycle.");
+    const now = new Date();
+    const [created] = await db
+      .insert(recruitmentOpening)
+      .values({
+        cycleId,
+        teamId: input.teamId,
+        status: "draft",
+        opensAt,
+        closesAt,
+        applicationLimit: input.applicationLimit ?? null,
+        capacity: input.capacity ?? null,
+        minimumReviews: input.minimumReviews ?? null,
+        createdAt: now,
+        updatedAt: now,
+      })
+      .returning();
+    return created;
+  },
+
+  async transitionCycle(
+    ability: AppAbility,
+    actorUserId: string,
+    cycleId: string,
+    nextStatus: CycleStatus,
+  ) {
+    validateId(cycleId);
+    const [cycle] = await db
+      .select()
+      .from(recruitmentCycle)
+      .where(eq(recruitmentCycle.id, cycleId));
+    if (!cycle) throw new NotFoundError();
+    assertCan(ability, "update", "RecruitmentCycle", { id: cycle.id });
+    assertCycleWritable(cycle);
+    if (!isLegalCycleTransition(cycle.status, nextStatus)) {
+      throw new ConflictError("That cycle transition is not legal from its current status.");
+    }
+
+    const now = new Date();
+    if (cycle.status === "draft") {
+      if (cycle.opensAt === null || cycle.opensAt <= now) {
+        throw new ValidationFailedError(
+          "Set a future application opening date before scheduling this cycle.",
+        );
+      }
+      const [published] = await db
+        .select({ id: form.id })
+        .from(form)
+        .innerJoin(
+          formVersion,
+          and(eq(formVersion.formId, form.id), eq(formVersion.status, "published")),
+        )
+        .where(and(eq(form.cycleId, cycleId), eq(form.kind, "committee")))
+        .limit(1);
+      if (!published)
+        throw new ValidationFailedError(
+          "Publish at least one team form before scheduling the cycle.",
+        );
+    }
+    if (cycle.status === "scheduled") {
+      if (cycle.opensAt !== null && cycle.opensAt > now) {
+        throw new ValidationFailedError("The cycle opening time has not arrived yet.");
+      }
+      if (cycle.closesAt !== null && cycle.closesAt <= now) {
+        throw new ValidationFailedError("The cycle closing time has already passed.");
+      }
+      const [openOpening] = await db
+        .select({ id: recruitmentOpening.id })
+        .from(recruitmentOpening)
+        .where(and(eq(recruitmentOpening.cycleId, cycleId), eq(recruitmentOpening.status, "open")))
+        .limit(1);
+      if (!openOpening)
+        throw new ValidationFailedError("Open at least one team opening before opening the cycle.");
+    }
+    if (cycle.status === "reviewing" && nextStatus === "decisions_released") {
+      throw new ConflictError(
+        "Decision release is unavailable until the decision workflow is implemented.",
+      );
+    }
+
+    await db.transaction(async (tx) => {
+      const [updated] = await tx
+        .update(recruitmentCycle)
+        .set({
+          status: nextStatus,
+          ...(nextStatus === "decisions_released" ? { decisionsReleasedAt: now } : {}),
+        })
+        .where(and(eq(recruitmentCycle.id, cycleId), eq(recruitmentCycle.status, cycle.status)))
+        .returning({ id: recruitmentCycle.id });
+      if (!updated)
+        throw new ConflictError("The cycle changed during this action. Reload and try again.");
+      await tx.insert(auditEvent).values({
+        actorUserId,
+        cycleId,
+        teamId: null,
+        action: "cycle.status.changed",
+        subjectType: "RecruitmentCycle",
+        subjectId: cycleId,
+        metadataJson: { oldStatus: cycle.status, newStatus: nextStatus },
+        createdAt: now,
+      });
+    });
+    return { id: cycleId, status: nextStatus, updatedAt: now.toISOString() };
+  },
+
+  async transitionOpening(
+    ability: AppAbility,
+    actorUserId: string,
+    cycleId: string,
+    openingId: string,
+    nextStatus: "open" | "closed",
+  ) {
+    validateId(cycleId);
+    validateId(openingId);
+    const [row] = await db
+      .select({
+        opening: recruitmentOpening,
+        cycleStatus: recruitmentCycle.status,
+        cycleOpensAt: recruitmentCycle.opensAt,
+        cycleClosesAt: recruitmentCycle.closesAt,
+      })
+      .from(recruitmentOpening)
+      .innerJoin(recruitmentCycle, eq(recruitmentCycle.id, recruitmentOpening.cycleId))
+      .where(and(eq(recruitmentOpening.id, openingId), eq(recruitmentOpening.cycleId, cycleId)));
+    if (!row) throw new NotFoundError();
+    assertCan(ability, "update", "RecruitmentOpening", {
+      teamId: row.opening.teamId,
+      cycleId: row.opening.cycleId,
+    });
+    assertCycleWritable({ status: row.cycleStatus });
+    if (
+      row.opening.status === "closed" ||
+      row.opening.status === nextStatus ||
+      (row.opening.status === "draft" && nextStatus !== "open") ||
+      (row.opening.status === "open" && nextStatus !== "closed")
+    ) {
+      throw new ConflictError("That opening transition is not legal from its current status.");
+    }
+
+    const now = new Date();
+    if (nextStatus === "open") {
+      if (row.cycleStatus !== "scheduled" && row.cycleStatus !== "open") {
+        throw new ValidationFailedError("Schedule the cycle before opening a team.");
+      }
+      if (
+        (row.cycleOpensAt !== null && row.cycleOpensAt > now) ||
+        (row.opening.opensAt !== null && row.opening.opensAt > now)
+      ) {
+        throw new ValidationFailedError("The application opening time has not arrived yet.");
+      }
+      if (
+        (row.cycleClosesAt !== null && row.cycleClosesAt <= now) ||
+        (row.opening.closesAt !== null && row.opening.closesAt <= now)
+      ) {
+        throw new ValidationFailedError("The application closing time has already passed.");
+      }
+      const [published] = await db
+        .select({ id: form.id })
+        .from(form)
+        .innerJoin(
+          formVersion,
+          and(eq(formVersion.formId, form.id), eq(formVersion.status, "published")),
+        )
+        .where(and(eq(form.openingId, openingId), eq(form.cycleId, cycleId)))
+        .limit(1);
+      if (!published)
+        throw new ValidationFailedError("Publish this team's application form before opening it.");
+    }
+
+    await db.transaction(async (tx) => {
+      const [updated] = await tx
+        .update(recruitmentOpening)
+        .set({ status: nextStatus })
+        .where(
+          and(
+            eq(recruitmentOpening.id, openingId),
+            eq(recruitmentOpening.cycleId, cycleId),
+            eq(recruitmentOpening.status, row.opening.status),
+          ),
+        )
+        .returning({ id: recruitmentOpening.id });
+      if (!updated)
+        throw new ConflictError("The opening changed during this action. Reload and try again.");
+      await tx.insert(auditEvent).values({
+        actorUserId,
+        cycleId,
+        teamId: row.opening.teamId,
+        action: "recruitment_opening.status.changed",
+        subjectType: "RecruitmentOpening",
+        subjectId: openingId,
+        metadataJson: { oldStatus: row.opening.status, newStatus: nextStatus },
+        createdAt: now,
+      });
+    });
+    return { openingId, status: nextStatus, updatedAt: now.toISOString() };
+  },
+};
