@@ -228,8 +228,9 @@ function RecruitPage() {
             <details>
               <summary>Who reads my application?</summary>
               <p className="mt-1 text-[0.95rem] leading-7 text-muted-foreground">
-                Reviewers on the committees you applied to, and ScottyLabs administrators. A
-                committee cannot see an application you did not send it, and no model reads it.
+                Directors and assigned reviewers for the teams you apply to can read your submitted
+                answers. Senior Advisory Board members can review submissions across all seven
+                teams. Drafts stay private.
               </p>
             </details>
             <details>
