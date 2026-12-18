@@ -118,7 +118,7 @@ function RecruitPage() {
       </header>
 
       <section aria-labelledby="committees" className="mt-12 border-y py-10 sm:mt-14">
-        <div className={list.length === 0 ? "committee-scene" : undefined}>
+        <div className={list.length <= 1 ? "committee-scene" : undefined}>
           <div>
             <h2 id="committees" className="mb-5 font-serif text-4xl tracking-tight">
               Committees

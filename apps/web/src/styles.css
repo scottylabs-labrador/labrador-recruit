@@ -425,6 +425,12 @@ code {
     width: min(100%, 44rem);
     margin: 2rem auto 0;
   }
+  .committee-grid article:only-child {
+    grid-column: 1 / -1;
+  }
+  body:has(.campus-hero) .makers-art {
+    background: white;
+  }
   .committee-scene .makers-art {
     margin: 0 auto;
   }
