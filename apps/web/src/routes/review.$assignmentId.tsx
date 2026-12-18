@@ -258,162 +258,172 @@ function AssignmentEditor({ cycleId, assignmentId }: { cycleId: string; assignme
           </div>
         </section>
 
-        <section
-          aria-labelledby="rubric"
-          className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-7"
-        >
-          <div className="flex items-start justify-between gap-3">
-            <div>
-              <h2 id="rubric" className="text-xl font-semibold tracking-tight">
-                Your review
-              </h2>
-              <p className="mt-1 text-sm text-muted-foreground">
-                Rubric version {detail.rubric.version}
-              </p>
+        {detail.rubric.version === 0 ? (
+          <p className="rounded-xl border p-5">
+            You can read this submission now. Scoring opens once the director publishes a rubric and
+            the review period starts.
+          </p>
+        ) : (
+          <section
+            aria-labelledby="rubric"
+            className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-7"
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h2 id="rubric" className="text-xl font-semibold tracking-tight">
+                  Your review
+                </h2>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  Rubric version {detail.rubric.version}
+                </p>
+              </div>
+              {submitted ? (
+                <span className="text-xs font-medium text-slate-500">Locked</span>
+              ) : null}
             </div>
-            {submitted ? <span className="text-xs font-medium text-slate-500">Locked</span> : null}
-          </div>
 
-          <div className="mt-6 space-y-5">
-            {detail.rubric.criteria.map((criterion) => (
-              <div key={criterion.id} className="rounded-xl bg-slate-50 p-4">
-                <Label
-                  htmlFor={`score-${criterion.id}`}
-                  className="text-sm font-semibold text-slate-900"
-                >
-                  {criterion.name}
-                </Label>
-                {criterion.description ? (
-                  <p className="mt-1 text-sm leading-5 text-slate-600">{criterion.description}</p>
+            <div className="mt-6 space-y-5">
+              {detail.rubric.criteria.map((criterion) => (
+                <div key={criterion.id} className="rounded-xl bg-slate-50 p-4">
+                  <Label
+                    htmlFor={`score-${criterion.id}`}
+                    className="text-sm font-semibold text-slate-900"
+                  >
+                    {criterion.name}
+                  </Label>
+                  {criterion.description ? (
+                    <p className="mt-1 text-sm leading-5 text-slate-600">{criterion.description}</p>
+                  ) : null}
+                  <p className="mt-1 text-xs text-slate-500">
+                    Relative weight {Number(criterion.weight)} · Score {criterion.minimumScore} to{" "}
+                    {criterion.maximumScore}
+                  </p>
+                  <Select
+                    id={`score-${criterion.id}`}
+                    aria-label={`Score ${criterion.name}`}
+                    disabled={submitted}
+                    value={scoreMap.get(criterion.id)?.toString() ?? ""}
+                    onChange={(event) => setScore(criterion.id, Number(event.currentTarget.value))}
+                    className="mt-3 w-full rounded-lg border-slate-300 bg-white"
+                  >
+                    <option value="">Choose a score</option>
+                    {Array.from(
+                      { length: criterion.maximumScore - criterion.minimumScore + 1 },
+                      (_, index) => criterion.minimumScore + index,
+                    ).map((score) => (
+                      <option key={score} value={score}>
+                        {score}
+                      </option>
+                    ))}
+                  </Select>
+                </div>
+              ))}
+
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="space-y-1.5">
+                  <Label htmlFor="recommendation">
+                    Recommendation <span className="text-destructive">Required to submit</span>
+                  </Label>
+                  <Select
+                    id="recommendation"
+                    disabled={submitted}
+                    value={draft.recommendation ?? ""}
+                    onChange={(event) =>
+                      setDraft({
+                        ...draft,
+                        recommendation: (event.currentTarget.value ||
+                          null) as ReviewDraft["recommendation"],
+                      })
+                    }
+                    className="w-full rounded-lg border-slate-300 bg-white"
+                  >
+                    <option value="">Choose one</option>
+                    <option value="strong_yes">Strong yes</option>
+                    <option value="yes">Yes</option>
+                    <option value="unsure">Unsure</option>
+                    <option value="no">No</option>
+                    <option value="strong_no">Strong no</option>
+                  </Select>
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="confidence">
+                    Confidence <span className="text-destructive">Required to submit</span>
+                  </Label>
+                  <Select
+                    id="confidence"
+                    disabled={submitted}
+                    value={draft.confidence ?? ""}
+                    onChange={(event) =>
+                      setDraft({
+                        ...draft,
+                        confidence: (event.currentTarget.value ||
+                          null) as ReviewDraft["confidence"],
+                      })
+                    }
+                    className="w-full rounded-lg border-slate-300 bg-white"
+                  >
+                    <option value="">Choose one</option>
+                    <option value="high">High</option>
+                    <option value="medium">Medium</option>
+                    <option value="low">Low</option>
+                  </Select>
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="review-comments">Reviewer comments</Label>
+                <Textarea
+                  id="review-comments"
+                  maxLength={10000}
+                  disabled={submitted}
+                  value={draft.comments ?? ""}
+                  onChange={(event) =>
+                    setDraft({ ...draft, comments: event.currentTarget.value || null })
+                  }
+                  className="min-h-32 rounded-lg border-slate-300 bg-white"
+                />
+                <p className="text-xs text-slate-500">
+                  Internal to the review team. Up to 10,000 characters.
+                </p>
+              </div>
+            </div>
+
+            {!submitted ? (
+              <div className="mt-6 border-t border-slate-200 pt-5">
+                <p className="mb-3 text-xs leading-5 text-slate-600">
+                  Your review remains private to you until you submit. After submission, eligible
+                  peers' submitted reviews become visible.
+                </p>
+                {submitReview.isError ? (
+                  <p
+                    role="alert"
+                    className="mb-3 rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-900"
+                  >
+                    We could not submit your review. Your draft remains available; try again when
+                    your connection is back.
+                  </p>
                 ) : null}
-                <p className="mt-1 text-xs text-slate-500">
-                  Relative weight {Number(criterion.weight)} · Score {criterion.minimumScore} to{" "}
-                  {criterion.maximumScore}
-                </p>
-                <Select
-                  id={`score-${criterion.id}`}
-                  aria-label={`Score ${criterion.name}`}
-                  disabled={submitted}
-                  value={scoreMap.get(criterion.id)?.toString() ?? ""}
-                  onChange={(event) => setScore(criterion.id, Number(event.currentTarget.value))}
-                  className="mt-3 w-full rounded-lg border-slate-300 bg-white"
-                >
-                  <option value="">Choose a score</option>
-                  {Array.from(
-                    { length: criterion.maximumScore - criterion.minimumScore + 1 },
-                    (_, index) => criterion.minimumScore + index,
-                  ).map((score) => (
-                    <option key={score} value={score}>
-                      {score}
-                    </option>
-                  ))}
-                </Select>
-              </div>
-            ))}
-
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div className="space-y-1.5">
-                <Label htmlFor="recommendation">
-                  Recommendation <span className="text-destructive">Required to submit</span>
-                </Label>
-                <Select
-                  id="recommendation"
-                  disabled={submitted}
-                  value={draft.recommendation ?? ""}
-                  onChange={(event) =>
-                    setDraft({
-                      ...draft,
-                      recommendation: (event.currentTarget.value ||
-                        null) as ReviewDraft["recommendation"],
-                    })
+                <Button
+                  className="w-full"
+                  disabled={
+                    !canSubmit ||
+                    submitReview.isPending ||
+                    submitReview.isSuccess ||
+                    saveDraft.isPending
                   }
-                  className="w-full rounded-lg border-slate-300 bg-white"
+                  onClick={() => submitReview.mutate({ params: { path }, body: draft })}
                 >
-                  <option value="">Choose one</option>
-                  <option value="strong_yes">Strong yes</option>
-                  <option value="yes">Yes</option>
-                  <option value="unsure">Unsure</option>
-                  <option value="no">No</option>
-                  <option value="strong_no">Strong no</option>
-                </Select>
+                  {submitReview.isPending ? "Submitting..." : "Submit review"}
+                </Button>
+                {!canSubmit ? (
+                  <p className="mt-2 text-xs text-slate-500">
+                    Complete every score, recommendation, and confidence to submit.
+                  </p>
+                ) : null}
               </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="confidence">
-                  Confidence <span className="text-destructive">Required to submit</span>
-                </Label>
-                <Select
-                  id="confidence"
-                  disabled={submitted}
-                  value={draft.confidence ?? ""}
-                  onChange={(event) =>
-                    setDraft({
-                      ...draft,
-                      confidence: (event.currentTarget.value || null) as ReviewDraft["confidence"],
-                    })
-                  }
-                  className="w-full rounded-lg border-slate-300 bg-white"
-                >
-                  <option value="">Choose one</option>
-                  <option value="high">High</option>
-                  <option value="medium">Medium</option>
-                  <option value="low">Low</option>
-                </Select>
-              </div>
-            </div>
-
-            <div className="space-y-1.5">
-              <Label htmlFor="review-comments">Reviewer comments</Label>
-              <Textarea
-                id="review-comments"
-                maxLength={10000}
-                disabled={submitted}
-                value={draft.comments ?? ""}
-                onChange={(event) =>
-                  setDraft({ ...draft, comments: event.currentTarget.value || null })
-                }
-                className="min-h-32 rounded-lg border-slate-300 bg-white"
-              />
-              <p className="text-xs text-slate-500">
-                Internal to the review team. Up to 10,000 characters.
-              </p>
-            </div>
-          </div>
-
-          {!submitted ? (
-            <div className="mt-6 border-t border-slate-200 pt-5">
-              <p className="mb-3 text-xs leading-5 text-slate-600">
-                Your review remains private to you until you submit. After submission, eligible
-                peers' submitted reviews become visible.
-              </p>
-              {submitReview.isError ? (
-                <p
-                  role="alert"
-                  className="mb-3 rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-900"
-                >
-                  We could not submit your review. Your draft remains available; try again when your
-                  connection is back.
-                </p>
-              ) : null}
-              <Button
-                className="w-full"
-                disabled={
-                  !canSubmit ||
-                  submitReview.isPending ||
-                  submitReview.isSuccess ||
-                  saveDraft.isPending
-                }
-                onClick={() => submitReview.mutate({ params: { path }, body: draft })}
-              >
-                {submitReview.isPending ? "Submitting..." : "Submit review"}
-              </Button>
-              {!canSubmit ? (
-                <p className="mt-2 text-xs text-slate-500">
-                  Complete every score, recommendation, and confidence to submit.
-                </p>
-              ) : null}
-            </div>
-          ) : null}
-        </section>
+            ) : null}
+          </section>
+        )}
       </div>
 
       {submitted ? (

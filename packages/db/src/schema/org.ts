@@ -247,3 +247,8 @@ export const leadership = pgTable("leadership", {
   name: text("name").notNull(),
   andrewId: text("andrew_id").notNull(),
 });
+
+export const recruitDirector = pgTable("recruit_director", {
+  office: text("office").primaryKey(),
+  andrewId: text("andrew_id").notNull(),
+});

@@ -28,6 +28,7 @@ function ReviewQueuePage() {
     { enabled: activeCycle !== undefined },
   );
 
+  const board = surfaces.data?.boardReviewer === true;
   if (surfaces.isPending) {
     return (
       <main className="mx-auto w-full max-w-[1100px] px-4 py-8 sm:px-6 sm:py-12">
@@ -45,7 +46,7 @@ function ReviewQueuePage() {
     return (
       <QueueMessage
         title="Senior Advisory Board reviewer"
-        text="You can review for any team. Applications appear here when a team director assigns them to you."
+        text="You can review submissions across all seven teams. No cycle is currently available."
       />
     );
   }
@@ -98,13 +99,14 @@ function ReviewQueuePage() {
         </label>
       </header>
 
+      {board && activeCycle ? <BoardQueue key={activeCycle.id} cycleId={activeCycle.id} /> : null}
       <section aria-label="Review progress" className="mt-8 grid gap-3 sm:grid-cols-2">
         <div className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4">
           <span className="grid size-10 place-items-center rounded-xl bg-accent text-primary">
             <Clock3 className="size-5" aria-hidden="true" />
           </span>
           <div>
-            <p className="text-xs text-slate-500">Assigned</p>
+            <p className="text-xs text-slate-500">{board ? "In your queue" : "Assigned"}</p>
             <p className="text-lg font-semibold">{list.length}</p>
           </div>
         </div>
@@ -136,9 +138,13 @@ function ReviewQueuePage() {
         </p>
       ) : list.length === 0 ? (
         <div className="mt-6 rounded-2xl border border-dashed border-slate-300 bg-white p-6">
-          <h2 className="font-semibold text-slate-950">Nothing to review yet</h2>
+          <h2 className="font-semibold text-slate-950">
+            {board ? "No reviews started yet" : "Nothing to review yet"}
+          </h2>
           <p className="mt-2 text-sm text-muted-foreground">
-            New assignments will appear here when they are ready.
+            {board
+              ? "Choose an application above."
+              : "New assignments will appear here when they are ready."}
           </p>
         </div>
       ) : (
@@ -231,5 +237,84 @@ function QueueMessage({ title, text }: { title: string; text: string }) {
         <img src="/mail.webp" alt="" width="800" height="600" loading="lazy" className="mail-art" />
       </div>
     </main>
+  );
+}
+
+function BoardQueue({ cycleId }: { cycleId: string }) {
+  const navigate = useNavigate();
+  const [filter, setFilter] = useState("");
+  const available = $api.useQuery("get", "/cycles/{cycleId}/review/assignments/board/available", {
+    params: { path: { cycleId } },
+  });
+  const start = $api.useMutation(
+    "post",
+    "/cycles/{cycleId}/review/assignments/board/{applicationId}",
+    {
+      onSuccess: (data) => {
+        void available.refetch();
+        void navigate({
+          to: "/review/$assignmentId",
+          params: { assignmentId: data.assignmentId },
+          search: { cycleId },
+        });
+      },
+    },
+  );
+  const rows = available.data?.filter((item) => !filter || item.teamName === filter);
+  return (
+    <section className="mt-6 rounded-2xl border bg-card p-5 space-y-3">
+      <h2 className="font-serif text-2xl">Senior Advisory Board</h2>
+      <p className="text-sm text-muted-foreground">
+        Open any submission to start your review. Opened applications move to your queue below.
+        Scoring is available during the review period.
+      </p>
+      <select
+        className="rounded-lg border p-2"
+        aria-label="Filter by team"
+        value={filter}
+        onChange={(e) => setFilter(e.target.value)}
+      >
+        <option value="">All teams</option>
+        {[...new Set(available.data?.map((item) => item.teamName))].map((name) => (
+          <option key={name}>{name}</option>
+        ))}
+      </select>
+      {available.isPending ? (
+        <Skeleton className="h-16" />
+      ) : available.isError ? (
+        <p role="alert">Could not load submissions.</p>
+      ) : null}
+      {start.isError ? (
+        <p role="alert">This application is unavailable. Refresh the queue.</p>
+      ) : null}
+      <ul className="divide-y max-h-96 overflow-auto">
+        {rows?.map((item) => (
+          <li
+            key={item.applicationId}
+            className="flex flex-wrap items-center justify-between gap-3 py-3"
+          >
+            <div>
+              <strong>
+                {item.teamName} / {item.applicationId.slice(0, 8)}
+              </strong>
+              <p className="text-sm text-muted-foreground">
+                Submitted {new Date(item.submittedAt).toLocaleString()}
+              </p>
+            </div>
+            <button
+              type="button"
+              className="rounded-xl bg-primary px-4 py-2 text-primary-foreground disabled:opacity-50"
+              disabled={start.isPending}
+              onClick={() =>
+                start.mutate({ params: { path: { cycleId, applicationId: item.applicationId } } })
+              }
+            >
+              Open application
+            </button>
+          </li>
+        ))}
+      </ul>
+      {rows?.length === 0 ? <p>No unopened applications here.</p> : null}
+    </section>
   );
 }

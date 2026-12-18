@@ -5,6 +5,7 @@ import {
   auditEvent,
   directorDefault,
   leadership,
+  recruitDirector,
   form,
   formVersion,
   recruitmentCycle,
@@ -16,6 +17,7 @@ import { and, asc, desc, eq, type SQL } from "drizzle-orm";
 import { assertCan } from "../lib/authorize.ts";
 import { assertCycleWritable } from "../lib/cycleWrites.ts";
 import { db } from "../lib/db.ts";
+import { directorOffice } from "../lib/leadershipAccess.ts";
 import {
   ConflictError,
   NotFoundError,
@@ -151,6 +153,63 @@ export const cycleAdminService = {
       })
       .returning();
     return created;
+  },
+
+  async directorOffice(ability: AppAbility) {
+    assertCan(ability, "read", "Leadership", {});
+    const [row] = await db
+      .select()
+      .from(recruitDirector)
+      .where(eq(recruitDirector.office, directorOffice));
+    return { andrewId: row?.andrewId ?? "" };
+  },
+  async appointDirector(
+    ability: AppAbility,
+    actorUserId: string,
+    andrewId: string,
+    previous: string,
+  ) {
+    assertCan(ability, "update", "Leadership", {});
+    await db.transaction(async (tx) => {
+      const [current] = await tx
+        .select()
+        .from(recruitDirector)
+        .where(eq(recruitDirector.office, directorOffice))
+        .for("update");
+      if ((current?.andrewId ?? "") !== previous)
+        throw new ConflictError("The director changed. Refresh and try again.");
+      if (andrewId) {
+        const [entry] = await tx
+          .select()
+          .from(leadership)
+          .where(
+            and(
+              eq(leadership.section, "Exec"),
+              eq(leadership.position, directorOffice),
+              eq(leadership.andrewId, andrewId),
+            ),
+          )
+          .for("update");
+        if (!entry) throw new NotFoundError();
+        if (current)
+          await tx
+            .update(recruitDirector)
+            .set({ andrewId })
+            .where(eq(recruitDirector.office, directorOffice));
+        else await tx.insert(recruitDirector).values({ office: directorOffice, andrewId });
+      } else {
+        await tx.delete(recruitDirector).where(eq(recruitDirector.office, directorOffice));
+      }
+      await tx.insert(auditEvent).values({
+        actorUserId,
+        action: "leadership.director_changed",
+        subjectType: "recruit_director",
+        subjectId: directorOffice,
+        metadataJson: { previous, andrewId },
+        createdAt: new Date(),
+      });
+    });
+    return { andrewId };
   },
 
   async leadershipList(ability: AppAbility) {

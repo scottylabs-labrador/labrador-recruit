@@ -5,6 +5,7 @@ import {
   index,
   integer,
   numeric,
+  boolean,
   pgTable,
   text,
   timestamp,
@@ -148,6 +149,7 @@ export const reviewAssignment = pgTable(
     reviewerId: text("reviewer_id")
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
+    boardOnly: boolean("board_only").default(false).notNull(),
     assignedBy: text("assigned_by")
       .notNull()
       .references(() => user.id, { onDelete: "restrict" }),

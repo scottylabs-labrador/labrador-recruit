@@ -11,14 +11,14 @@ const demoTeams = ["Labrador", "Design", "Tech", "Events", "Outreach", "Finance"
 const candidates = ["Miriam Okafor", "Jun Tanaka", "Priya Varma", "Sam Lee"];
 const profiles = {
   admin: [
-    "Organization admin",
+    "Director of ScottyLabs",
     "Dana Chen",
     "Recruitment setup",
     "Create the cycle, publish shared questions and appoint team directors.",
     "calendar",
   ],
   lead: [
-    "Team director",
+    "Director of Labrador",
     "Miriam Okafor",
     "Labrador workspace",
     "Manage Labrador questions and applicants for this cycle only.",
@@ -66,7 +66,7 @@ function Tour({ reset }: { reset: () => void }) {
   const people = {
     ...profiles,
     lead: [
-      "Team director",
+      "Director of " + team,
       directors[0]?.person ?? "Unassigned",
       team + " workspace",
       "Manage " + team + " questions and applicants for this cycle only.",

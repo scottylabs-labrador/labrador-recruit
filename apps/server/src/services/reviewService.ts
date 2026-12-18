@@ -133,6 +133,7 @@ async function assignmentRow(
   const profileAccess = predicate(ability, "read", "CandidateProfile", candidateProfile);
   const [row] = await db
     .select({
+      boardOnly: reviewAssignment.boardOnly,
       id: reviewAssignment.id,
       applicationId: reviewAssignment.applicationId,
       reviewerId: reviewAssignment.reviewerId,
@@ -561,8 +562,13 @@ export const reviewService = {
     const assigned = await assignmentRow(ability, assignmentId, userId, cycleId);
     const applicationRow = await readableApplication(ability, assigned.applicationId);
     const current = await ownReview(ability, assignmentId);
-    const rubricRow = await rubricForApplication(ability, applicationRow, current?.rubricId);
-    const criteria = await loadCriteria(ability, rubricRow.id);
+    const rubricRow = await rubricForApplication(ability, applicationRow, current?.rubricId).catch(
+      (error: unknown) => {
+        if (assigned.boardOnly && !current && error instanceof ConflictError) return null;
+        throw error;
+      },
+    );
+    const criteria = rubricRow ? await loadCriteria(ability, rubricRow.id) : [];
     const peerAccess = predicate(ability, "readPeerReview", "Review", review);
     const peers = await db
       .select()
@@ -590,7 +596,7 @@ export const reviewService = {
       submittedAt: applicationRow.submittedAt?.toISOString() ?? null,
       responses: await responsesFor(ability, applicationRow),
       rubric: {
-        version: rubricRow.version,
+        version: rubricRow?.version ?? 0,
         criteria: criteria.map(({ position: _position, ...item }) => item),
       },
       review: current

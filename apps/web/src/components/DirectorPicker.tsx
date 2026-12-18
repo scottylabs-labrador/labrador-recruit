@@ -48,7 +48,9 @@ export function DirectorPicker({ defaults = [], cycle, openings, writable }: Pro
               className="flex flex-wrap justify-between gap-2 py-3 text-sm"
               key={row.teamId + ":" + row.id}
             >
-              <strong>{openings.find((o) => o.teamId === row.teamId)?.teamName ?? "Team"}</strong>
+              <strong>
+                Director of {openings.find((o) => o.teamId === row.teamId)?.teamName ?? "Team"}
+              </strong>
               <span>
                 {row.name} ({row.id})
               </span>

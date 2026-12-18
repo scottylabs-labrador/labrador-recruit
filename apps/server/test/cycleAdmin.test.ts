@@ -18,6 +18,38 @@ beforeEach(async () => {
 });
 
 describe("cycle and opening setup", () => {
+  it("separates a directory title from a live Director of ScottyLabs appointment", async () => {
+    const org = await seedStaff("appointadmin", { role: "org_admin" });
+    const url = "/v1/admin/scottylabs-director";
+    const body = { andrewId: "newdirector", previous: "" };
+    await request(app)
+      .post("/v1/admin/leadership")
+      .set(org.headers)
+      .send({
+        entries: [
+          {
+            name: "New Director",
+            section: "Exec",
+            position: "Director of ScottyLabs",
+            andrewId: "newdirector",
+          },
+        ],
+      })
+      .expect(200);
+    await request(app).post(url).set(adminHeaders).send(body).expect(404);
+    await request(app).post(url).set(org.headers).send(body).expect(200);
+    const appointed = await seedApplicant("newdirector");
+    const me = await request(app).get("/v1/me").set(appointed.headers).expect(200);
+    expect(me.body.canAssignDirectors).toBe(true);
+    await request(app).get("/v1/admin/leadership").set(appointed.headers).expect(200);
+    await request(app)
+      .post(url)
+      .set(org.headers)
+      .send({ andrewId: "", previous: "newdirector" })
+      .expect(200);
+    await request(app).get("/v1/admin/leadership").set(appointed.headers).expect(404);
+  });
+
   it("keeps editable director preferences private and independent of grants", async () => {
     const org = await seedStaff("defaultadmin", { role: "org_admin" });
     const team = await request(app)
