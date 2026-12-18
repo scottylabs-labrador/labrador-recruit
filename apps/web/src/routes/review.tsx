@@ -56,8 +56,8 @@ function ReviewQueuePage() {
   return (
     <main className="mx-auto w-full max-w-[1100px] px-4 py-8 sm:px-6 sm:py-12">
       <header className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-sky-700">
+        <div className="chapter review">
+          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">
             ScottyLabs Recruit
           </p>
           <h1 className="mt-2 text-3xl font-semibold tracking-tight text-slate-950">
@@ -79,7 +79,7 @@ function ReviewQueuePage() {
                 replace: true,
               })
             }
-            className="h-10 min-w-52 rounded-lg border border-slate-300 bg-white px-3 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600"
+            className="h-10 min-w-52 rounded-lg border border-slate-300 bg-white px-3 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           >
             {cycles.map((cycle) => (
               <option key={cycle.id} value={cycle.id}>
@@ -92,7 +92,7 @@ function ReviewQueuePage() {
 
       <section aria-label="Review progress" className="mt-8 grid gap-3 sm:grid-cols-2">
         <div className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4">
-          <span className="grid size-10 place-items-center rounded-xl bg-sky-50 text-sky-700">
+          <span className="grid size-10 place-items-center rounded-xl bg-accent text-primary">
             <Clock3 className="size-5" aria-hidden="true" />
           </span>
           <div>
@@ -178,17 +178,17 @@ function ReviewQueuePage() {
                   to="/review/$assignmentId"
                   params={{ assignmentId: assignment.assignmentId }}
                   search={{ cycleId: activeCycle!.id }}
-                  className="group flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-sky-200 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600 sm:flex-row sm:items-center sm:justify-between"
+                  className="group flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-border hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:flex-row sm:items-center sm:justify-between"
                 >
                   <span>
-                    <span className="block font-semibold text-slate-950 group-hover:text-sky-800">
+                    <span className="block font-semibold text-slate-950 group-hover:text-primary-strong">
                       {assignment.teamName} application
                     </span>
                     <span className="mt-1 block text-sm text-slate-500">
                       Assigned {new Date(assignment.assignedAt).toLocaleDateString()}
                     </span>
                   </span>
-                  <span className="inline-flex items-center gap-2 text-sm font-medium text-sky-800">
+                  <span className="inline-flex items-center gap-2 text-sm font-medium text-primary-strong">
                     {assignment.reviewStatus === "submitted"
                       ? "Review submitted"
                       : assignment.reviewStatus === "draft"
@@ -213,7 +213,7 @@ function QueueMessage({ title, text }: { title: string; text: string }) {
       <p className="mt-3 max-w-[62ch] text-sm leading-6 text-muted-foreground">{text}</p>
       <Link
         to="/recruit"
-        className="mt-5 inline-flex text-sm font-medium text-sky-800 underline underline-offset-4"
+        className="mt-5 inline-flex text-sm font-medium text-primary-strong underline underline-offset-4"
       >
         Visit ScottyLabs Recruit
       </Link>

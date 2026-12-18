@@ -162,7 +162,7 @@ function AssignmentEditor({ cycleId, assignmentId }: { cycleId: string; assignme
         </p>
         <Link
           to="/review"
-          className="mt-5 inline-flex text-sm font-medium text-sky-800 underline underline-offset-4"
+          className="mt-5 inline-flex text-sm font-medium text-primary-strong underline underline-offset-4"
         >
           Back to your queue
         </Link>
@@ -194,13 +194,13 @@ function AssignmentEditor({ cycleId, assignmentId }: { cycleId: string; assignme
       <Link
         to="/review"
         search={{ cycleId }}
-        className="text-sm font-medium text-sky-800 underline underline-offset-4"
+        className="text-sm font-medium text-primary-strong underline underline-offset-4"
       >
         Back to review queue
       </Link>
       <header className="mt-5 flex flex-col gap-3 border-b border-slate-200 pb-5 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-sky-700">
+          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">
             {detail.teamName}
           </p>
           <h1 className="mt-2 text-3xl font-semibold tracking-tight text-slate-950">
@@ -419,7 +419,7 @@ function AssignmentEditor({ cycleId, assignmentId }: { cycleId: string; assignme
       {submitted ? (
         <section
           aria-labelledby="peer-reviews"
-          className="mt-6 rounded-2xl border border-sky-200 bg-sky-50/60 p-5 sm:p-7"
+          className="mt-6 rounded-2xl border border-border bg-accent/60 p-5 sm:p-7"
         >
           <h2 id="peer-reviews" className="text-xl font-semibold tracking-tight text-slate-950">
             Submitted peer reviews
@@ -431,7 +431,7 @@ function AssignmentEditor({ cycleId, assignmentId }: { cycleId: string; assignme
               {detail.peerReviews.map((peer, index) => (
                 <li
                   key={`${peer.submittedAt}-${index}`}
-                  className="rounded-xl border border-sky-100 bg-white p-4"
+                  className="rounded-xl border border-border bg-white p-4"
                 >
                   <p className="text-sm font-semibold">
                     Recommendation: {peer.recommendation?.replaceAll("_", " ") ?? "Not provided"}

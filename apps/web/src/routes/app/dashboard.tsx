@@ -62,17 +62,18 @@ function DashboardPage() {
   // gets an explanation rather than an error.
   if (profile.data === undefined) {
     return (
-      <div className="mx-auto w-full max-w-[1400px] px-6 py-16">
-        <div className="max-w-[62ch]">
-          <h1 className="text-xl font-semibold">Applications are not open</h1>
+      <div className="mx-auto grid max-w-6xl items-center gap-10 px-6 py-12 md:grid-cols-2">
+        <div>
+          <h1 className="text-5xl tracking-tight">Applications are not open</h1>
           <p className="mt-3 text-[0.95rem] leading-7 text-muted-foreground">
             There is no recruitment cycle running at the moment. ScottyLabs recruits once a
             semester, so check back at the start of term.
           </p>
-          <Link to="/recruit" className="mt-6 inline-block text-sm font-medium underline">
+          <Link to="/recruit" className="mt-6 recruit-action">
             See what ScottyLabs does
           </Link>
         </div>
+        <img className="rounded-2xl" src="/workbench.webp" alt="" />
       </div>
     );
   }
@@ -85,7 +86,7 @@ function DashboardPage() {
   return (
     <div className="mx-auto w-full max-w-[1400px] px-6 py-10">
       <header className="max-w-[62ch]">
-        <h1 className="text-xl font-semibold">Hello, {firstName(auth?.user.name)}</h1>
+        <h1 className="chapter text-3xl font-semibold">Hello, {firstName(auth?.user.name)}</h1>
         <p className="mt-2 text-[0.95rem] leading-7 text-muted-foreground">
           {profile.data.cycleName}. Applications close{" "}
           {formatDeadline(profile.data.closesAt, cycle.data?.timeZone ?? "America/New_York")}.

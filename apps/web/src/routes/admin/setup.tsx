@@ -155,7 +155,7 @@ function RecruitmentSetupPage() {
     <main className="min-h-[calc(100vh-4rem)] bg-slate-50">
       <div className="mx-auto w-full max-w-6xl px-5 py-8 sm:px-8 sm:py-10">
         <header className="mb-8 overflow-hidden rounded-3xl bg-slate-950 px-6 py-7 text-white shadow-lg shadow-slate-950/10 sm:px-8">
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-cyan-300">
+          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-amber-300">
             ScottyLabs Recruit
           </p>
           <div className="mt-3 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
@@ -168,13 +168,13 @@ function RecruitmentSetupPage() {
                 team.
               </p>
             </div>
-            <Badge className="w-fit border-cyan-300/30 bg-cyan-300/10 text-cyan-100">
+            <Badge className="w-fit border-amber-300/30 bg-amber-300/10 text-amber-100">
               Staff workspace
             </Badge>
           </div>
         </header>
         {session?.user && access.data?.adminSetup && !access.data.staff ? (
-          <section className="mb-5 rounded-xl border border-sky-200 bg-sky-50 p-5">
+          <section className="mb-5 rounded-xl border border-border bg-accent p-5">
             <h2 className="font-semibold">Set up the first organization administrator</h2>
             <p className="my-3 text-sm text-slate-700">
               This one-time step gives {session.user.id} permission to assign directors and publish
@@ -199,7 +199,7 @@ function RecruitmentSetupPage() {
 
         <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
           <Card className="overflow-hidden rounded-2xl border-slate-200 shadow-sm">
-            <div className="h-1 bg-gradient-to-r from-sky-500 via-cyan-400 to-emerald-400" />
+            <div className="h-1 bg-primary/70" />
             <CardHeader>
               <CardTitle>Create a recruitment cycle</CardTitle>
               <CardDescription>
@@ -286,7 +286,7 @@ function RecruitmentSetupPage() {
           </Card>
 
           <Card className="overflow-hidden rounded-2xl border-slate-200 shadow-sm">
-            <div className="h-1 bg-gradient-to-r from-emerald-500 via-cyan-400 to-sky-500" />
+            <div className="h-1 bg-primary/70" />
             <CardHeader>
               <CardTitle>Team directory</CardTitle>
               <CardDescription>
@@ -368,7 +368,7 @@ function RecruitmentSetupPage() {
         </div>
 
         <Card className="mt-5 overflow-hidden rounded-2xl border-slate-200 shadow-sm">
-          <div className="h-1 bg-gradient-to-r from-violet-500 via-sky-400 to-cyan-400" />
+          <div className="h-1 bg-primary/70" />
           <CardHeader>
             <CardTitle>Cycle openings</CardTitle>
             <CardDescription>
@@ -522,7 +522,7 @@ function RecruitmentSetupPage() {
                 {selectedCycle !== undefined &&
                 !isArchived &&
                 nextCycleStatus(selectedCycle.status) !== null ? (
-                  <div className="mt-5 rounded-xl border border-sky-100 bg-sky-50 p-4">
+                  <div className="mt-5 rounded-xl border border-border bg-accent p-4">
                     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                       <div>
                         <p className="text-sm font-semibold text-slate-900">Cycle status</p>
@@ -540,7 +540,7 @@ function RecruitmentSetupPage() {
                           Review next step
                         </Button>
                       ) : (
-                        <div className="rounded-lg border border-sky-200 bg-white p-3 sm:max-w-md">
+                        <div className="rounded-lg border border-border bg-white p-3 sm:max-w-md">
                           <p className="text-sm text-slate-800">
                             Move this cycle from{" "}
                             <strong>{selectedCycle.status.replaceAll("_", " ")}</strong> to{" "}

@@ -63,8 +63,8 @@ function AdminHome() {
 
   return (
     <main className="mx-auto w-full max-w-[1100px] px-4 py-8 sm:px-6 sm:py-12">
-      <header className="max-w-[62ch]">
-        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-sky-700">
+      <header className="chapter teams max-w-[62ch]">
+        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">
           ScottyLabs Recruit
         </p>
         <h1 className="mt-2 text-3xl font-semibold tracking-tight text-slate-950">
@@ -106,15 +106,15 @@ function AdminHome() {
               <li key={cycle.id}>
                 <Link
                   to={`/admin/cycles/${cycle.id}/forms` as never}
-                  className="group flex min-h-24 items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-sky-200 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                  className="group flex min-h-24 items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-border hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                 >
                   <span>
-                    <span className="block text-base font-semibold tracking-tight text-slate-950 group-hover:text-sky-800">
+                    <span className="block text-base font-semibold tracking-tight text-slate-950 group-hover:text-primary-strong">
                       {cycle.name}
                     </span>
                     <span className="mt-1 block text-sm text-slate-500">Manage team forms</span>
                   </span>
-                  <span aria-hidden="true" className="text-xl text-sky-700">
+                  <span aria-hidden="true" className="text-xl text-primary">
                     →
                   </span>
                 </Link>

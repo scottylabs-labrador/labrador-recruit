@@ -35,17 +35,17 @@ export function UserProfile() {
       <button
         type="button"
         onClick={() => setOpen((open) => !open)}
-        className="rounded-full p-2 hover:bg-white/10 transition-colors"
+        className="rounded-full p-2 bg-accent text-primary hover:bg-border transition-colors"
         aria-label="User menu"
         aria-expanded={open}
       >
         <User className="size-5" aria-hidden />
       </button>
       {open && (
-        <div className="absolute right-0 z-50 mt-2 w-48 overflow-hidden rounded-lg border border-white/20 bg-gray-800 py-2 shadow-xl">
+        <div className="absolute right-0 z-50 mt-2 w-48 overflow-hidden rounded-lg border border-white/20 bg-slate-950 py-2 shadow-xl">
           <div className="px-4 py-3">
             <p className="truncate text-sm font-medium text-white">{user.name}</p>
-            <p className="mt-0.5 truncate text-sm text-gray-300">{user.email}</p>
+            <p className="mt-0.5 truncate text-sm text-slate-300">{user.email}</p>
             <SignOutButton onSuccess={() => setOpen(false)} />
           </div>
         </div>
