@@ -31,7 +31,12 @@ function DashboardPage() {
   const { data: auth } = useSession();
   const profile = $api.useQuery("get", "/me/profile", {}, absenceIsNormal);
   const cycle = $api.useQuery("get", "/cycles/current", {}, absenceIsNormal);
-  const applications = $api.useQuery("get", "/me/applications", {});
+  const applications = $api.useQuery(
+    "get",
+    "/me/applications",
+    {},
+    { enabled: profile.data !== undefined },
+  );
 
   const withdraw = $api.useMutation("post", "/me/applications/{applicationId}/withdraw", {
     onSuccess: () => {
@@ -49,7 +54,11 @@ function DashboardPage() {
     },
   });
 
-  if (profile.isPending || applications.isPending || cycle.isPending) {
+  if (
+    profile.isPending ||
+    (profile.data !== undefined && applications.isPending) ||
+    cycle.isPending
+  ) {
     return (
       <div className="mx-auto w-full max-w-[1400px] px-6 py-10">
         <Skeleton className="h-8 w-64" />
