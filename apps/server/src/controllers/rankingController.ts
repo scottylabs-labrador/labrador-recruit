@@ -1,4 +1,4 @@
-﻿import type { Request as ExpressRequest } from "express";
+import type { Request as ExpressRequest } from "express";
 import { Body, Controller, Get, Patch, Path, Post, Request, Route, Security } from "tsoa";
 
 import { getAcUserFromRequest } from "../lib/accessControl.ts";
