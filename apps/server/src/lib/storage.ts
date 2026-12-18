@@ -7,35 +7,24 @@ import type { FileStorage } from "./fileStorage.ts";
 import { LocalFileStorage } from "./fileStorage.ts";
 import { R2FileStorage } from "./r2Storage.ts";
 
-/**
- * The storage the application uses, chosen once at boot.
- *
- * R2 when it is configured, the local filesystem adapter otherwise — and the
- * fallback is **refused in production**. A deployment silently serving
- * applicant resumes off its own container disk, where they vanish on the next
- * deploy, is a worse outcome than failing to start, and it is the kind of
- * thing nobody notices until somebody asks for a file back.
- *
- * The R2 adapter is written and selected whenever all four `R2_*` variables
- * are set. What is still missing is the **bucket** — `#11` has not provisioned
- * one — and therefore the one test only a real bucket makes possible: fetching
- * an object key directly and being denied. Everything in front of storage is
- * exercised against the port by the local adapter, which is why that is the
- * only gap rather than the whole feature.
- */
+/** Use a private Railway bucket or R2. Local storage requires explicit opt-in. */
 function build(): FileStorage {
-  const r2Configured =
-    env.R2_ACCOUNT_ID !== undefined &&
+  const endpoint =
+    env.S3_ENDPOINT ??
+    (env.R2_ACCOUNT_ID ? `https://${env.R2_ACCOUNT_ID}.r2.cloudflarestorage.com` : undefined);
+  if (
+    endpoint &&
     env.R2_ACCESS_KEY_ID !== undefined &&
     env.R2_SECRET_ACCESS_KEY !== undefined &&
-    env.R2_BUCKET !== undefined;
-
-  if (r2Configured) {
+    env.R2_BUCKET !== undefined
+  ) {
     return new R2FileStorage({
-      accountId: env.R2_ACCOUNT_ID as string,
-      accessKeyId: env.R2_ACCESS_KEY_ID as string,
-      secretAccessKey: env.R2_SECRET_ACCESS_KEY as string,
-      bucket: env.R2_BUCKET as string,
+      endpoint,
+      region: env.S3_REGION,
+      forcePathStyle: Boolean(env.S3_ENDPOINT),
+      accessKeyId: env.R2_ACCESS_KEY_ID,
+      secretAccessKey: env.R2_SECRET_ACCESS_KEY,
+      bucket: env.R2_BUCKET,
     });
   }
 

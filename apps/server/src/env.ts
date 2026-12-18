@@ -57,6 +57,9 @@ const envSchema = z.object({
    * present the R2 adapter is used; otherwise storage falls back to the local
    * filesystem adapter, which `lib/storage.ts` refuses to do in production.
    */
+  S3_ENDPOINT: z.url().startsWith("https://").optional(),
+  S3_REGION: z.string().min(1).default("auto"),
+  VERIFY_UPLOAD_STORAGE: z.enum(["on", "off"]).default("off"),
   R2_ACCOUNT_ID: z.string().optional(),
   R2_ACCESS_KEY_ID: z.string().optional(),
   R2_SECRET_ACCESS_KEY: z.string().optional(),

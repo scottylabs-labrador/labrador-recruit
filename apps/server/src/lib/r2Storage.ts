@@ -11,7 +11,9 @@ import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import type { FileStorage, PresignedUrl } from "./fileStorage.ts";
 
 export interface R2StorageOptions {
-  accountId: string;
+  endpoint: string;
+  region: string;
+  forcePathStyle: boolean;
   accessKeyId: string;
   secretAccessKey: string;
   bucket: string;
@@ -36,8 +38,10 @@ export class R2FileStorage implements FileStorage {
   constructor(options: R2StorageOptions) {
     this.bucket = options.bucket;
     this.client = new S3Client({
-      region: "auto",
-      endpoint: `https://${options.accountId}.r2.cloudflarestorage.com`,
+      region: options.region,
+      endpoint: options.endpoint,
+      forcePathStyle: options.forcePathStyle,
+      requestChecksumCalculation: "WHEN_REQUIRED",
       credentials: {
         accessKeyId: options.accessKeyId,
         secretAccessKey: options.secretAccessKey,
