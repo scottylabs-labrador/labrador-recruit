@@ -367,3 +367,90 @@ code {
     }
   }
 }
+
+@layer components {
+  .workspace-intro,
+  .committee-scene,
+  .faq-scene {
+    display: grid;
+    align-items: center;
+    gap: 1rem;
+  }
+  .workspace-intro {
+    grid-template-columns: minmax(0, 1fr) min(32%, 20rem);
+  }
+  .workspace-intro img,
+  .mail-art,
+  .makers-art {
+    mix-blend-mode: multiply;
+    pointer-events: none;
+  }
+  .workspace-intro img {
+    width: 100%;
+    scale: 1.15;
+  }
+  .makers-art {
+    width: min(100%, 44rem);
+    margin: 2rem auto 0;
+  }
+  .committee-scene .makers-art {
+    margin: 0 auto;
+  }
+  .faq-scene {
+    align-items: start;
+  }
+  .faq-scene > div:first-child {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .faq-scene h2 {
+    margin-bottom: 0;
+  }
+  .faq-scene .mail-art {
+    width: 8rem;
+  }
+  @media (min-width: 48rem) {
+    .committee-scene {
+      grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+      gap: 2rem;
+    }
+    .faq-scene {
+      grid-template-columns: 1fr 2fr;
+      gap: 3rem;
+    }
+    .faq-scene > div:first-child {
+      display: block;
+    }
+    .faq-scene .mail-art {
+      width: 100%;
+      max-width: 20rem;
+      margin-left: -2rem;
+    }
+  }
+  @media (max-width: 40rem) {
+    .workspace-intro {
+      display: flex;
+      flex-direction: column-reverse;
+      align-items: start;
+      gap: 0;
+    }
+    .workspace-intro img {
+      width: 10rem;
+      align-self: center;
+    }
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .workspace-intro img {
+    animation: arrive 0.45s ease-out;
+  }
+  @supports (animation-timeline: view()) {
+    .faq-scene .mail-art,
+    .makers-art {
+      animation: arrive linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 40%;
+    }
+  }
+}
