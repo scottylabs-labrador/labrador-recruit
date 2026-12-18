@@ -27,7 +27,7 @@ function ReviewQueuePage() {
     "get",
     "/cycles/{cycleId}/review/assignments",
     { params: { path: { cycleId: activeCycle?.id ?? "" } } },
-    { enabled: activeCycle !== undefined },
+    { enabled: activeCycle !== undefined, refetchInterval: 5000 },
   );
 
   const board = surfaces.data?.boardReviewer === true;
@@ -110,6 +110,9 @@ function ReviewQueuePage() {
           <div>
             <p className="text-xs text-slate-500">{board ? "In your queue" : "Assigned"}</p>
             <p className="text-lg font-semibold">{list.length}</p>
+            <p className="text-sm font-medium text-primary">
+              {list.length - completed} left to review
+            </p>
           </div>
         </div>
         <div className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4">

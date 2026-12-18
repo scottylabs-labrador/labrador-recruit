@@ -202,4 +202,47 @@ test("a reviewer completes an assigned review and sees peer feedback only after 
   await page.goto(`/review?cycleId=${seeded.cycleId}`);
   await expect(page.getByText("Score 4.00", { exact: true })).toBeVisible();
   await reviewFrame(page, "05-reviewer/05-score");
+
+  // A committee director sees both submitted assessments, not just the current reviewer's score.
+  const director = {
+    id: "lab-director",
+    name: "Labrador Director",
+    email: "lab-director@andrew.cmu.edu",
+    accountId: "lab-director-sub",
+    sessionToken: "lab-director-session",
+  };
+  await seedUser(director);
+  await db.insert(permissionGrant).values({
+    userId: director.id,
+    role: "committee_director",
+    scope: "team",
+    teamId: seeded.teamId,
+    cycleId: seeded.cycleId,
+    grantedBy: "director",
+    createdAt: now,
+  });
+  await context.clearCookies();
+  await context.addCookies([await sessionCookie(director.sessionToken)]);
+  await page.goto(`/admin/cycles/${seeded.cycleId}/teams/${seeded.teamId}/applicants`);
+  const rankings = page.getByRole("region", { name: "Overall rankings" });
+  const target = rankings.getByLabel("Required reads per application");
+  await expect(target).toHaveValue("3");
+  await expect(rankings.getByText("Score 75.00", { exact: true })).toBeVisible();
+  await expect(rankings.getByRole("cell", { name: /2 \/ 3/ })).toBeVisible();
+  await reviewFrame(page, "04-director/05-rankings");
+
+  await rankings.getByRole("button", { name: "Save rankings" }).click();
+  const views = rankings.getByLabel("Ranking view");
+  await expect(views.locator("option")).toHaveCount(2);
+  await target.fill("2");
+  await rankings.getByRole("button", { name: "Update target" }).click();
+  await expect(rankings.getByRole("cell", { name: "2 / 2" })).toBeVisible();
+  await expect(rankings.locator("dd").filter({ hasText: /^0$/ })).toHaveCount(2);
+  // Reload to verify both the target and the earlier immutable view survived the session.
+  await page.reload();
+  await expect(target).toHaveValue("2");
+  await views.selectOption({ index: 1 });
+  await expect(rankings.getByText(/Saved with a target of 3 reads/)).toBeVisible();
+  await expect(rankings.getByRole("cell", { name: /2 \/ 3/ })).toBeVisible();
+  await reviewFrame(page, "04-director/06-saved");
 });

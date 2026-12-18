@@ -343,3 +343,27 @@ describe("manual reviewer assignment", () => {
     );
   });
 });
+
+describe("committee ranking access", () => {
+  it("hides the aggregate and its writes outside the director's committee and cycle", async () => {
+    const url = `/v1/cycles/${cycleId}/teams/${teamId}/rankings`;
+    for (const caller of [
+      headers.applicant,
+      headers.otherCycle,
+      headers.otherTeam,
+      headers.revoked,
+      headers.expired,
+      assignedReviewerHeaders,
+      questionEditorHeaders,
+    ]) {
+      await request(app).get(url).set(caller).expect(404);
+      await request(app).patch(url).set(caller).send({ requiredReads: 0 }).expect(404);
+      await request(app)
+        .post(url + "/snapshots")
+        .set(caller)
+        .expect(404);
+    }
+    const unchanged = await request(app).get(url).set(headers.director).expect(200);
+    expect(unchanged.body).toMatchObject({ requiredReads: 3, snapshots: [] });
+  });
+});

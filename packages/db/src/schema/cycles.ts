@@ -132,7 +132,7 @@ export const recruitmentOpening = pgTable(
     /** Target number of members to admit. Null means no target. */
     capacity: integer("capacity"),
 
-    /** Overrides the cycle's required review count when set. */
+    /** Submitted reads required per application. Null uses the default. Zero disables the target. */
     minimumReviews: integer("minimum_reviews"),
 
     createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
@@ -167,7 +167,7 @@ export const recruitmentOpening = pgTable(
       "recruitment_opening_limits_ck",
       sql`(${table.applicationLimit} IS NULL OR ${table.applicationLimit} > 0)
           AND (${table.capacity} IS NULL OR ${table.capacity} > 0)
-          AND (${table.minimumReviews} IS NULL OR ${table.minimumReviews} > 0)`,
+          AND (${table.minimumReviews} IS NULL OR ${table.minimumReviews} >= 0)`,
     ),
   ],
 );
