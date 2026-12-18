@@ -231,3 +231,11 @@ export const invitationRoleRelations = relations(invitationRole, ({ one }) => ({
     references: [invitation.id],
   }),
 }));
+
+// A suggestion only. Never used to authorize access to an application.
+export const directorDefault = pgTable("director_default", {
+  teamId: uuid("team_id")
+    .primaryKey()
+    .references(() => team.id, { onDelete: "cascade" }),
+  andrewId: text("andrew_id").notNull(),
+});

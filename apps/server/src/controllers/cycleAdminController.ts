@@ -141,6 +141,32 @@ export class CycleAdminController extends Controller {
     );
   }
 
+  @Get("director-defaults")
+  @Security(OIDC_AUTH)
+  @Security(BEARER_AUTH)
+  async directorDefaults(
+    @Request() req: ExpressRequest,
+  ): Promise<{ teamId: string; andrewId: string }[]> {
+    return cycleAdminService.directorDefaults(await getAbilityFor(req, null));
+  }
+
+  @Post("director-defaults")
+  @Security(OIDC_AUTH)
+  @Security(BEARER_AUTH)
+  async saveDirectorDefault(
+    @Request() req: ExpressRequest,
+    @Body() body: { teamId: string; andrewId: string },
+  ): Promise<{ teamId: string; andrewId: string }> {
+    const caller = await getAcUserFromRequest(req);
+    if (!caller.id) throw new AuthenticationError();
+    return cycleAdminService.saveDirectorDefault(
+      await getAbilityFor(req, null),
+      caller.id,
+      body.teamId,
+      body.andrewId,
+    );
+  }
+
   @Get("teams")
   @Security(OIDC_AUTH)
   @Security(BEARER_AUTH)

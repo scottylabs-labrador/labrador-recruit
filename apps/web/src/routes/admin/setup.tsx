@@ -59,6 +59,19 @@ function RecruitmentSetupPage() {
   });
   const browserTimeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
   const cycles = $api.useQuery("get", "/admin/cycles", {});
+  const defaults = $api.useQuery(
+    "get",
+    "/admin/director-defaults",
+    {},
+    { enabled: access.data?.canAssignDirectors === true },
+  );
+  const saveDefault = $api.useMutation("post", "/admin/director-defaults", {
+    onSuccess: async () => {
+      await defaults.refetch();
+      toast.success("Director preference saved.");
+    },
+    onError: () => toast.error("Could not save. Check the Andrew ID and try again."),
+  });
   const teams = $api.useQuery("get", "/admin/teams", {});
   const [selectedCycleId, setSelectedCycleId] = useState("");
   const [confirmCycleStatus, setConfirmCycleStatus] = useState<string | null>(null);
@@ -356,6 +369,13 @@ function RecruitmentSetupPage() {
                   {createTeam.isPending ? "Adding…" : "Add team"}
                 </Button>
               </form>
+              {access.data?.canAssignDirectors ? (
+                <p className="mt-5 text-sm text-muted-foreground">
+                  Default directors prefill each cycle. Confirm assignments under Assign a team
+                  director to grant access. Save a blank ID to clear a default.
+                </p>
+              ) : null}
+              {defaults.isError ? <p role="alert">Could not load director preferences.</p> : null}
               <ul className="mt-6 divide-y divide-slate-100 rounded-xl border border-slate-100">
                 {teams.data?.map((team) => (
                   <li
@@ -363,7 +383,43 @@ function RecruitmentSetupPage() {
                     className="flex items-center justify-between gap-3 px-3 py-2.5 text-sm"
                   >
                     <span className="font-medium text-slate-900">{team.name}</span>
-                    <span className="text-xs text-slate-500">/{team.slug}</span>
+                    {access.data?.canAssignDirectors && defaults.data ? (
+                      <form
+                        className="flex min-w-0 items-center gap-2"
+                        onSubmit={(event) => {
+                          event.preventDefault();
+                          saveDefault.mutate({
+                            body: {
+                              teamId: team.id,
+                              andrewId: field(new FormData(event.currentTarget), "andrewId"),
+                            },
+                          });
+                        }}
+                      >
+                        <Input
+                          className="min-w-0 max-w-36"
+                          key={defaults.data.find((d) => d.teamId === team.id)?.andrewId ?? ""}
+                          aria-label={team.name + " director Andrew ID"}
+                          name="andrewId"
+                          placeholder="Andrew ID"
+                          maxLength={32}
+                          pattern="[A-Za-z][A-Za-z0-9]{0,31}"
+                          defaultValue={
+                            defaults.data.find((d) => d.teamId === team.id)?.andrewId ?? ""
+                          }
+                        />
+                        <Button
+                          type="submit"
+                          variant="outline"
+                          aria-label={"Save " + team.name + " director"}
+                          disabled={saveDefault.isPending}
+                        >
+                          Save
+                        </Button>
+                      </form>
+                    ) : (
+                      <span className="text-xs text-slate-500">/{team.slug}</span>
+                    )}
                   </li>
                 ))}
               </ul>
@@ -467,6 +523,7 @@ function RecruitmentSetupPage() {
                   ) : null}
                   {openings.data ? (
                     <DirectorPicker
+                      defaults={defaults.data ?? []}
                       key={selectedCycleId}
                       cycle={selectedCycle}
                       openings={openings.data}

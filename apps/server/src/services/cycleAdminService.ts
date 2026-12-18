@@ -3,6 +3,7 @@ import { drizzleWhere, forSubject, NotPermittedError } from "@recruit/access-con
 import { isLegalCycleTransition, type CycleStatus } from "@recruit/common";
 import {
   auditEvent,
+  directorDefault,
   form,
   formVersion,
   recruitmentCycle,
@@ -142,6 +143,49 @@ export const cycleAdminService = {
       })
       .returning();
     return created;
+  },
+
+  async directorDefaults(ability: AppAbility) {
+    assertCan(ability, "read", "PermissionGrant", {});
+    return db.select().from(directorDefault);
+  },
+
+  async saveDirectorDefault(
+    ability: AppAbility,
+    actorUserId: string,
+    teamId: string,
+    value: string,
+  ) {
+    validateId(teamId);
+    assertCan(ability, "grant", "PermissionGrant", { teamId, role: "committee_director" });
+    const andrewId = value.trim().toLowerCase();
+    if (andrewId && !/^[a-z][a-z0-9]{0,31}$/.test(andrewId)) {
+      throw new ValidationFailedError("Use an Andrew ID without the email domain.");
+    }
+    await db.transaction(async (tx) => {
+      const [row] = await tx.select({ id: team.id }).from(team).where(eq(team.id, teamId));
+      if (!row) throw new NotFoundError();
+      if (andrewId) {
+        await tx
+          .insert(directorDefault)
+          .values({ teamId, andrewId })
+          .onConflictDoUpdate({ target: directorDefault.teamId, set: { andrewId } });
+      } else {
+        await tx.delete(directorDefault).where(eq(directorDefault.teamId, teamId));
+      }
+      await tx
+        .insert(auditEvent)
+        .values({
+          actorUserId,
+          teamId,
+          action: "team.director_default_changed",
+          subjectType: "team",
+          subjectId: teamId,
+          metadataJson: { andrewId },
+          createdAt: new Date(),
+        });
+    });
+    return { teamId, andrewId };
   },
 
   async listTeams(ability: AppAbility) {
