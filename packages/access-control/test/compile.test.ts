@@ -20,6 +20,7 @@ import {
   form,
   formVersion,
   invitation,
+  leadership,
   permissionGrant,
   recruitmentCycle,
   recruitmentOpening,
@@ -59,6 +60,7 @@ const TABLES = {
   Review: review,
   PermissionGrant: permissionGrant,
   Invitation: invitation,
+  Leadership: leadership,
   File: file,
 } as const;
 

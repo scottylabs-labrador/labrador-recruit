@@ -87,6 +87,7 @@ export const SUBJECTS = [
   "Decision",
   "PermissionGrant",
   "Invitation",
+  "Leadership",
   "File",
 ] as const;
 

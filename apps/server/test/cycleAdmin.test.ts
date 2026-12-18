@@ -210,6 +210,18 @@ describe("cycle and opening setup", () => {
       adminSetup: false,
       staffCycles: [],
     });
+    const removal = { section: boardEntry.section, andrewId: boardEntry.andrewId };
+    await request(app)
+      .post(directory + "/remove")
+      .set(director.headers)
+      .send(removal)
+      .expect(404);
+    await request(app)
+      .post(directory + "/remove")
+      .set(org.headers)
+      .send(removal)
+      .expect(200);
+    await request(app).get(boardUrl).set(director.headers).expect(200, []);
     const reviewer = await seedStaff("rubric-reviewer", {
       role: "reviewer",
       teamId: design.body.id,

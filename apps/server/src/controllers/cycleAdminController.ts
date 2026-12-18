@@ -165,6 +165,23 @@ export class CycleAdminController extends Controller {
     );
   }
 
+  @Post("leadership/remove")
+  @Security(OIDC_AUTH)
+  @Security(BEARER_AUTH)
+  async removeLeader(
+    @Request() req: ExpressRequest,
+    @Body() body: { section: string; andrewId: string },
+  ): Promise<{ removed: boolean }> {
+    const caller = await getAcUserFromRequest(req);
+    if (!caller.id) throw new AuthenticationError();
+    return cycleAdminService.removeLeader(
+      await getAbilityFor(req, null),
+      caller.id,
+      body.section,
+      body.andrewId,
+    );
+  }
+
   @Get("cycles/{cycleId}/teams/{teamId}/board-reviewers")
   @Security(OIDC_AUTH)
   @Security(BEARER_AUTH)

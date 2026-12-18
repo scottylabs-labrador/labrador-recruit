@@ -66,6 +66,13 @@ function RecruitmentSetupPage() {
     { enabled: access.data?.canAssignDirectors === true },
   );
   const [draft, setDraft] = useState("");
+  const removeLeader = $api.useMutation("post", "/admin/leadership/remove", {
+    onSuccess: async () => {
+      await leaders.refetch();
+      toast.success("Roster entry removed.");
+    },
+    onError: () => toast.error("Unable to remove roster entry."),
+  });
   const saveLeaders = $api.useMutation("post", "/admin/leadership", {
     onSuccess: async (result) => {
       setDraft("");
@@ -473,6 +480,26 @@ function RecruitmentSetupPage() {
                             {row.name} ({row.andrewId})
                           </span>
                           <span className="text-muted-foreground">{row.position}</span>
+                          <Button
+                            variant="outline"
+                            type="button"
+                            disabled={removeLeader.isPending}
+                            aria-label={"Remove " + row.name + " from " + section}
+                            onClick={() => {
+                              if (
+                                window.confirm(
+                                  "Remove " +
+                                    row.name +
+                                    " from " +
+                                    section +
+                                    "? Existing cycle grants and assignments are managed separately.",
+                                )
+                              )
+                                removeLeader.mutate({ body: { section, andrewId: row.andrewId } });
+                            }}
+                          >
+                            Remove
+                          </Button>
                         </li>
                       ))}
                     </ul>

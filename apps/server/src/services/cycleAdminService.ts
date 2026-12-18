@@ -154,7 +154,7 @@ export const cycleAdminService = {
   },
 
   async leadershipList(ability: AppAbility) {
-    assertCan(ability, "read", "Invitation", {});
+    assertCan(ability, "read", "Leadership", {});
     return db
       .select({
         section: leadership.section,
@@ -167,7 +167,7 @@ export const cycleAdminService = {
   },
 
   async saveLeadership(ability: AppAbility, actorUserId: string, entries: Leader[]) {
-    assertCan(ability, "read", "Invitation", {});
+    assertCan(ability, "update", "Leadership", {});
     if (!entries.length || entries.length > 200)
       throw new ValidationFailedError("Provide 1 to 200 entries.");
     const seen = new Set<string>();
@@ -208,6 +208,24 @@ export const cycleAdminService = {
       });
     });
     return { count: rows.length };
+  },
+
+  async removeLeader(ability: AppAbility, actorUserId: string, section: string, andrewId: string) {
+    assertCan(ability, "delete", "Leadership", {});
+    const id = section + "|" + andrewId;
+    await db.transaction(async (tx) => {
+      const [removed] = await tx.delete(leadership).where(eq(leadership.id, id)).returning();
+      if (!removed) throw new NotFoundError();
+      await tx.insert(auditEvent).values({
+        actorUserId,
+        action: "leadership.removed",
+        subjectType: "leadership",
+        subjectId: id,
+        metadataJson: { section, andrewId },
+        createdAt: new Date(),
+      });
+    });
+    return { removed: true };
   },
 
   async boardReviewers(ability: AppAbility, teamId: string) {
