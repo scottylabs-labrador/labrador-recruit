@@ -46,7 +46,7 @@ export class TeamRubricController extends Controller {
   @Get()
   @Security(OIDC_AUTH)
   @Security(BEARER_AUTH)
-  async read(
+  async readOpeningRubric(
     @Request() req: ExpressRequest,
     @Path() cycleId: string,
     @Path() teamId: string,
@@ -57,7 +57,7 @@ export class TeamRubricController extends Controller {
   @Post()
   @Security(OIDC_AUTH)
   @Security(BEARER_AUTH)
-  async publish(
+  async publishOpeningRubric(
     @Request() req: ExpressRequest,
     @Path() cycleId: string,
     @Path() teamId: string,

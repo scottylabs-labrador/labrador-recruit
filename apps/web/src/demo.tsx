@@ -444,10 +444,13 @@ function Tour({ reset }: { reset: () => void }) {
                       onSubmit={(event) => {
                         event.preventDefault();
                         const form = new FormData(event.currentTarget);
-                        const rows = [0, 1].map((i) => ({
-                          name: String(form.get("name" + i)).trim(),
-                          weight: Number(form.get("weight" + i)),
-                        }));
+                        const rows = [0, 1].map((i) => {
+                          const value = form.get("name" + i);
+                          return {
+                            name: typeof value === "string" ? value.trim() : "",
+                            weight: Number(form.get("weight" + i)),
+                          };
+                        });
                         if (rows.every((row) => row.name) && rows[0]?.name !== rows[1]?.name)
                           setRubrics({ ...rubrics, [d.team]: rows });
                       }}
