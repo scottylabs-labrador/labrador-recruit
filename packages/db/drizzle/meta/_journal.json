@@ -22,6 +22,13 @@
       "when": 1794895493361,
       "tag": "0002_review_team_scope",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797615232256,
+      "tag": "0003_director_default",
+      "breakpoints": true
     }
   ]
 }

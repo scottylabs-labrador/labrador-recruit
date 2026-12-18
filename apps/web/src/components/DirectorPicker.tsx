@@ -6,9 +6,14 @@ import { Input, Label, Select } from "@/components/ui/field";
 import { $api } from "@/lib/apiClient";
 
 type Opening = { teamId: string; teamName: string };
-type Props = { cycle: { id: string; name: string }; openings: Opening[]; writable: boolean };
+type Props = {
+  defaults?: { teamId: string; andrewId: string }[];
+  cycle: { id: string; name: string };
+  openings: Opening[];
+  writable: boolean;
+};
 
-export function DirectorPicker({ cycle, openings, writable }: Props) {
+export function DirectorPicker({ defaults = [], cycle, openings, writable }: Props) {
   const [teamId, setTeamId] = useState("");
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState("");
@@ -78,6 +83,7 @@ export function DirectorPicker({ cycle, openings, writable }: Props) {
                 onChange={(e) => {
                   setTeamId(e.target.value);
                   clear();
+                  setQuery(defaults.find((d) => d.teamId === e.target.value)?.andrewId ?? "");
                 }}
               >
                 <option value="">Choose a team</option>

@@ -18,6 +18,26 @@ beforeEach(async () => {
 });
 
 describe("cycle and opening setup", () => {
+  it("keeps editable director preferences private and independent of grants", async () => {
+    const org = await seedStaff("defaultadmin", { role: "org_admin" });
+    const team = await request(app)
+      .post("/v1/admin/teams")
+      .set(adminHeaders)
+      .send({ name: "Events", slug: "events" })
+      .expect(201);
+    const url = "/v1/admin/director-defaults";
+    const body = { teamId: team.body.id, andrewId: "samplelead" };
+    await request(app).post(url).set(org.headers).send(body).expect(200);
+    await request(app).get(url).set(org.headers).expect(200, [body]);
+    await request(app).get(url).set(adminHeaders).expect(404);
+    await request(app).post(url).set(adminHeaders).send(body).expect(404);
+    await request(app)
+      .post(url)
+      .set(org.headers)
+      .send({ ...body, andrewId: "" })
+      .expect(200);
+    await request(app).get(url).set(org.headers).expect(200, []);
+  });
   it("lets the bootstrap admin create a cycle, add teams, create openings, and list them", async () => {
     const cycleResponse = await request(app).post("/v1/admin/cycles").set(adminHeaders).send({
       slug: "fall-2027",
