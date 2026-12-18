@@ -1,4 +1,4 @@
-﻿import { expect, test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 
 test("the isolated role demo follows one submission and never calls Recruit APIs", async ({
   page,
