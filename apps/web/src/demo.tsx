@@ -1,0 +1,373 @@
+import { useState } from "react";
+import { createRoot } from "react-dom/client";
+
+import { Button } from "@/components/ui/button";
+import { Input, Textarea, Select } from "@/components/ui/field";
+
+import "./styles.css";
+
+// Presentation only. No router, session, server client, analytics or persistence.
+const people = {
+  admin: [
+    "Organization admin",
+    "Dana Chen",
+    "Recruitment setup",
+    "Create the cycle, publish shared questions and appoint team directors.",
+    "calendar",
+  ],
+  lead: [
+    "Team director",
+    "Miriam Okafor",
+    "Labrador workspace",
+    "Manage Labrador questions and applicants for this cycle only.",
+    "makers",
+  ],
+  student: [
+    "Student",
+    "Alex Quinn",
+    "My application",
+    "Answer the shared questions once. Submit separately to each team you choose.",
+    "workbench",
+  ],
+  reviewer: [
+    "Reviewer",
+    "Layla Haddad",
+    "Your reviews",
+    "Only assigned applications appear here. Peer reviews stay hidden until you submit.",
+    "mail",
+  ],
+} as const;
+type Role = keyof typeof people;
+const stages = [
+  "Set up the cycle",
+  "Publish team questions",
+  "Submit an application",
+  "Assign a reviewer",
+  "Score the application",
+  "Review complete",
+];
+const order: Role[] = ["admin", "lead", "student", "lead", "reviewer", "reviewer"];
+const panel = "space-y-4 rounded-2xl border bg-card p-5 sm:p-7";
+const title = "font-serif text-2xl tracking-tight";
+const field = "grid gap-2 text-sm font-medium";
+function Demo() {
+  const [round, setRound] = useState(0);
+  return <Tour key={round} reset={() => setRound(round + 1)} />;
+}
+function Tour({ reset }: { reset: () => void }) {
+  const [role, setRole] = useState<Role>("admin");
+  const [step, setStep] = useState(0);
+  const [cycle, setCycle] = useState("Spring 2027");
+  const [shared, setShared] = useState("What would you like to learn at ScottyLabs?");
+  const [question, setQuestion] = useState("What campus tool would you build with Labrador?");
+  const [intro, setIntro] = useState("I want to learn how to ship accessible apps with a team.");
+  const [answer, setAnswer] = useState(
+    "I would build a study room finder that shows quiet spaces near my next class.",
+  );
+  const [fit, setFit] = useState("4");
+  const [ideas, setIdeas] = useState("5");
+  const [recommendation, setRec] = useState("Yes");
+  const [confidence, setConfidence] = useState("High");
+  const [notes, setNotes] = useState("Clear campus use case and a practical first version.");
+  const [label, name, heading, description, art] = people[role];
+  const done = step === 5;
+  const score = (Number(fit) + Number(ideas)) / 2;
+  const next = order[step] ?? "admin";
+  const go = (to: Role) => {
+    setRole(to);
+    window.scrollTo(0, 0);
+  };
+  const advance = () => {
+    setStep(step + 1);
+    window.scrollTo(0, 0);
+  };
+  const responses = (
+    <div className="space-y-4 rounded-xl bg-background p-4 text-sm leading-6">
+      <p>
+        <strong className="block">{shared}</strong>
+        {intro}
+      </p>
+      <p>
+        <strong className="block">{question}</strong>
+        {answer}
+      </p>
+    </div>
+  );
+  return (
+    <div className="mx-auto max-w-6xl px-4 pb-12 sm:px-8">
+      <header className="flex flex-wrap items-center justify-between gap-3 border-b py-4">
+        <div className="flex items-center gap-3">
+          <img src="/scottylabs.webp" className="w-32 mix-blend-multiply" alt="ScottyLabs" />
+          <strong className="text-xs tracking-widest text-primary uppercase">Recruit demo</strong>
+        </div>
+        <div className="flex items-center gap-5 text-sm">
+          <Button variant="outline" onClick={reset}>
+            Reset demo
+          </Button>
+          <a href="/recruit" className="underline underline-offset-4">
+            Exit demo
+          </a>
+        </div>
+      </header>
+      <main>
+        <p className="my-4 text-sm text-muted-foreground">
+          Practice with fictional accounts. Changes stay in this tab and disappear on refresh. Use
+          sample answers only.
+        </p>
+        <nav aria-label="Demo accounts" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          {(Object.keys(people) as Role[]).map((id) => (
+            <button
+              type="button"
+              key={id}
+              aria-pressed={id === role}
+              onClick={() => go(id)}
+              className="rounded-xl border bg-card p-3 text-left text-sm transition-colors aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-white sm:p-4"
+            >
+              <strong className="block">{people[id][0]}</strong>
+              {people[id][1]}
+            </button>
+          ))}
+        </nav>
+        <div className="workspace-intro py-5">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-widest text-primary">
+              {name} / {label}
+            </p>
+            <h1 className="my-3 text-4xl sm:text-5xl">{heading}</h1>
+            <p className="max-w-[52ch] leading-6 text-muted-foreground">{description}</p>
+          </div>
+          <img
+            src={"/" + art + ".webp"}
+            width="800"
+            height="600"
+            alt=""
+            className="max-h-40 rounded-xl object-contain"
+          />
+        </div>
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-accent px-5 py-4">
+          <div role="status">
+            <span className="mr-3 font-mono text-xs text-primary">
+              {done ? "Done" : step + 1 + " / 5"}
+            </span>
+            <strong>{stages[step]}</strong>
+          </div>
+          {done ? (
+            <Button onClick={reset}>Run again</Button>
+          ) : role !== next ? (
+            <Button onClick={() => go(next)}>Switch to {people[next][1]}</Button>
+          ) : null}
+        </div>
+        <div className="grid items-start gap-5 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+          <section className={panel}>
+            {role === "admin" && (
+              <>
+                <h2 className={title}>Cycle and shared form</h2>
+                <label className={field}>
+                  Cycle name
+                  <Input
+                    value={cycle}
+                    disabled={step > 0}
+                    onChange={(e) => setCycle(e.target.value)}
+                  />
+                </label>
+                <label className={field}>
+                  Shared question
+                  <Input
+                    value={shared}
+                    disabled={step > 0}
+                    onChange={(e) => setShared(e.target.value)}
+                  />
+                </label>
+                <p className="text-sm">Labrador director &middot; Miriam Okafor</p>
+                {step === 0 ? (
+                  <Button disabled={!cycle.trim() || !shared.trim()} onClick={advance}>
+                    Create sample cycle
+                  </Button>
+                ) : (
+                  <p role="status">Shared form published. Miriam now manages Labrador.</p>
+                )}
+              </>
+            )}
+            {role === "lead" && (
+              <>
+                <h2 className={title}>Labrador &middot; Team form</h2>
+                {step === 0 ? (
+                  <p>Waiting for a director assignment.</p>
+                ) : (
+                  <>
+                    <label className={field}>
+                      Team question
+                      <Textarea
+                        value={question}
+                        disabled={step !== 1}
+                        onChange={(e) => setQuestion(e.target.value)}
+                      />
+                    </label>
+                    {step === 1 ? (
+                      <Button disabled={!question.trim()} onClick={advance}>
+                        Publish this version
+                      </Button>
+                    ) : (
+                      <p>Published &middot; {step < 3 ? "No submissions yet" : "1 submission"}</p>
+                    )}
+                    {step >= 3 && (
+                      <>
+                        <h3 className="font-semibold">Alex Quinn</h3>
+                        {responses}
+                        {step === 3 ? (
+                          <>
+                            <p>
+                              Assign Layla Haddad to this application. The sample rubric uses two
+                              equally weighted criteria, team fit and project idea.
+                            </p>
+                            <Button onClick={advance}>Assign reviewer</Button>
+                          </>
+                        ) : (
+                          <p>Layla Haddad &middot; {done ? "Review submitted" : "Assigned"}</p>
+                        )}
+                      </>
+                    )}
+                  </>
+                )}
+              </>
+            )}
+
+            {role === "student" && (
+              <>
+                <h2 className={title}>Labrador application</h2>
+                {step < 2 ? (
+                  <p>Applications are not open yet.</p>
+                ) : step === 2 ? (
+                  <>
+                    <label className={field}>
+                      {shared}
+                      <Textarea value={intro} onChange={(e) => setIntro(e.target.value)} />
+                    </label>
+                    <label className={field}>
+                      {question}
+                      <Textarea value={answer} onChange={(e) => setAnswer(e.target.value)} />
+                    </label>
+                    <Button disabled={!intro.trim() || !answer.trim()} onClick={advance}>
+                      Submit my application
+                    </Button>
+                  </>
+                ) : (
+                  <>
+                    <p role="status">Submitted to Labrador</p>
+                    {responses}
+                  </>
+                )}
+              </>
+            )}
+            {role === "reviewer" && (
+              <>
+                <h2 className={title}>Labrador review queue</h2>
+                {step < 4 ? (
+                  <p>No applications assigned yet.</p>
+                ) : (
+                  <>
+                    <h3 className="font-semibold">
+                      Review 01 &middot; {done ? "Submitted" : "Assigned"}
+                    </h3>
+                    {responses}
+                    <div className="grid gap-4 sm:grid-cols-2">
+                      <label className={field}>
+                        Team fit
+                        <Select
+                          disabled={done}
+                          value={fit}
+                          onChange={(e) => setFit(e.target.value)}
+                        >
+                          {[1, 2, 3, 4, 5].map((n) => (
+                            <option key={n}>{n}</option>
+                          ))}
+                        </Select>
+                      </label>
+                      <label className={field}>
+                        Project idea
+                        <Select
+                          disabled={done}
+                          value={ideas}
+                          onChange={(e) => setIdeas(e.target.value)}
+                        >
+                          {[1, 2, 3, 4, 5].map((n) => (
+                            <option key={n}>{n}</option>
+                          ))}
+                        </Select>
+                      </label>
+                      <label className={field}>
+                        Recommendation
+                        <Select
+                          disabled={done}
+                          value={recommendation}
+                          onChange={(e) => setRec(e.target.value)}
+                        >
+                          {["Strong yes", "Yes", "Unsure", "No", "Strong no"].map((n) => (
+                            <option key={n}>{n}</option>
+                          ))}
+                        </Select>
+                      </label>
+                      <label className={field}>
+                        Confidence
+                        <Select
+                          disabled={done}
+                          value={confidence}
+                          onChange={(e) => setConfidence(e.target.value)}
+                        >
+                          {["High", "Medium", "Low"].map((n) => (
+                            <option key={n}>{n}</option>
+                          ))}
+                        </Select>
+                      </label>
+                    </div>
+                    <label className={field}>
+                      Reviewer comments
+                      <Textarea
+                        disabled={done}
+                        value={notes}
+                        onChange={(e) => setNotes(e.target.value)}
+                      />
+                    </label>
+                    {done ? (
+                      <>
+                        <h3 className={title}>Your rankings</h3>
+                        <p>
+                          Review 01 &middot; {score} / 5 &middot; Rank #{score >= 4 ? 1 : 2}
+                        </p>
+                        <p>Sample prior review &middot; 4 / 5 &middot; Rank #{score > 4 ? 2 : 1}</p>
+                        <p className="text-sm">Labrador, rubric v1. Tied scores share a rank.</p>
+                      </>
+                    ) : (
+                      <Button onClick={advance}>Submit review</Button>
+                    )}
+                  </>
+                )}
+              </>
+            )}
+          </section>
+          <aside className={panel}>
+            <h2 className={title}>On the live site</h2>
+            <p className="text-sm leading-6">
+              {
+                {
+                  admin:
+                    "Admin setup creates a draft cycle with dates, teams and openings. Assign directors by Andrew ID. Publish shared questions from Staff workspace. This demo combines those steps.",
+                  lead: "Open your cycle in Staff workspace. Publish the team form and check that the cycle and opening are open. Use Applicants to assign each submission to a reviewer.",
+                  student:
+                    "Sign in with your Andrew ID. Choose committees, save drafts and review each submission. History shows your application status. Reviewer notes and scores are private.",
+                  reviewer:
+                    "Use Review queue to score your assigned responses. Your rankings compare your submitted reviews within one team and rubric version. A rank is not an admission decision.",
+                }[role]
+              }
+            </p>
+            <p className="border-t pt-4 text-sm font-semibold wrap-anywhere">
+              {step === 0 ? "No cycle yet" : cycle}
+            </p>
+          </aside>
+        </div>
+      </main>
+    </div>
+  );
+}
+const root = document.getElementById("demo");
+if (root) createRoot(root).render(<Demo />);
