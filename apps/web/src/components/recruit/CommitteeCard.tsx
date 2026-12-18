@@ -37,10 +37,13 @@ export function CommitteeCard(props: CommitteeCardProps) {
   return (
     <article
       aria-labelledby={headingId}
-      className="group flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-sky-200 hover:shadow-lg hover:shadow-sky-950/5 focus-within:border-sky-300"
+      className="group flex flex-col overflow-hidden rounded-lg border border-stone-300 bg-white p-6 transition-colors hover:border-primary focus-within:border-primary"
     >
-      <div className="flex items-start justify-between gap-3">
-        <h3 id={headingId} className="text-base font-semibold tracking-tight text-slate-950">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <h3
+          id={headingId}
+          className="text-xl font-semibold tracking-tight text-stone-950 wrap-anywhere"
+        >
           {props.teamName}
         </h3>
         {props.accepting ? (
@@ -51,7 +54,7 @@ export function CommitteeCard(props: CommitteeCardProps) {
       </div>
 
       {props.description === null ? null : (
-        <p className="mt-2 text-sm leading-6 text-slate-600">{props.description}</p>
+        <p className="mt-2 text-sm leading-6 text-muted-foreground">{props.description}</p>
       )}
 
       <div className="mt-4 flex-1" />
@@ -64,7 +67,7 @@ export function CommitteeCard(props: CommitteeCardProps) {
           <Link
             to={props.applyTo}
             search={props.applyTo === "/signin" ? { redirect: "/app/committees" } : undefined}
-            className="mt-3 inline-flex h-9 items-center justify-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground"
+            className="mt-3 inline-flex min-h-11 items-center justify-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground"
           >
             Apply to {props.teamName}
           </Link>

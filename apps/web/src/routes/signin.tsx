@@ -33,82 +33,87 @@ function SignInPage() {
   const identityProvider = useIdentityProvider();
 
   return (
-    <div className="mx-auto w-full max-w-[640px] px-6 py-16">
-      <p className="text-sm font-medium tracking-wide text-muted-foreground uppercase">
-        ScottyLabs Recruit
-      </p>
-      <h1 className="mt-2 text-2xl leading-tight font-semibold">Sign in</h1>
-      <p className="mt-3 text-[0.95rem] leading-7 text-muted-foreground">
-        Use your Andrew ID. Every CMU student has one and there is nothing to sign up for.
-      </p>
-
-      {identityProvider.passwordSignInEnabled ? <SignInForm /> : null}
-
-      {identityProvider.isPending ? (
-        <p role="status">Checking sign-in options...</p>
-      ) : identityProvider.configured ? (
-        <div className="mt-8">
-          <Button onClick={() => signIn(redirect)}>Sign in with your Andrew ID</Button>
-          <p className="mt-3 text-sm leading-6 text-muted-foreground">
-            You will be sent to CMU to sign in. You will be returned to{" "}
-            <span className="font-medium">{redirect}</span> afterwards.
-          </p>
-        </div>
-      ) : (
-        <div className="mt-8 rounded-[10px] border border-border bg-muted/40 p-4">
-          <h2 className="text-sm font-semibold">Single sign-on is not available yet</h2>
-          <p className="mt-2 text-sm leading-6 text-muted-foreground">
-            {identityProvider.passwordSignInEnabled
-              ? "Use the local sign-in form above for testing."
-              : "CMU sign-in is unavailable on this site. You can still browse the committees. Please check back later or contact ScottyLabs for help."}
-          </p>
-        </div>
-      )}
-
-      <section aria-labelledby="data-use" className="mt-12">
-        <h2 id="data-use" className="text-base font-semibold">
-          Your data
-        </h2>
-        <ul className="mt-3 space-y-2 text-sm leading-6 text-muted-foreground">
-          <li>
-            Applicants are not evaluated by any model. No score is inferred from anything you write;
-            every subjective score comes from a named human reviewer.
-          </li>
-          <li>
-            Your answers are visible to reviewers on the committees you apply to, and to ScottyLabs
-            administrators. A committee cannot see an application you did not send it.
-          </li>
-          <li>
-            Your name and Andrew ID come from CMU when you sign in. You can correct the rest on your
-            profile.
-          </li>
-          <li>
-            Drafts are saved as you type and are not visible to any committee until you submit.
-          </li>
-        </ul>
-      </section>
-
-      <section aria-labelledby="trouble" className="mt-10">
-        <h2 id="trouble" className="text-base font-semibold">
-          If sign-in does not work
-        </h2>
-        <p className="mt-3 text-sm leading-6 text-muted-foreground">
-          If a permissions issue is blocking your access, a ScottyLabs administrator can fix it.
-          Tell us which page you were trying to open and what happened. Never send your password.
+    <div className="mx-auto grid w-full max-w-[1140px] gap-10 px-5 py-8 sm:px-8 md:grid-cols-2 md:gap-14 md:py-14">
+      <div className="min-w-0 self-start">
+        <img
+          src="/terrier.webp"
+          alt=""
+          className="mx-auto h-56 w-full rounded-md object-cover object-[center_43%] sm:h-72 md:h-auto"
+        />
+      </div>
+      <div className="min-w-0 self-center">
+        <p className="font-mono text-xs tracking-widest text-primary-strong uppercase">
+          ScottyLabs Recruit
         </p>
-        <a
-          href="mailto:hello@scottylabs.org"
-          className="mt-3 inline-block text-sm font-medium underline"
-        >
-          Contact ScottyLabs
-        </a>
-      </section>
+        <h1 className="mt-2 font-serif text-5xl tracking-tight">Sign in</h1>
+        <p className="mt-3 text-[0.95rem] leading-7 text-muted-foreground">
+          Use your CMU Andrew ID to access your applications or staff workspace.
+        </p>
 
-      <p className="mt-10 text-sm">
-        <Link to="/recruit" className="underline">
-          Back to the committees
-        </Link>
-      </p>
+        {identityProvider.passwordSignInEnabled ? <SignInForm /> : null}
+
+        {identityProvider.isPending ? (
+          <p role="status">Checking sign-in options...</p>
+        ) : identityProvider.configured ? (
+          <div className="mt-8">
+            <Button className="min-h-12 w-full text-base" onClick={() => signIn(redirect)}>
+              Sign in with your Andrew ID
+            </Button>
+            <p className="mt-3 text-sm leading-6 text-muted-foreground">
+              You will be sent to CMU to sign in. You will be returned to{" "}
+              <span className="font-medium wrap-anywhere">{redirect}</span> afterwards.
+            </p>
+          </div>
+        ) : (
+          <div className="mt-8 rounded-md border border-stone-300 bg-white p-5">
+            <h2 className="text-sm font-semibold">Single sign-on is not available yet</h2>
+            <p className="mt-2 text-sm leading-6 text-muted-foreground">
+              {identityProvider.passwordSignInEnabled
+                ? "Use the local sign-in form above for testing."
+                : "CMU sign-in is unavailable on this site. You can still browse the committees. Please check back later or contact ScottyLabs for help."}
+            </p>
+          </div>
+        )}
+
+        <section aria-labelledby="data-use" className="mt-8 border-t border-stone-300 pt-6">
+          <h2 id="data-use" className="text-base font-semibold">
+            Your data
+          </h2>
+          <ul className="mt-3 space-y-2 text-sm leading-6 text-muted-foreground">
+            <li>
+              ScottyLabs members score applications. Applicants are not evaluated by any model.
+            </li>
+            <li>
+              Only authorized ScottyLabs administrators and reviewers for your selected committees
+              can see your submitted answers.
+            </li>
+            <li>CMU provides your name and Andrew ID. You can edit your other profile details.</li>
+            <li>Your drafts save automatically and stay private until you submit.</li>
+          </ul>
+        </section>
+
+        <section aria-labelledby="trouble" className="mt-6">
+          <h2 id="trouble" className="text-base font-semibold">
+            If sign-in does not work
+          </h2>
+          <p className="mt-3 text-sm leading-6 text-muted-foreground">
+            If a permissions issue is blocking your access, a ScottyLabs administrator can fix it.
+            Tell us which page you were trying to open and what happened. Never send your password.
+          </p>
+          <a
+            href="mailto:hello@scottylabs.org"
+            className="mt-3 inline-block text-sm font-medium underline"
+          >
+            Contact ScottyLabs
+          </a>
+        </section>
+
+        <p className="mt-6 text-sm">
+          <Link to="/recruit" className="underline">
+            Back to the committees
+          </Link>
+        </p>
+      </div>
     </div>
   );
 }
