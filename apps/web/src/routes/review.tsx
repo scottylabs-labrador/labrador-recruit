@@ -41,6 +41,14 @@ function ReviewQueuePage() {
     return <QueueMessage title="Review queue unavailable" text="Refresh the page to try again." />;
   }
 
+  if (cycles.length === 0 && surfaces.data?.boardReviewer) {
+    return (
+      <QueueMessage
+        title="Senior Advisory Board reviewer"
+        text="You can review for any team. Applications appear here when a team director assigns them to you."
+      />
+    );
+  }
   if (cycles.length === 0) {
     return (
       <QueueMessage

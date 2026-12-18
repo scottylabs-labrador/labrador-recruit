@@ -46,6 +46,10 @@ export function NavBar() {
                   <BriefcaseBusiness className="size-4 text-primary" aria-hidden="true" />
                   Staff workspace
                 </Link>
+              </>
+            ) : null}
+            {auth?.user && (available?.staff || available?.boardReviewer) ? (
+              <>
                 <Link to="/review" className="portal-link">
                   <Star className="size-4 text-primary" aria-hidden="true" />
                   Review queue

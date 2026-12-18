@@ -182,6 +182,46 @@ describe("cycle and opening setup", () => {
     expect(editorOpenings.body[0]?.canManageApplicants).toBe(false);
 
     const org = await seedStaff("rubric-admin", { role: "org_admin" });
+    const boardPerson = await seedApplicant("testboard");
+    const boardEntry = {
+      section: "Senior Advisory Board",
+      name: "Sample Advisor",
+      position: "Member",
+      andrewId: "testboard",
+    };
+    const directory = "/v1/admin/leadership";
+    const payload = {
+      entries: [boardEntry, { ...boardEntry, section: "Tech", andrewId: "example" }],
+    };
+    await request(app).post(directory).set(director.headers).send(payload).expect(404);
+    await request(app).post(directory).set(org.headers).send(payload).expect(200, { count: 2 });
+    await request(app).get(directory).set(boardPerson.headers).expect(404);
+    const boardUrl =
+      "/v1/admin/cycles/" + cycle.body.id + "/teams/" + design.body.id + "/board-reviewers";
+    await request(app)
+      .get(boardUrl)
+      .set(director.headers)
+      .expect(200, [{ name: "Sample Advisor", andrewId: "testboard" }]);
+    await request(app).get(boardUrl).set(boardPerson.headers).expect(404);
+    const surfaces = await request(app).get("/v1/me").set(boardPerson.headers).expect(200);
+    expect(surfaces.body).toMatchObject({
+      boardReviewer: true,
+      staff: false,
+      adminSetup: false,
+      staffCycles: [],
+    });
+    const removal = { section: boardEntry.section, andrewId: boardEntry.andrewId };
+    await request(app)
+      .post(directory + "/remove")
+      .set(director.headers)
+      .send(removal)
+      .expect(404);
+    await request(app)
+      .post(directory + "/remove")
+      .set(org.headers)
+      .send(removal)
+      .expect(200);
+    await request(app).get(boardUrl).set(director.headers).expect(200, []);
     const reviewer = await seedStaff("rubric-reviewer", {
       role: "reviewer",
       teamId: design.body.id,

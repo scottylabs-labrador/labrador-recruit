@@ -29,6 +29,13 @@
       "when": 1797615232256,
       "tag": "0003_director_default",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797616094015,
+      "tag": "0004_leadership",
+      "breakpoints": true
     }
   ]
 }

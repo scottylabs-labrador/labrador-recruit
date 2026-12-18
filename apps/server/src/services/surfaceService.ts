@@ -1,5 +1,10 @@
 import type { User } from "@recruit/access-control";
-import { permissionGrant, recruitmentCycle, recruitmentOpening } from "@recruit/db/schema";
+import {
+  leadership,
+  permissionGrant,
+  recruitmentCycle,
+  recruitmentOpening,
+} from "@recruit/db/schema";
 import { and, asc, eq, gt, inArray, isNull, or } from "drizzle-orm";
 
 import { db } from "../lib/db.ts";
@@ -8,6 +13,7 @@ import { db } from "../lib/db.ts";
 export interface AvailableSurfaces {
   applicant: true;
   staff: boolean;
+  boardReviewer?: boolean;
   adminSetup: boolean;
   canAssignDirectors: boolean;
   staffCycles: { id: string; name: string }[];
@@ -15,6 +21,10 @@ export interface AvailableSurfaces {
 
 export const surfaceService = {
   async getAvailableSurfaces(user: User): Promise<AvailableSurfaces> {
+    const [board] = await db
+      .select({ id: leadership.id })
+      .from(leadership)
+      .where(eq(leadership.id, "Senior Advisory Board|" + user.id));
     const now = new Date();
     const grants = await db
       .select({
@@ -71,6 +81,7 @@ export const surfaceService = {
     return {
       canAssignDirectors,
       applicant: true,
+      ...(board ? { boardReviewer: true } : {}),
       staff: grants.length > 0,
       // Bootstrap access is intentionally separate from applicant-data access.
       adminSetup: user.role === "admin" || canAssignDirectors,

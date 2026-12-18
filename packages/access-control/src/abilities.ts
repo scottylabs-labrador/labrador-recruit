@@ -208,6 +208,7 @@ export function defineAbilityFor(user: ScopedUser): AppAbility {
     can("release", "Decision");
     can(["read"], "PermissionGrant");
     can("grant", "PermissionGrant", { teamId: { $ne: null }, role: "committee_director" });
+    can(["read", "update", "delete"], "Leadership");
     can(["read", "delete"], "Invitation");
     can("create", "Invitation", { teamId: { $ne: null }, role: "committee_director" });
     can("export", "RecruitmentCycle");

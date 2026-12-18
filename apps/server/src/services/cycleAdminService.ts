@@ -4,6 +4,7 @@ import { isLegalCycleTransition, type CycleStatus } from "@recruit/common";
 import {
   auditEvent,
   directorDefault,
+  leadership,
   form,
   formVersion,
   recruitmentCycle,
@@ -30,6 +31,13 @@ export interface CreateCycleInput {
   closesAt?: string | null;
   maxCommitteesPerApplicant?: number | null;
   requirePreferenceRanking?: boolean;
+}
+
+export interface Leader {
+  section: string;
+  position: string;
+  name: string;
+  andrewId: string;
 }
 
 export interface CreateTeamInput {
@@ -143,6 +151,91 @@ export const cycleAdminService = {
       })
       .returning();
     return created;
+  },
+
+  async leadershipList(ability: AppAbility) {
+    assertCan(ability, "read", "Leadership", {});
+    return db
+      .select({
+        section: leadership.section,
+        position: leadership.position,
+        name: leadership.name,
+        andrewId: leadership.andrewId,
+      })
+      .from(leadership)
+      .orderBy(asc(leadership.section), asc(leadership.name));
+  },
+
+  async saveLeadership(ability: AppAbility, actorUserId: string, entries: Leader[]) {
+    assertCan(ability, "update", "Leadership", {});
+    if (!entries.length || entries.length > 200)
+      throw new ValidationFailedError("Provide 1 to 200 entries.");
+    const seen = new Set<string>();
+    const rows = entries.map((entry) => {
+      const section = entry.section.trim();
+      const position = entry.position.trim();
+      const name = entry.name.trim();
+      const andrewId = entry.andrewId.trim().toLowerCase();
+      const id = section + "|" + andrewId;
+      if (
+        !/^[a-z][a-z0-9]{0,31}$/.test(andrewId) ||
+        seen.has(id) ||
+        [section, position, name].some((v) => !v || v.length > 120 || /[|\r\n]/.test(v))
+      )
+        throw new ValidationFailedError(
+          "Check names, positions, duplicate entries and Andrew IDs.",
+        );
+      seen.add(id);
+      return { id, section, position, name, andrewId };
+    });
+    await db.transaction(async (tx) => {
+      for (const row of rows) {
+        await tx
+          .insert(leadership)
+          .values(row)
+          .onConflictDoUpdate({
+            target: leadership.id,
+            set: { name: row.name, position: row.position },
+          });
+      }
+      await tx.insert(auditEvent).values({
+        actorUserId,
+        action: "leadership.saved",
+        subjectType: "leadership",
+        subjectId: actorUserId,
+        metadataJson: { entries: rows.map((r) => r.id) },
+        createdAt: new Date(),
+      });
+    });
+    return { count: rows.length };
+  },
+
+  async removeLeader(ability: AppAbility, actorUserId: string, section: string, andrewId: string) {
+    assertCan(ability, "delete", "Leadership", {});
+    const id = section + "|" + andrewId;
+    await db.transaction(async (tx) => {
+      const [removed] = await tx.delete(leadership).where(eq(leadership.id, id)).returning();
+      if (!removed) throw new NotFoundError();
+      await tx.insert(auditEvent).values({
+        actorUserId,
+        action: "leadership.removed",
+        subjectType: "leadership",
+        subjectId: id,
+        metadataJson: { section, andrewId },
+        createdAt: new Date(),
+      });
+    });
+    return { removed: true };
+  },
+
+  async boardReviewers(ability: AppAbility, teamId: string) {
+    validateId(teamId);
+    assertCan(ability, "assign", "ReviewAssignment", { teamId });
+    return db
+      .select({ name: leadership.name, andrewId: leadership.andrewId })
+      .from(leadership)
+      .where(eq(leadership.section, "Senior Advisory Board"))
+      .orderBy(asc(leadership.name));
   },
 
   async directorDefaults(ability: AppAbility) {
