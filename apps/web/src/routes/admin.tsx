@@ -1,5 +1,6 @@
 import { createFileRoute, Link, Outlet, redirect, useLocation } from "@tanstack/react-router";
 
+import { RecruitArt } from "@/components/recruit/RecruitArt.tsx";
 import { Skeleton } from "@/components/ui/skeleton.tsx";
 import { $api } from "@/lib/apiClient";
 import { authClient } from "@/lib/authClient";
@@ -82,7 +83,7 @@ function AdminHome() {
             </Link>
           ) : null}
         </div>
-        <img src="/calendar.webp" alt="" width="800" height="600" />
+        <RecruitArt scene="calendar" className="staff-art" />
       </header>
 
       {cycles.length === 0 ? (

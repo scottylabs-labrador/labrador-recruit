@@ -3,6 +3,7 @@ import { useState } from "react";
 import { toast } from "react-toastify";
 
 import { DirectorPicker } from "@/components/DirectorPicker";
+import { RecruitArt } from "@/components/recruit/RecruitArt.tsx";
 import { RubricList } from "@/components/TeamRubric";
 import { Badge } from "@/components/ui/badge.tsx";
 import { Button } from "@/components/ui/button.tsx";
@@ -224,7 +225,7 @@ function RecruitmentSetupPage() {
               </a>
             </div>
           </div>
-          <img src="/calendar.webp" alt="" width="800" height="600" />
+          <RecruitArt scene="calendar" className="staff-art" />
         </header>
         {session?.user && access.data?.adminSetup && !access.data.staff ? (
           <section className="mb-5 rounded-xl border border-border bg-accent p-5">

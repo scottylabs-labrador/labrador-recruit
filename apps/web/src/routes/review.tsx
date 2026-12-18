@@ -3,6 +3,7 @@ import { CheckCircle2, Clock3 } from "lucide-react";
 import { useState } from "react";
 import { z } from "zod";
 
+import { RecruitArt } from "@/components/recruit/RecruitArt.tsx";
 import { Skeleton } from "@/components/ui/skeleton.tsx";
 import { $api } from "@/lib/apiClient";
 
@@ -235,7 +236,7 @@ function QueueMessage({ title, text }: { title: string; text: string }) {
             Visit ScottyLabs Recruit
           </Link>
         </div>
-        <img src="/mail.webp" alt="" width="800" height="600" loading="lazy" className="mail-art" />
+        <RecruitArt scene="review" className="staff-art" />
       </div>
     </main>
   );

@@ -95,12 +95,15 @@ function DashboardPage() {
 
   return (
     <div className="mx-auto w-full max-w-[1400px] px-6 py-10">
-      <header className="max-w-[62ch]">
-        <h1 className="chapter text-3xl font-semibold">Hello, {firstName(auth?.user.name)}</h1>
-        <p className="mt-2 text-[0.95rem] leading-7 text-muted-foreground">
-          {profile.data.cycleName}. Applications close{" "}
-          {formatDeadline(profile.data.closesAt, cycle.data?.timeZone ?? "America/New_York")}.
-        </p>
+      <header className="workspace-intro">
+        <div>
+          <h1 className="text-3xl font-semibold">Hello, {firstName(auth?.user.name)}</h1>
+          <p className="mt-2 text-[0.95rem] leading-7 text-muted-foreground">
+            {profile.data.cycleName}. Applications close{" "}
+            {formatDeadline(profile.data.closesAt, cycle.data?.timeZone ?? "America/New_York")}.
+          </p>
+        </div>
+        <RecruitArt scene="welcome" className="staff-art" />
       </header>
 
       <section aria-labelledby="progress" className="mt-8 rounded-2xl border bg-card p-5">

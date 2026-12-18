@@ -195,7 +195,7 @@ function RecruitPage() {
             <h2 id="faq" className="mb-6 font-serif text-3xl tracking-tight">
               Questions
             </h2>
-            <RecruitArt scene="review" className="mail-art" />
+            <RecruitArt scene="welcome" className="mail-art" />
           </div>
           <div className="answers">
             <details>

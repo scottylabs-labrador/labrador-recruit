@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { createRoot } from "react-dom/client";
 
+import { RecruitArt } from "@/components/recruit/RecruitArt.tsx";
 import { ReviewDecision, ReviewScale } from "@/components/review-controls";
 import { Button } from "@/components/ui/button";
 import { Input, Textarea, Select } from "@/components/ui/field";
@@ -23,21 +24,21 @@ const profiles = {
     "Miriam Okafor",
     "Labrador workspace",
     "Manage Labrador questions and applicants for this cycle only.",
-    "makers",
+    "committees",
   ],
   student: [
     "Student",
     "Alex Quinn",
     "My application",
     "Answer the shared questions once. Submit separately to each committee you choose.",
-    "workbench",
+    "welcome",
   ],
   reviewer: [
     "Reviewer",
     "Layla Haddad",
     "Your reviews",
     "Only assigned applications appear here. Peer reviews stay hidden until you submit.",
-    "mail",
+    "review",
   ],
 } as const;
 type Role = keyof typeof profiles;
@@ -71,7 +72,7 @@ function Tour({ reset }: { reset: () => void }) {
       directors[0]?.person ?? "Unassigned",
       team + " workspace",
       "Manage " + team + " questions and applicants for this cycle only.",
-      "makers",
+      "committees",
     ] as const,
   };
   const waiting = step === 1 && !directors.length;
@@ -159,7 +160,7 @@ function Tour({ reset }: { reset: () => void }) {
             </button>
           ))}
         </nav>
-        <div className="workspace-intro py-5">
+        <div className="workspace-intro mt-4 py-5">
           <div>
             <p className="text-xs font-semibold uppercase tracking-widest text-primary">
               {name} / {label}
@@ -167,13 +168,7 @@ function Tour({ reset }: { reset: () => void }) {
             <h1 className="my-3 text-4xl sm:text-5xl">{heading}</h1>
             <p className="max-w-[52ch] leading-6 text-muted-foreground">{description}</p>
           </div>
-          <img
-            src={"/" + art + ".webp"}
-            width="800"
-            height="600"
-            alt=""
-            className="max-h-40 rounded-xl object-contain"
-          />
+          <RecruitArt scene={art} className="staff-art" />
         </div>
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-accent px-5 py-4">
           <div role="status">

@@ -1,12 +1,12 @@
 // Crop the six Higgsfield illustrations from one shared, cacheable sheet.
-// Positions are measured on a 600 x 400 reference grid, with a 166 x 132 viewport.
+// Positions are measured on a 600 x 400 reference grid, with a 172 x 148 viewport.
 const scenes = {
-  campus: [43, 57],
-  signin: [217, 57],
-  form: [391, 57],
-  calendar: [43, 214],
-  committees: [217, 214],
-  review: [391, 214],
+  welcome: [20, 35],
+  signin: [214, 35],
+  form: [406, 35],
+  calendar: [22, 221],
+  committees: [214, 221],
+  review: [406, 221],
 } as const;
 
 export function RecruitArt({
@@ -23,10 +23,10 @@ export function RecruitArt({
       className={className}
       style={{
         display: "block",
-        aspectRatio: "166 / 132",
-        backgroundImage: "url('/recruit-spots.png')",
-        backgroundSize: `${60000 / 166}% ${40000 / 132}%`,
-        backgroundPosition: `${(100 * x) / (600 - 166)}% ${(100 * y) / (400 - 132)}%`,
+        aspectRatio: "172 / 148",
+        backgroundImage: "url('/recruit-color.webp')",
+        backgroundSize: `${60000 / 172}% ${40000 / 148}%`,
+        backgroundPosition: `${(100 * x) / (600 - 172)}% ${(100 * y) / (400 - 148)}%`,
         backgroundRepeat: "no-repeat",
         mixBlendMode: "multiply",
         pointerEvents: "none",
