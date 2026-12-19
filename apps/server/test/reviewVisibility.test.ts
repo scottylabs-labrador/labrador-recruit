@@ -304,7 +304,7 @@ describe("reviews: independent review, in SQL", () => {
     expect(await visible("lhaddad", "read", "Review", review)).toEqual(
       await reviewsBy(["lhaddad", apps.aquinnLabrador]),
     );
-    expect(await visible("lhaddad", "readPeerReview", "Review", review)).toEqual([]);
+    expect(await visible("lhaddad", "readPeerReview", "Review", review)).toBe("not permitted");
   });
 
   it("does not unblind on a draft, however much of it is written", async () => {
@@ -313,7 +313,7 @@ describe("reviews: independent review, in SQL", () => {
       .set({ recommendation: "yes", comments: "Nearly done." })
       .where(eq(review.reviewerId, "lhaddad"));
 
-    expect(await visible("lhaddad", "readPeerReview", "Review", review)).toEqual([]);
+    expect(await visible("lhaddad", "readPeerReview", "Review", review)).toBe("not permitted");
   });
 
   it("keeps peer reviews private after submission", async () => {
@@ -322,7 +322,7 @@ describe("reviews: independent review, in SQL", () => {
       .set({ status: "submitted", submittedAt: now })
       .where(eq(review.reviewerId, "lhaddad"));
 
-    expect(await visible("lhaddad", "readPeerReview", "Review", review)).toEqual([]);
+    expect(await visible("lhaddad", "readPeerReview", "Review", review)).toBe("not permitted");
   });
 });
 

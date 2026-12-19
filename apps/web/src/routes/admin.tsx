@@ -123,7 +123,7 @@ function AdminHome() {
                     →
                   </span>
                 </Link>
-                {surfaces.data?.adminSetup && (
+                {surfaces.data?.canAssignDirectors && (
                   <ReleaseDecisions cycleId={cycle.id} name={cycle.name} />
                 )}
               </li>

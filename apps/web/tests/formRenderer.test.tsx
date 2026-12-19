@@ -199,7 +199,8 @@ describe("labelling and required state", () => {
     const describedBy = input.getAttribute("aria-describedby");
 
     expect(describedBy).toBeTruthy();
-    expect(screen.getByText("As it appears on SIO.").id).toBe(describedBy);
+    expect(describedBy?.split(" ")).toContain(screen.getByText("As it appears on SIO.").id);
+    expect(describedBy?.split(" ")).toContain(input.id + "-count");
   });
 });
 

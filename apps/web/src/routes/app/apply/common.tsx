@@ -100,7 +100,7 @@ function CommonFormPage() {
         locked
           ? response.data.mayAmend
             ? "Changes to shared answers will reach every committee you applied to."
-            : "These submitted answers can no longer be changed."
+            : "These submitted answers can no longer be changed. Ask a ScottyLabs administrator if you need help."
           : null
       }
       save={save}

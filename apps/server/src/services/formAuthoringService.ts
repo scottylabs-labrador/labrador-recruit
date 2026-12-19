@@ -141,7 +141,7 @@ async function ownedForm(ability: AppAbility, formId: string, action: "update" |
 
   assertCan(ability, action, "Form", { teamId: row.teamId });
   assertCycleWritable({ status: row.cycleStatus });
-  if (row.teamId === null && row.cycleStatus !== "draft")
+  if (row.teamId === null && row.cycleStatus !== "draft" && row.cycleStatus !== "scheduled")
     throw new ConflictError("Shared questions are locked after recruitment opens.");
   return row;
 }
@@ -272,7 +272,7 @@ async function draftQuestion(ability: AppAbility, questionId: string) {
 
   assertCan(ability, "update", "Form", { teamId: row.teamId });
   assertCycleWritable({ status: row.cycleStatus });
-  if (row.teamId === null && row.cycleStatus !== "draft")
+  if (row.teamId === null && row.cycleStatus !== "draft" && row.cycleStatus !== "scheduled")
     throw new ConflictError("Shared questions are locked after recruitment opens.");
   if (row.versionStatus !== "draft") {
     /*
@@ -373,7 +373,7 @@ export const formAuthoringService = {
 
     assertCan(ability, "create", "Form", { teamId });
     assertCycleWritable(cycle);
-    if (kind === "common" && cycle.status !== "draft")
+    if (kind === "common" && cycle.status !== "draft" && cycle.status !== "scheduled")
       throw new ConflictError("Shared questions are locked after recruitment opens.");
 
     const title = input.title?.trim() ?? defaultTitle;

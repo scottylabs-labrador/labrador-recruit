@@ -87,7 +87,7 @@ test("an unauthenticated visitor to the applicant surface keeps their destinatio
   // endpoints refuse on their own - but losing the destination here would
   // silently break every link into the applicant surface.
   await expect(page).toHaveURL(/\/signin\?redirect=%2Fapp%2Fdashboard$/);
-  await expect(page.getByText("/app/dashboard")).toBeVisible();
+  await expect(page.getByText(/you will be returned to the page you requested/i)).toBeVisible();
 });
 
 test("the API reports liveness", async ({ request }) => {

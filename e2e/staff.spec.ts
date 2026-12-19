@@ -56,6 +56,9 @@ test("a new organization admin appoints a director who publishes a committee que
   await reviewFrame(page, "03-org-admin/05-rubric");
   await click("Create shared form");
   await expect(page.getByRole("region", { name: /add a question/i })).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Edit Why would you like to join ScottyLabs?" }),
+  ).toBeVisible();
   await reviewFrame(page, "03-org-admin/06-shared-form");
   await context.clearCookies();
   await context.addCookies([await sessionCookie(alice.sessionToken)]);

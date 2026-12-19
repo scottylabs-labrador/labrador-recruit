@@ -575,6 +575,8 @@ export const handlers = [
 
   http.get(`${API}/v1/openings`, () => HttpResponse.json(openings)),
 
+  http.get(`${API}/v1/me/decisions`, () => HttpResponse.json([])),
+
   http.get(`${API}/v1/me/profile`, () =>
     profile === null
       ? HttpResponse.json({ message: "Not found" }, { status: 404 })

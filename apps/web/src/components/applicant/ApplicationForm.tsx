@@ -95,9 +95,13 @@ export function ApplicationForm(props: ApplicationFormProps) {
         },
       });
       if (!data) {
+        const problem: unknown = error;
         setFailure(
-          typeof error === "object" && error !== null && "message" in error
-            ? String(error.message)
+          typeof problem === "object" &&
+            problem !== null &&
+            "message" in problem &&
+            typeof problem.message === "string"
+            ? problem.message
             : "Could not update this submission. Check your answers.",
         );
         return;

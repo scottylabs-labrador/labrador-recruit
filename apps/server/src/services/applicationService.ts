@@ -659,8 +659,7 @@ export const applicationService = {
     const check = await validateResponseFor({
       cycleId: cycle.id,
       profileId: profile.id,
-      applicationId: own?.id,
-      openingId: own?.openingId,
+      ...(own ? { applicationId: own.id, openingId: own.openingId } : {}),
     });
     if (!check?.responseId) throw new NotFoundError();
     const result = validateResponse(
