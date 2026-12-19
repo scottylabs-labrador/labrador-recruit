@@ -31,8 +31,8 @@ const now = new Date();
 const hash = await hashPassword(password);
 await db.$client.query(
   `insert into "user" (id, name, email, email_verified, role, created_at, updated_at)
-   values ($1, $1, $2, true, $3, $4, $4)
-   on conflict (id) do update set role = excluded.role`,
+    values ($1, $1, $2, true, $3, $4, $4)
+    on conflict (id) do update set role = excluded.role`,
   [andrewId, `${andrewId}@andrew.cmu.edu`, admin ? "admin" : "user", now],
 );
 await db.$client.query(`delete from account where user_id = $1 and provider_id = 'credential'`, [
@@ -40,7 +40,7 @@ await db.$client.query(`delete from account where user_id = $1 and provider_id =
 ]);
 await db.$client.query(
   `insert into account (id, account_id, provider_id, user_id, password, created_at, updated_at)
-   values ($1, $2, 'credential', $2, $3, $4, $4)`,
+    values ($1, $2, 'credential', $2, $3, $4, $4)`,
   [`${andrewId}-credential`, andrewId, hash, now],
 );
 console.log(
