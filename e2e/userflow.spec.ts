@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 import { API_URL } from "./config.ts";
 import {
@@ -10,6 +10,17 @@ import {
   sessionCookie,
 } from "./db.ts";
 import { reviewFrame } from "./reviewFrame.ts";
+
+function horizontalOverflow(page: Page) {
+  return page.evaluate(() => {
+    const root = (
+      globalThis as unknown as {
+        document: { documentElement: { scrollWidth: number; clientWidth: number } };
+      }
+    ).document.documentElement;
+    return root.scrollWidth - root.clientWidth;
+  });
+}
 
 test.beforeEach(async () => {
   await resetDb();
@@ -122,9 +133,7 @@ test("a signed-in applicant sees their dashboard against the real stack", async 
   await expect(page.getByText(/end to end recruitment/i).first()).toBeVisible();
   await expect(page.getByText(/have not started an application/i)).toBeVisible();
   await expect(page.getByText(/end to end recruitment/i)).toHaveCount(1);
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
-    true,
-  );
+  expect(await horizontalOverflow(page)).toBeLessThanOrEqual(1);
   await reviewFrame(page, "02-applicant/02-dashboard");
 });
 
@@ -266,14 +275,7 @@ test("every applicant page fits a phone without sideways scrolling", async ({ pa
      * compile. A local type for the two properties this needs keeps the
      * narrower setting everywhere else.
      */
-    const overflow = await page.evaluate(() => {
-      const root = (
-        globalThis as unknown as {
-          document: { documentElement: { scrollWidth: number; clientWidth: number } };
-        }
-      ).document.documentElement;
-      return root.scrollWidth - root.clientWidth;
-    });
+    const overflow = await horizontalOverflow(page);
 
     /*
      * A page that scrolls sideways on a phone is a page where buttons sit off
@@ -302,14 +304,7 @@ test("a long form with every question type fits a phone", async ({ page, context
   await expect(page.getByText(/PDF, PNG or JPEG, up to 10MB/i)).toBeVisible();
   await reviewFrame(page, "06-mobile/04-question-types");
 
-  const overflow = await page.evaluate(() => {
-    const root = (
-      globalThis as unknown as {
-        document: { documentElement: { scrollWidth: number; clientWidth: number } };
-      }
-    ).document.documentElement;
-    return root.scrollWidth - root.clientWidth;
-  });
+  const overflow = await horizontalOverflow(page);
 
   // A long form is where overflow shows up: a wide select, a long label, or a
   // radio group that will not wrap.
@@ -391,7 +386,7 @@ test("a file uploads, commits, and survives a reload", async ({ page, context })
   /*
    * The whole three-step flow in a real browser.
    *
-   * Presign, a genuine PUT to the storage URL, then commit — none of which the
+   * Presign, a genuine PUT to the storage URL, then commit â€” none of which the
    * jsdom tests exercise against a real server, and the PUT in particular is
    * the step that cannot be mocked honestly: it goes to an origin that is not
    * the API.
@@ -417,7 +412,7 @@ test("a file uploads, commits, and survives a reload", async ({ page, context })
    *
    * The answer stores an opaque file id, so the name has to come back from the
    * download endpoint. If that is broken, a returning applicant sees a bare
-   * uuid and cannot tell which file is attached — or whether one is.
+   * uuid and cannot tell which file is attached â€” or whether one is.
    */
   await expect(page.getByText("resume.pdf")).toBeVisible();
 });
