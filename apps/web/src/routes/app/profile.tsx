@@ -84,10 +84,10 @@ function ProfilePage() {
             <p className="mt-3 text-sm leading-6 text-muted-foreground">
               {profile.data.commonLocked ? (
                 <>
-                  You have submitted an application, so your shared answers can no longer be
-                  changed. You can still{" "}
+                  Shared answers can no longer be changed after the first committee deadline or once
+                  review begins. You can{" "}
                   <Link to="/app/apply/common" className="font-medium underline">
-                    read them
+                    view your shared answers
                   </Link>
                   .
                 </>
@@ -97,7 +97,7 @@ function ProfilePage() {
                   <Link to="/app/apply/common" className="font-medium underline">
                     shared answers
                   </Link>{" "}
-                  can still be changed until you submit.
+                  are used for every committee.
                 </>
               )}
             </p>

@@ -75,6 +75,8 @@ interface EditableFormSummary {
 }
 
 interface CreateFormBody {
+  /** Start the shared draft with editable example prompts. */
+  useTemplate?: boolean;
   /** Omit only for the cycle's common form, which requires an org_admin grant. */
   openingId?: string;
   title?: string;
@@ -152,7 +154,12 @@ export class FormAuthoringController extends Controller {
     @Body() body: CreateFormBody,
   ): Promise<EditableFormSummary> {
     const ability = await getAbilityFor(req, cycleId);
-    const created = await formAuthoringService.createForm(ability, cycleId, body);
+    const created = await formAuthoringService.createForm(
+      ability,
+      cycleId,
+      body,
+      await callerId(req),
+    );
     this.setStatus(201);
     return created;
   }

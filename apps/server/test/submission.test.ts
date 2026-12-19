@@ -186,6 +186,37 @@ async function readyApplication(
   return applicationId;
 }
 
+describe("submitted answer amendments", () => {
+  it("validates changes, rejects stale saves, and stops at the deadline", async () => {
+    const { headers } = await seedApplicant("aquinn");
+    const id = await readyApplication(headers);
+    const submitted = await request(app)
+      .post("/v1/me/submissions")
+      .set(headers)
+      .send({ idempotencyKey: "amend", applicationIds: [id] });
+    expect(submitted.status).toBeLessThan(300);
+    const amend = (target: string, revision: number, value = "Design") =>
+      request(app)
+        .patch("/v1/me/submitted-responses/" + target)
+        .set(headers)
+        .send({ revision, answers: [{ questionKey: "interest", value }] });
+    for (const target of ["common", id]) {
+      expect((await amend(target, 1, "AI")).status).toBe(422);
+      expect((await amend(target, 1)).status).toBe(200);
+      expect((await amend(target, 1)).status).toBe(409);
+    }
+    expect((await request(app).get("/v1/me/common-response").set(headers)).body.answers).toEqual({
+      interest: "Design",
+    });
+    await testDb
+      .update(recruitmentCycle)
+      .set({ closesAt: passedDeadline })
+      .where(eq(recruitmentCycle.id, cycleId));
+    expect((await amend(id, 2)).status).toBe(409);
+    expect((await amend("common", 2)).status).toBe(409);
+  });
+});
+
 describe("atomicity under an injected failure at every step", () => {
   /*
    * A real failure, raised by the database, at each write the transaction

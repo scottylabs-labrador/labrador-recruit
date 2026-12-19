@@ -141,6 +141,8 @@ async function ownedForm(ability: AppAbility, formId: string, action: "update" |
 
   assertCan(ability, action, "Form", { teamId: row.teamId });
   assertCycleWritable({ status: row.cycleStatus });
+  if (row.teamId === null && row.cycleStatus !== "draft" && row.cycleStatus !== "scheduled")
+    throw new ConflictError("Shared questions are locked after recruitment opens.");
   return row;
 }
 
@@ -270,7 +272,8 @@ async function draftQuestion(ability: AppAbility, questionId: string) {
 
   assertCan(ability, "update", "Form", { teamId: row.teamId });
   assertCycleWritable({ status: row.cycleStatus });
-
+  if (row.teamId === null && row.cycleStatus !== "draft" && row.cycleStatus !== "scheduled")
+    throw new ConflictError("Shared questions are locked after recruitment opens.");
   if (row.versionStatus !== "draft") {
     /*
      * **The central integrity rule of the product.**
@@ -339,7 +342,8 @@ export const formAuthoringService = {
   createForm: async (
     ability: AppAbility,
     cycleId: string,
-    input: { openingId?: string; title?: string },
+    input: { openingId?: string; title?: string; useTemplate?: boolean },
+    creatorId?: string,
   ) => {
     const [cycle] = await db
       .select({ id: recruitmentCycle.id, status: recruitmentCycle.status })
@@ -369,6 +373,8 @@ export const formAuthoringService = {
 
     assertCan(ability, "create", "Form", { teamId });
     assertCycleWritable(cycle);
+    if (kind === "common" && cycle.status !== "draft" && cycle.status !== "scheduled")
+      throw new ConflictError("Shared questions are locked after recruitment opens.");
 
     const title = input.title?.trim() ?? defaultTitle;
     if (title === "") {
@@ -376,31 +382,69 @@ export const formAuthoringService = {
     }
 
     const now = new Date();
-    const [created] = await db
-      .insert(form)
-      .values({
-        cycleId,
-        teamId,
-        openingId: input.openingId ?? null,
-        kind,
-        title,
-        createdAt: now,
-        updatedAt: now,
-      })
-      .onConflictDoNothing()
-      .returning({
-        formId: form.id,
-        kind: form.kind,
-        title: form.title,
-        teamId: form.teamId,
-        openingId: form.openingId,
-      });
+    return db.transaction(async (tx) => {
+      const [created] = await tx
+        .insert(form)
+        .values({
+          cycleId,
+          teamId,
+          openingId: input.openingId ?? null,
+          kind,
+          title,
+          createdAt: now,
+          updatedAt: now,
+        })
+        .onConflictDoNothing()
+        .returning({
+          formId: form.id,
+          kind: form.kind,
+          title: form.title,
+          teamId: form.teamId,
+          openingId: form.openingId,
+        });
 
-    if (!created) {
-      throw new ConflictError("A form already exists for this opening or cycle.");
-    }
+      if (!created) {
+        throw new ConflictError("A form already exists for this opening or cycle.");
+      }
 
-    return created;
+      if (input.useTemplate) {
+        if (kind !== "common" || !creatorId)
+          throw new ValidationFailedError("Only shared questions can use this template.");
+        const [draft] = await tx
+          .insert(formVersion)
+          .values({
+            formId: created.formId,
+            version: 1,
+            status: "draft",
+            createdBy: creatorId,
+            createdAt: now,
+            updatedAt: now,
+          })
+          .returning({ id: formVersion.id });
+        if (!draft) throw new ConflictError("Could not create the shared draft.");
+        await tx.insert(question).values([
+          {
+            formVersionId: draft.id,
+            questionKey: "motivation",
+            type: "long_text",
+            label: "Why would you like to join ScottyLabs?",
+            required: true,
+            position: 1,
+            configJson: { maxLength: 1000 },
+          },
+          {
+            formVersionId: draft.id,
+            questionKey: "collaboration",
+            type: "long_text",
+            label: "Tell us about a time you worked with others. What did you learn?",
+            required: false,
+            position: 2,
+            configJson: { maxLength: 1000 },
+          },
+        ]);
+      }
+      return created;
+    });
   },
 
   /** Every form in a cycle the caller may edit. */

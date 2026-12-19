@@ -37,7 +37,7 @@ const profiles = {
     "Reviewer",
     "Layla Haddad",
     "Your reviews",
-    "Only assigned applications appear here. Peer reviews stay hidden until you submit.",
+    "Only assigned applications appear here. Peer reviews stay private after submission.",
     "review",
   ],
 } as const;
@@ -386,12 +386,11 @@ function Tour({ reset }: { reset: () => void }) {
                     </label>
                     {done ? (
                       <>
-                        <h3 className={title}>Your rankings</h3>
+                        <h3 className={title}>Review submitted</h3>
                         <p>
-                          Review 01 &middot; {score} / 5 &middot; Rank #{score >= 4 ? 1 : 2}
+                          {team} &middot; Your score: {score} / 5
                         </p>
-                        <p>Sample prior review &middot; 4 / 5 &middot; Rank #{score > 4 ? 2 : 1}</p>
-                        <p className="text-sm">{team}, rubric v1. Tied scores share a rank.</p>
+                        <Button onClick={() => setStep(step - 1)}>Edit review</Button>
                       </>
                     ) : (
                       <Button onClick={advance}>Submit review</Button>
@@ -474,7 +473,7 @@ function Tour({ reset }: { reset: () => void }) {
                   student:
                     "Sign in with your Andrew ID. Choose committees, save drafts and review each submission. History shows your application status. Reviewer notes and scores are private.",
                   reviewer:
-                    "Use Review queue to score your assigned responses. Your rankings compare your submitted reviews within one committee and rubric version. A rank is not an admission decision.",
+                    "Use Review queue to score your assigned responses. You can edit your submitted review before the review deadline.",
                 }[role]
               }
             </p>

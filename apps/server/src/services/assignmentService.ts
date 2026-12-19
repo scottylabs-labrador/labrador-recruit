@@ -9,10 +9,9 @@ import {
   recruitmentOpening,
   reviewAssignment,
   rubric,
-  rubricCriterion,
   user,
 } from "@recruit/db/schema";
-import { and, desc, eq, inArray, isNotNull, isNull } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, isNull } from "drizzle-orm";
 
 import { assertCan } from "../lib/authorize.ts";
 import { db } from "../lib/db.ts";
@@ -43,8 +42,7 @@ export async function assignReviewer(
   const visible = drizzleWhere(ability, "read", "Application", application);
   const rubricAccess = drizzleWhere(ability, "read", "Rubric", rubric);
   return await db.transaction(async (tx) => {
-    // Lock the opening and application together. Two directors assigning the first
-    // reviewers concurrently must agree on one published rubric.
+    // Lock the opening and application together. Serialize with bulk assignments.
     const [row] = await tx
       .select({
         applicantId: candidateProfile.userId,
@@ -94,52 +92,14 @@ export async function assignReviewer(
     if (!assignment)
       throw new ConflictError("An assignment or conflict already exists for this reviewer.");
     const audit = { actorUserId: actorId, teamId, cycleId, createdAt: now };
-    const versions = await tx
-      .select({ status: rubric.status, version: rubric.version })
+    const [active] = await tx
+      .select({ id: rubric.id })
       .from(rubric)
-      .where(and(rubricAccess, eq(rubric.openingId, row.openingId)))
-      .orderBy(desc(rubric.version));
-    if (!versions.some((version) => version.status !== "draft")) {
-      assertCan(ability, "create", "Rubric", { teamId });
-      const names = input.criteria.map((name) => name.trim());
-      if (
-        !names.length ||
-        names.length > 12 ||
-        names.some((name) => !name || name.length > 100) ||
-        new Set(names.map((name) => name.toLowerCase())).size !== names.length
-      )
-        throw new ValidationFailedError(
-          "Enter 1 to 12 distinct rubric criteria, each up to 100 characters.",
-        );
-      const [created] = await tx
-        .insert(rubric)
-        .values({
-          openingId: row.openingId,
-          teamId,
-          version: (versions[0]?.version ?? 0) + 1,
-          status: "active",
-          createdBy: actorId,
-          createdAt: now,
-          updatedAt: now,
-        })
-        .returning({ id: rubric.id });
-      await tx.insert(rubricCriterion).values(
-        names.map((name, index) => ({
-          rubricId: created!.id,
-          name,
-          position: index + 1,
-          minimumScore: 1,
-          maximumScore: 5,
-        })),
+      .where(and(rubricAccess, eq(rubric.openingId, row.openingId), eq(rubric.status, "active")));
+    if (!active)
+      throw new ConflictError(
+        "This committee needs a published rubric before reviews can be assigned.",
       );
-      await tx.insert(auditEvent).values({
-        ...audit,
-        action: "rubric.created",
-        subjectType: "rubric",
-        subjectId: created!.id,
-        metadataJson: { criteria: names.length },
-      });
-    }
     const [grant] = await tx
       .select({ expiresAt: permissionGrant.expiresAt })
       .from(permissionGrant)

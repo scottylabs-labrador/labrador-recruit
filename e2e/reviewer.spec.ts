@@ -135,7 +135,7 @@ test("a reviewer completes an assigned review and sees peer feedback only after 
       status: "submitted",
       recommendation: "yes",
       confidence: "high",
-      comments: "Peer assessment is visible after submission.",
+      comments: "Private peer assessment.",
       submittedAt: now,
       createdAt: now,
       updatedAt: now,
@@ -195,10 +195,17 @@ test("a reviewer completes an assigned review and sees peer feedback only after 
   await expect(page.getByRole("heading", { name: "Submitted peer reviews" })).toHaveCount(0);
 
   await page.getByRole("button", { name: "Submit review" }).click();
-  await expect(page.getByRole("heading", { name: "Submitted peer reviews" })).toBeVisible();
-  await expect(page.getByText("Peer assessment is visible after submission.")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Submitted peer reviews" })).toHaveCount(0);
+  await expect(page.getByText("Your review has been saved and submitted.")).toBeVisible();
+  await expect(page.getByText("Private peer assessment.")).toHaveCount(0);
   await reviewFrame(page, "05-reviewer/04-submitted");
   await expect(page.getByLabel("Reviewer comments")).toHaveValue("My independent assessment.");
+  await page.getByRole("button", { name: "Edit review" }).click();
+  await page.getByLabel("Reviewer comments").fill("Updated review.");
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await expect(page.getByRole("button", { name: "Edit review" })).toBeVisible();
+  await page.reload();
+  await expect(page.getByLabel("Reviewer comments")).toHaveValue("Updated review.");
   await page.goto(`/review?cycleId=${seeded.cycleId}`);
   await expect(page.getByText("Score 4.00", { exact: true })).toBeVisible();
   await reviewFrame(page, "05-reviewer/05-score");
@@ -231,7 +238,7 @@ test("a reviewer completes an assigned review and sees peer feedback only after 
   await expect(rankings.getByRole("cell", { name: /2 \/ 3/ })).toBeVisible();
   await reviewFrame(page, "04-director/05-rankings");
 
-  await rankings.getByRole("button", { name: "Save rankings" }).click();
+  await rankings.getByRole("button", { name: "Save snapshot" }).click();
   const views = rankings.getByLabel("Ranking view");
   await expect(views.locator("option")).toHaveCount(2);
   await target.fill("2");

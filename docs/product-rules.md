@@ -90,14 +90,10 @@ There is never a score whose derivation the platform cannot display. No "AI scor
 
 ## 3. Independent review
 
-A reviewer must not see another reviewer's scores, recommendation, or rationale for an
-application before submitting their own review. This is enforced in SQL through the
-access-control layer, not by hiding elements in the interface.
-
-Only a _submitted_ review unblinds. A draft does not.
-
-Admins and committee directors may hold aggregate visibility; ordinary reviewers stay
-blinded until their own review is submitted.
+Reviewers see only their own reviews, even after submission. The access-control
+layer limits comparison of submitted reviews to authorized directors and admins
+within their scope. Reviewers may explicitly save edits during an open review
+window with a configured deadline. Each change preserves submission and is audited.
 
 ## 4. Team-specific review
 

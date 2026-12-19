@@ -2,7 +2,7 @@ import type { AnswerMap, QuestionDefinition } from "@recruit/common";
 import { validateResponse } from "@recruit/common";
 import { useQueries } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { DynamicFormRenderer } from "@/components/forms/DynamicFormRenderer";
 import { Button } from "@/components/ui/button.tsx";
@@ -65,7 +65,7 @@ function ReviewPage() {
     { enabled: commonFormId !== undefined, ...absenceIsNormal },
   );
 
-  const summaries = applications.data ?? [];
+  const summaries = (applications.data ?? []).filter((row) => row.status !== "Withdrawn");
 
   /*
    * One request per application, then one per form.
@@ -118,13 +118,18 @@ function ReviewPage() {
    */
   const idempotencyKey = useRef<string>(crypto.randomUUID());
 
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const clock = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(clock);
+  }, []);
   const loading =
     profile.isPending ||
     applications.isPending ||
     common.isPending ||
     (commonFormId !== undefined && commonForm.isPending) ||
     details.some((query) => query.isPending) ||
-    committeeForms.some((query) => query.isPending);
+    committeeForms.some((query, index) => formIds[index] !== null && query.isPending);
 
   if (loading) {
     return (
@@ -215,7 +220,13 @@ function ReviewPage() {
   const blocking = sections.filter(
     (section) => section.missing.length > 0 || section.invalid.length > 0,
   );
-  const canSubmit = blocking.length === 0 && unsubmitted.length > 0;
+  const closed =
+    profile.data?.accepting === false ||
+    Boolean(profile.data?.closesAt && Date.parse(profile.data.closesAt) <= now);
+  const incomplete = details.some(
+    (query, i) => summaries[i]?.status === "Draft" && (!query.data || !committeeForms[i]?.data),
+  );
+  const canSubmit = !incomplete && blocking.length === 0 && unsubmitted.length > 0;
 
   async function submit() {
     setIsSubmitting(true);
@@ -396,19 +407,40 @@ function ReviewPage() {
       <div className="mt-12 border-t border-border pt-8">
         {unsubmitted.length === 0 ? (
           <p className="text-sm text-muted-foreground">
-            Everything here has already submitted. Submitting is final, so there is nothing more to
-            send.
+            You have already submitted your application.{" "}
+            <Link to="/app/submissions" className="underline">
+              View submissions
+            </Link>{" "}
+            to check whether edits are still open.
           </p>
         ) : (
           <>
             <p className="max-w-[62ch] text-sm leading-6 text-muted-foreground">
-              Submitting sends {unsubmitted.length} application
-              {unsubmitted.length === 1 ? "" : "s"} at once. You cannot change your answers
-              afterwards — you can only withdraw an application you no longer want considered.
+              This sends one application to {unsubmitted.length} committee
+              {unsubmitted.length === 1 ? "" : "s"}. You can edit submitted answers in History until
+              the deadline or until review begins.
             </p>
+            {closed && (
+              <p role="alert" className="mt-4 font-medium">
+                Applications are closed. You can still read your answers.
+              </p>
+            )}
+            {incomplete && (
+              <p role="alert">
+                Some committee questions are unavailable. Check back before submitting.
+              </p>
+            )}
             {canSubmit ? (
-              <Button className="mt-4" disabled={isSubmitting} onClick={() => void submit()}>
-                {isSubmitting ? "Submitting…" : "Submit my application"}
+              <Button
+                className="mt-4"
+                disabled={isSubmitting || closed}
+                onClick={() => void submit()}
+              >
+                {closed
+                  ? "Applications closed"
+                  : isSubmitting
+                    ? "Submitting…"
+                    : "Submit my application"}
               </Button>
             ) : (
               <p className="mt-4 text-sm text-muted-foreground">

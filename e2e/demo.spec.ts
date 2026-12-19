@@ -44,7 +44,7 @@ test("the isolated role demo follows one submission and never calls Recruit APIs
   await expect(page.getByRole("slider", { name: "Confidence" })).toHaveValue("1");
   await reviewFrame(page, "06-mobile/03-reviewer");
   await click("Submit review");
-  await expect(page.getByText(/4.25 .* Rank #1/)).toBeVisible();
+  await expect(page.getByText(/Your score: 4[.]25/)).toBeVisible();
   await click("Student Alex Quinn");
   await expect(page.getByText("Submitted to Labrador")).toBeVisible();
   await expect(page.getByText("Your rankings")).toHaveCount(0);

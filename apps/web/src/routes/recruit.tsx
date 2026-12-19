@@ -73,7 +73,7 @@ function RecruitPage() {
             <>
               <p className="mt-3 text-[0.95rem] leading-7 text-muted-foreground">
                 {current.description ??
-                  "Apply to ScottyLabs committees in one place. Answer the shared questions once, answer each committee's own questions, and track every application from here."}
+                  "Apply to ScottyLabs. Start with the shared questions, then choose your committees and tell each one what interests you."}
               </p>
               <p className="mt-4 text-[0.95rem] leading-7 text-muted-foreground">
                 <span className="font-medium">Applications close</span>{" "}
@@ -152,7 +152,6 @@ function RecruitPage() {
                     opensAt={opening.opensAt}
                     closesAt={opening.closesAt}
                     timeZone={current?.timeZone ?? "America/New_York"}
-                    applyTo={session?.user ? "/app/committees" : "/signin"}
                   />
                 ))}
               </div>
@@ -174,12 +173,12 @@ function RecruitPage() {
               <strong>01 / Sign in</strong>Sign in with your CMU Andrew ID.
             </li>
             <li>
-              <strong>02 / Choose committees</strong>Pick the committees you want to join.
+              <strong>02 / Shared questions</strong>Answer once for all your committees. Your draft
+              saves as you type.
             </li>
             <li>
-              <strong>03 / Answer questions</strong>
-              Answer shared questions once, then complete each committee?s questions. Drafts save as
-              you type.
+              <strong>03 / Choose committees</strong>
+              Pick the committees you want to join and answer their questions.
             </li>
             <li>
               <strong>04 / Submit</strong>Review your answers and submit each application.
@@ -212,16 +211,16 @@ function RecruitPage() {
             <details>
               <summary>Can I edit my application after submitting?</summary>
               <p className="mt-1 text-[0.95rem] leading-7 text-muted-foreground">
-                No. Submitting is final, which is why there is a review page first. You can withdraw
-                an application you no longer want considered.
+                Yes. Open your dashboard to edit a submitted application before its deadline. You
+                can also withdraw it.
               </p>
             </details>
             <details>
               <summary>Who reads my application?</summary>
               <p className="mt-1 text-[0.95rem] leading-7 text-muted-foreground">
                 Directors and assigned reviewers for the committees you apply to can read your
-                submitted answers. Senior Advisory Board members can review submissions across all
-                seven committees. Drafts stay private.
+                submitted answers. Some reviewers have permission to read applications across
+                committees. Drafts stay private.
               </p>
             </details>
             <details>

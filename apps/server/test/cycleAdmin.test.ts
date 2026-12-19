@@ -1,8 +1,16 @@
-import { auditEvent, form, formVersion, recruitmentCycle } from "@recruit/db/schema";
+import {
+  auditEvent,
+  form,
+  formVersion,
+  recruitmentCycle,
+  rubric,
+  rubricCriterion,
+} from "@recruit/db/schema";
 import request from "supertest";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { app } from "../src/app.ts";
+import { parseGovernance } from "../src/services/cycleAdminService.ts";
 import { authHeader, seedApplicant, seedStaff } from "./fixtures.ts";
 import { resetDb, testDb } from "./harness.ts";
 
@@ -18,6 +26,38 @@ beforeEach(async () => {
 });
 
 describe("cycle and opening setup", () => {
+  it("validates governance suggestions and keeps the confirmed leadership changes", async () => {
+    await request(app).get("/v1/admin/governance").set(adminHeaders).expect(404);
+    const source = `director: tkanz
+committees:
+  design: { name: Design, director: jeanchen }
+  labrador: { name: Labrador, director: hbenko }`;
+    expect(parseGovernance(source)).toEqual({
+      director: "hbenko",
+      committees: [
+        { slug: "design", name: "Design", andrewId: "jeanchen" },
+        { slug: "labrador", name: "Labrador", andrewId: "yh4" },
+      ],
+    });
+    expect(() => parseGovernance(source.replace("jeanchen", "not an id"))).toThrow();
+    expect(() => parseGovernance("<html>Login</html>")).toThrow();
+  });
+
+  it("accepts a cycle limit and rejects fractions", async () => {
+    const body = { slug: "spring-2027", name: "Spring 2027" };
+    await request(app)
+      .post("/v1/admin/cycles")
+      .set(adminHeaders)
+      .send({ ...body, maxCommitteesPerApplicant: 1.5 })
+      .expect(422);
+    const created = await request(app)
+      .post("/v1/admin/cycles")
+      .set(adminHeaders)
+      .send({ ...body, maxCommitteesPerApplicant: 2 })
+      .expect(201);
+    expect(created.body.maxCommitteesPerApplicant).toBe(2);
+  });
+
   it("separates a directory title from a live Director of ScottyLabs appointment", async () => {
     const org = await seedStaff("appointadmin", { role: "org_admin" });
     const url = "/v1/admin/scottylabs-director";
@@ -81,6 +121,7 @@ describe("cycle and opening setup", () => {
 
     expect(cycleResponse.status).toBe(201);
     expect(cycleResponse.body.status).toBe("draft");
+    expect(cycleResponse.body.maxCommitteesPerApplicant).toBe(3);
 
     const teamResponse = await request(app).post("/v1/admin/teams").set(adminHeaders).send({
       slug: "design",
@@ -346,6 +387,30 @@ describe("cycle and opening setup", () => {
       updatedAt: new Date(),
     });
 
+    await request(app)
+      .post(`/v1/admin/cycles/${cycle.body.id}/transition`)
+      .set(adminHeaders)
+      .send({ status: "scheduled" })
+      .expect(422);
+    const [publishedRubric] = await testDb
+      .insert(rubric)
+      .values({
+        openingId: opening.body.id,
+        teamId: teamResponse.body.id,
+        version: 1,
+        status: "active",
+        createdBy: "cycle-admin",
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      })
+      .returning({ id: rubric.id });
+    await testDb.insert(rubricCriterion).values({
+      rubricId: publishedRubric!.id,
+      name: "Design",
+      position: 1,
+      minimumScore: 1,
+      maximumScore: 5,
+    });
     const scheduled = await request(app)
       .post(`/v1/admin/cycles/${cycle.body.id}/transition`)
       .set(adminHeaders)
@@ -468,6 +533,30 @@ describe("cycle and opening setup", () => {
       createdBy: "cycle-admin",
       createdAt: new Date(),
       updatedAt: new Date(),
+    });
+    await request(app)
+      .post(`/v1/admin/cycles/${cycle.body.id}/transition`)
+      .set(adminHeaders)
+      .send({ status: "scheduled" })
+      .expect(422);
+    const [publishedRubric] = await testDb
+      .insert(rubric)
+      .values({
+        openingId: opening.body.id,
+        teamId: teamResponse.body.id,
+        version: 1,
+        status: "active",
+        createdBy: "cycle-admin",
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      })
+      .returning({ id: rubric.id });
+    await testDb.insert(rubricCriterion).values({
+      rubricId: publishedRubric!.id,
+      name: "Design",
+      position: 1,
+      minimumScore: 1,
+      maximumScore: 5,
     });
     const scheduled = await request(app)
       .post(`/v1/admin/cycles/${cycle.body.id}/transition`)

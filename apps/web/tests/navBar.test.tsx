@@ -9,7 +9,7 @@ describe("role-aware navigation", () => {
     setSession(null);
     await renderApp("/recruit");
 
-    expect(await screen.findByRole("link", { name: "Explore" })).toBeDefined();
+    expect(await screen.findByRole("link", { name: "Home" })).toBeDefined();
     expect(screen.queryByRole("link", { name: "My application" })).toBeNull();
     expect(screen.queryByRole("link", { name: "Staff workspace" })).toBeNull();
     expect(screen.queryByRole("link", { name: "Admin setup" })).toBeNull();

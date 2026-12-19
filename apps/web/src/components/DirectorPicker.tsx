@@ -34,6 +34,7 @@ export function DirectorPicker({ defaults = [], cycle, openings, writable }: Pro
     lookup.reset();
   }
   const team = openings.find((o) => o.teamId === teamId);
+  const suggestedId = defaults.find((d) => d.teamId === teamId)?.andrewId;
   const person = lookup.data?.find((p) => p.id === selected);
   const existing = roster.data?.some((row) => row.id === selected && row.teamId === teamId);
   return (
@@ -73,7 +74,7 @@ export function DirectorPicker({ defaults = [], cycle, openings, writable }: Pro
             {cycle.name}. Each person must sign in to Recruit once.
           </p>
           <fieldset
-            disabled={grant.isPending}
+            disabled={grant.isPending || lookup.isPending}
             className="grid items-end gap-3 sm:grid-cols-[1fr_1fr_auto]"
           >
             <div className="grid gap-2">
@@ -119,6 +120,27 @@ export function DirectorPicker({ defaults = [], cycle, openings, writable }: Pro
               {lookup.isPending ? "Searching..." : "Find person"}
             </Button>
           </fieldset>
+          {suggestedId && query !== suggestedId ? (
+            <Button
+              type="button"
+              variant="outline"
+              disabled={grant.isPending || lookup.isPending}
+              onClick={() => {
+                clear();
+                setQuery(suggestedId);
+              }}
+            >
+              Use suggested Andrew ID ({suggestedId})
+            </Button>
+          ) : null}
+          {lookup.isError ? (
+            <p role="alert">Could not search for this person. Check the committee and try again.</p>
+          ) : null}
+          {grant.isError ? (
+            <p role="alert">
+              Could not assign this director. Refresh to check existing appointments.
+            </p>
+          ) : null}
           {lookup.data?.length === 0 ? (
             <p role="status">No match. Check their Andrew ID and ask them to sign in first.</p>
           ) : null}
@@ -130,6 +152,7 @@ export function DirectorPicker({ defaults = [], cycle, openings, writable }: Pro
                   <input
                     type="radio"
                     name="person"
+                    value={p.id}
                     checked={selected === p.id}
                     onChange={() => setSelected(p.id)}
                   />

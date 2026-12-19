@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 import { API_URL } from "./config.ts";
 import {
@@ -10,6 +10,17 @@ import {
   sessionCookie,
 } from "./db.ts";
 import { reviewFrame } from "./reviewFrame.ts";
+
+function horizontalOverflow(page: Page) {
+  return page.evaluate(() => {
+    const root = (
+      globalThis as unknown as {
+        document: { documentElement: { scrollWidth: number; clientWidth: number } };
+      }
+    ).document.documentElement;
+    return root.scrollWidth - root.clientWidth;
+  });
+}
 
 test.beforeEach(async () => {
   await resetDb();
@@ -29,8 +40,11 @@ test("a guest reads what is recruiting and is sent to sign in", async ({ page })
   await expect(committee).toBeVisible();
   await expect(committee.getByText(/product teams building for the CMU community/i)).toBeVisible();
 
-  await expect(page.getByText("02 / Choose committees")).toBeVisible();
+  await expect(page.getByText("02 / Shared questions")).toBeVisible();
   await reviewFrame(page, "01-public/01-open");
+  for (const item of await page.locator(".answers summary").all()) await item.click();
+  await expect(page.getByText(/edit a submitted application/i)).toBeVisible();
+  await reviewFrame(page, "01-public/04-expanded-faq");
   await page.getByRole("link", { name: "Sign in to apply" }).click();
   await expect(page).toHaveURL(/\/signin/);
   await expect(page.getByRole("button", { name: "Sign in with your Andrew ID" })).toBeVisible();
@@ -84,7 +98,7 @@ test("an unauthenticated visitor to the applicant surface keeps their destinatio
   // endpoints refuse on their own - but losing the destination here would
   // silently break every link into the applicant surface.
   await expect(page).toHaveURL(/\/signin\?redirect=%2Fapp%2Fdashboard$/);
-  await expect(page.getByText("/app/dashboard")).toBeVisible();
+  await expect(page.getByText(/you will be returned to the page you requested/i)).toBeVisible();
 });
 
 test("the API reports liveness", async ({ request }) => {
@@ -118,6 +132,8 @@ test("a signed-in applicant sees their dashboard against the real stack", async 
   await expect(page.getByRole("heading", { name: /hello, alice/i })).toBeVisible();
   await expect(page.getByText(/end to end recruitment/i).first()).toBeVisible();
   await expect(page.getByText(/have not started an application/i)).toBeVisible();
+  await expect(page.getByText(/end to end recruitment/i)).toHaveCount(1);
+  expect(await horizontalOverflow(page)).toBeLessThanOrEqual(1);
   await reviewFrame(page, "02-applicant/02-dashboard");
 });
 
@@ -179,17 +195,20 @@ test("an applicant answers both forms, reviews and submits", async ({ page, cont
   // the click.
   await expect(page.getByText(/your application has been submitted/i)).toBeVisible();
 
-  // And it is final: the shared answers are locked and the committee
-  // application is no longer editable.
   await page.goto("/app/apply/common");
-  await expect(page.getByText(/can no longer be changed/i)).toBeVisible();
   await expect(page.getByRole("button", { name: /save draft/i })).toBeHidden();
+  await page.getByRole("button", { name: "Edit answers" }).click();
+  await page.getByLabel(/your major/i).fill("Information Systems");
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await expect(page.getByText(/changes saved/i)).toBeVisible();
+  await page.reload();
+  await expect(page.getByText("Information Systems")).toBeVisible();
 
   await page.goto("/app/submissions");
   await expect(page.getByRole("row", { name: /labrador/i }).getByText("Submitted")).toBeVisible();
 });
 
-test("the deadline is enforced by the server, not the browser", async ({ page, context }) => {
+test("a closed cycle disables the submit button", async ({ page, context }) => {
   const seeded = await seedOpenCycle();
   await seedAlice();
   await context.addCookies([await sessionCookie(alice.sessionToken)]);
@@ -211,17 +230,9 @@ test("the deadline is enforced by the server, not the browser", async ({ page, c
   await page.getByRole("button", { name: /save draft/i }).click();
   await expect(page.getByText(/^Saved /)).toBeVisible();
 
-  // The deadline passes while the review page is open. The browser's copy of
-  // the cycle still says it is open, which is exactly the situation in which a
-  // client-side check would wave the submission through.
   await closeCycleDeadline(seeded.cycleId);
-
   await page.goto("/app/review");
-  await page.getByRole("button", { name: /submit my application/i }).click();
-
-  // The server's own refusal, word for word, so this cannot pass on some other
-  // element that happens to contain "deadline".
-  await expect(page.getByText("The deadline for this recruitment cycle has passed.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Applications closed" })).toBeDisabled();
   await reviewFrame(page, "02-applicant/11-deadline");
   await expect(page.getByText(/your application has been submitted/i)).toBeHidden();
 });
@@ -264,14 +275,7 @@ test("every applicant page fits a phone without sideways scrolling", async ({ pa
      * compile. A local type for the two properties this needs keeps the
      * narrower setting everywhere else.
      */
-    const overflow = await page.evaluate(() => {
-      const root = (
-        globalThis as unknown as {
-          document: { documentElement: { scrollWidth: number; clientWidth: number } };
-        }
-      ).document.documentElement;
-      return root.scrollWidth - root.clientWidth;
-    });
+    const overflow = await horizontalOverflow(page);
 
     /*
      * A page that scrolls sideways on a phone is a page where buttons sit off
@@ -300,14 +304,7 @@ test("a long form with every question type fits a phone", async ({ page, context
   await expect(page.getByText(/PDF, PNG or JPEG, up to 10MB/i)).toBeVisible();
   await reviewFrame(page, "06-mobile/04-question-types");
 
-  const overflow = await page.evaluate(() => {
-    const root = (
-      globalThis as unknown as {
-        document: { documentElement: { scrollWidth: number; clientWidth: number } };
-      }
-    ).document.documentElement;
-    return root.scrollWidth - root.clientWidth;
-  });
+  const overflow = await horizontalOverflow(page);
 
   // A long form is where overflow shows up: a wide select, a long label, or a
   // radio group that will not wrap.
@@ -389,7 +386,7 @@ test("a file uploads, commits, and survives a reload", async ({ page, context })
   /*
    * The whole three-step flow in a real browser.
    *
-   * Presign, a genuine PUT to the storage URL, then commit — none of which the
+   * Presign, a genuine PUT to the storage URL, then commit â€” none of which the
    * jsdom tests exercise against a real server, and the PUT in particular is
    * the step that cannot be mocked honestly: it goes to an origin that is not
    * the API.
@@ -415,7 +412,7 @@ test("a file uploads, commits, and survives a reload", async ({ page, context })
    *
    * The answer stores an opaque file id, so the name has to come back from the
    * download endpoint. If that is broken, a returning applicant sees a bare
-   * uuid and cannot tell which file is attached — or whether one is.
+   * uuid and cannot tell which file is attached â€” or whether one is.
    */
   await expect(page.getByText("resume.pdf")).toBeVisible();
 });

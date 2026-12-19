@@ -1,0 +1,255 @@
+import { useState } from "react";
+import { toast } from "react-toastify";
+
+import { Button } from "@/components/ui/button";
+import { $api } from "@/lib/apiClient";
+
+const labels = {
+  offered: "Accepted",
+  waitlisted: "Waitlisted",
+  rejected: "Rejected",
+  pending: "Pending",
+};
+const actions = { offered: "Accept", waitlisted: "Waitlist", rejected: "Reject", pending: "Undo" };
+const colors = {
+  offered: "bg-emerald-50 text-emerald-900",
+  waitlisted: "bg-amber-50 text-amber-900",
+  rejected: "bg-rose-50 text-rose-900",
+  pending: "bg-slate-100 text-slate-700",
+};
+type Scope = { cycleId: string; teamId: string };
+
+function Badge({ outcome }: { outcome: keyof typeof labels }) {
+  return (
+    <span className={`rounded-full px-2 py-1 text-xs font-medium ${colors[outcome]}`}>
+      {labels[outcome]}
+    </span>
+  );
+}
+export function CommitteeDecisions(props: Scope) {
+  const [open, setOpen] = useState(false);
+  return (
+    <details
+      className="my-4 rounded-2xl border bg-white p-5"
+      onToggle={(event) => setOpen(event.currentTarget.open)}
+    >
+      <summary className="cursor-pointer font-semibold">Committee decisions</summary>
+      {open && <DecisionRows {...props} />}
+    </details>
+  );
+}
+
+function DecisionRows({ cycleId, teamId }: Scope) {
+  const [search, setSearch] = useState("");
+  const board = $api.useQuery(
+    "get",
+    "/cycles/{cycleId}/teams/{teamId}/decisions",
+    { params: { path: { cycleId, teamId } } },
+    { gcTime: 0 },
+  );
+  const save = $api.useMutation(
+    "patch",
+    "/cycles/{cycleId}/teams/{teamId}/decisions/{applicationId}",
+    {
+      onSuccess: () => {
+        toast.success("Decision updated.");
+      },
+      onError: () => {
+        toast.error("Could not update this decision. Check the latest status and try again.");
+      },
+      onSettled: async () => {
+        await board.refetch();
+      },
+    },
+  );
+  if (board.isError) return <p role="alert">Could not load committee decisions.</p>;
+  if (!board.data) return <p>Loading decisions…</p>;
+  const { rows, editable } = board.data;
+  if (!rows.length) return <p className="mt-3 text-sm">No eligible applications yet.</p>;
+  const filtered = rows.filter((row) =>
+    row.name.toLowerCase().includes(search.trim().toLowerCase()),
+  );
+  return (
+    <div className="mt-4 space-y-3 text-sm">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p role="status">
+          {rows.filter((r) => r.outcome === "pending").length} of {rows.length} awaiting a decision
+        </p>
+        <Button variant="outline" onClick={() => void board.refetch()}>
+          Refresh decisions
+        </Button>
+      </div>
+      <p className="text-muted-foreground">
+        {editable
+          ? "Changes stay private until the Director of ScottyLabs releases all committees’ decisions together."
+          : "Decisions can only be edited during review, before release."}
+      </p>
+      <input
+        type="search"
+        aria-label="Find an applicant for a decision"
+        placeholder="Find an applicant"
+        className="w-full rounded-lg border p-2"
+        value={search}
+        onChange={(e) => setSearch(e.target.value)}
+      />
+      {!filtered.length && <p>No matching applicants.</p>}
+      <ul className="divide-y">
+        {filtered.map((row) => (
+          <li
+            key={row.applicationId}
+            className="flex flex-wrap items-center justify-between gap-3 py-3"
+          >
+            <div>
+              <strong className="mr-2">{row.name}</strong>
+              <Badge outcome={row.outcome} />
+              {row.otherOffers.length > 0 && (
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Also offered by {row.otherOffers.join(", ")}
+                </p>
+              )}
+            </div>
+            {editable && (
+              <div
+                role="group"
+                aria-label={`Decision for ${row.name}`}
+                className="flex flex-wrap gap-2"
+              >
+                {(["offered", "waitlisted", "rejected", "pending"] as const)
+                  .filter((v) => v !== row.outcome)
+                  .map((v) => (
+                    <Button
+                      key={v}
+                      variant={v === "pending" ? "ghost" : "outline"}
+                      size="sm"
+                      disabled={save.isPending}
+                      onClick={() =>
+                        save.mutate({
+                          params: { path: { cycleId, teamId, applicationId: row.applicationId } },
+                          body: { outcome: v, expected: row.outcome },
+                        })
+                      }
+                    >
+                      {actions[v]}
+                    </Button>
+                  ))}
+              </div>
+            )}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+export function ReleaseDecisions({ cycleId, name }: { cycleId: string; name: string }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <details
+      className="mt-2 rounded-2xl border bg-white p-4 text-sm"
+      onToggle={(e) => setOpen(e.currentTarget.open)}
+    >
+      <summary className="cursor-pointer font-semibold">Review and release decisions</summary>
+      {open && <Overview cycleId={cycleId} name={name} />}
+    </details>
+  );
+}
+
+function Overview({ cycleId, name }: { cycleId: string; name: string }) {
+  const params = { path: { cycleId } };
+  const board = $api.useQuery("get", "/cycles/{cycleId}/decisions", { params }, { gcTime: 0 });
+  const release = $api.useMutation("post", "/cycles/{cycleId}/decisions/release", {
+    onSuccess: () => {
+      toast.success("Results are now visible to applicants.");
+    },
+    onError: () => {
+      toast.error("Release failed. Refresh and check all committees have finished.");
+    },
+    onSettled: async () => {
+      await board.refetch();
+    },
+  });
+  if (board.isError) return <p role="alert">Could not load decisions.</p>;
+  if (!board.data) return <p>Loading…</p>;
+  const { released, editable, rows } = board.data;
+  const pending = rows.reduce((sum, r) => sum + r.pending, 0);
+  const count = rows.reduce((sum, r) => sum + r.pending + r.offered + r.waitlisted + r.rejected, 0);
+  return (
+    <div className="mt-4 space-y-3">
+      <p role="status">
+        {released
+          ? "Released to applicants"
+          : !editable
+            ? "Start review before releasing decisions."
+            : !count
+              ? "No submitted applications."
+              : pending
+                ? `${pending} of ${count} applications still need decisions.`
+                : "All committees are ready."}
+      </p>
+      <ul className="divide-y">
+        {rows.map((r) => (
+          <li key={r.committee} className="py-2">
+            <strong>{r.committee}</strong>
+            <p className="text-muted-foreground">
+              {r.offered} accepted · {r.waitlisted} waitlisted · {r.rejected} rejected · {r.pending}{" "}
+              pending
+            </p>
+          </li>
+        ))}
+      </ul>
+      {!released && (
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" onClick={() => void board.refetch()}>
+            Refresh
+          </Button>
+          <Button
+            disabled={!editable || !!pending || !count || release.isPending}
+            onClick={() => {
+              if (
+                window.confirm(
+                  `Release all ${count} decisions for ${name}? All applicants will see their results in Recruit immediately. This cannot be undone.`,
+                )
+              )
+                release.mutate({ params });
+            }}
+          >
+            Release all decisions
+          </Button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function ApplicantResults() {
+  const results = $api.useQuery("get", "/me/decisions", {}, { gcTime: 0 });
+  if (results.isError)
+    return (
+      <p role="alert">
+        We couldn’t load your results.{" "}
+        <Button variant="link" onClick={() => void results.refetch()}>
+          Try again
+        </Button>
+      </p>
+    );
+  if (!results.data?.length) return null;
+  return (
+    <section className="my-5 rounded-2xl border bg-white p-5">
+      <h2 className="text-lg font-semibold">Your decisions</h2>
+      <ul className="mt-3 divide-y">
+        {results.data.map((row) => (
+          <li
+            key={row.applicationId}
+            className="flex flex-wrap items-center justify-between gap-2 py-3"
+          >
+            <div>
+              <strong>{row.committee}</strong>
+              <p className="text-sm text-muted-foreground">{row.cycle}</p>
+            </div>
+            <Badge outcome={row.outcome} />
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}

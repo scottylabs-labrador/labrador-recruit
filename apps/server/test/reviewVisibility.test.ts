@@ -304,7 +304,7 @@ describe("reviews: independent review, in SQL", () => {
     expect(await visible("lhaddad", "read", "Review", review)).toEqual(
       await reviewsBy(["lhaddad", apps.aquinnLabrador]),
     );
-    expect(await visible("lhaddad", "readPeerReview", "Review", review)).toEqual([]);
+    expect(await visible("lhaddad", "readPeerReview", "Review", review)).toBe("not permitted");
   });
 
   it("does not unblind on a draft, however much of it is written", async () => {
@@ -313,23 +313,16 @@ describe("reviews: independent review, in SQL", () => {
       .set({ recommendation: "yes", comments: "Nearly done." })
       .where(eq(review.reviewerId, "lhaddad"));
 
-    expect(await visible("lhaddad", "readPeerReview", "Review", review)).toEqual([]);
+    expect(await visible("lhaddad", "readPeerReview", "Review", review)).toBe("not permitted");
   });
 
-  it("unblinds the peer's review once the caller submits, on that application only", async () => {
+  it("keeps peer reviews private after submission", async () => {
     await testDb
       .update(review)
       .set({ status: "submitted", submittedAt: now })
       .where(eq(review.reviewerId, "lhaddad"));
 
-    /*
-     * `osorensen` also reviewed `bpark`, which `lhaddad` is not on. Submitting
-     * on aquinn opens aquinn's reviews and nothing else of the committee's,
-     * and never Design's review of the same person.
-     */
-    expect(await visible("lhaddad", "readPeerReview", "Review", review)).toEqual(
-      await reviewsBy(["lhaddad", apps.aquinnLabrador], ["osorensen", apps.aquinnLabrador]),
-    );
+    expect(await visible("lhaddad", "readPeerReview", "Review", review)).toBe("not permitted");
   });
 });
 

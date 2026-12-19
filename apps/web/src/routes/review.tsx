@@ -27,7 +27,7 @@ function ReviewQueuePage() {
     "get",
     "/cycles/{cycleId}/review/assignments",
     { params: { path: { cycleId: activeCycle?.id ?? "" } } },
-    { enabled: activeCycle !== undefined, refetchInterval: 5000 },
+    { enabled: activeCycle !== undefined },
   );
 
   const board = surfaces.data?.boardReviewer === true;
@@ -156,21 +156,14 @@ function ReviewQueuePage() {
         <>
           {completed > 0 && (
             <section className="mt-6 rounded-xl border bg-white p-5">
-              <h2 className="font-semibold">Your rankings</h2>
+              <h2 className="font-semibold">Your submitted scores</h2>
               <p className="mt-1 text-sm text-slate-600">
-                Each committee and rubric version has its own ranking. We multiply each score by its
-                weight, then divide the sum by the total weight. Ties share a rank. Open a review to
-                see the scores.
+                These weighted scores reflect only your own reviews. Open a review to see the
+                individual scores.
               </p>
               <ol className="mt-3 divide-y">
                 {list
                   .filter((item) => item.ranking)
-                  .sort(
-                    (a, b) =>
-                      a.teamName.localeCompare(b.teamName) ||
-                      a.ranking!.rubricVersion - b.ranking!.rubricVersion ||
-                      a.ranking!.place - b.ranking!.place,
-                  )
                   .map((item) => (
                     <li key={item.assignmentId}>
                       <Link
@@ -180,8 +173,8 @@ function ReviewQueuePage() {
                         className="flex flex-wrap items-center justify-between gap-2 py-3 text-sm hover:underline"
                       >
                         <span>
-                          #{item.ranking!.place} ? {item.teamName} ? Rubric v
-                          {item.ranking!.rubricVersion} ? Review {item.assignmentId.slice(0, 8)}
+                          {item.teamName} ? Rubric v{item.ranking!.rubricVersion} ? Review{" "}
+                          {item.assignmentId.slice(0, 8)}
                         </span>
                         <strong>Score {item.ranking!.score}</strong>
                       </Link>

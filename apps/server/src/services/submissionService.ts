@@ -463,7 +463,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
  * Driven by the definitions instead, and anything that is not a canonical uuid
  * is a hard failure rather than a value quietly passed over.
  */
-function fileRefs(
+export function fileRefs(
   definitions: readonly QuestionDefinition[],
   answers: AnswerMap,
 ): { ids: string[]; malformed: string[] } {
@@ -522,7 +522,7 @@ async function pruneHiddenAnswers(
  * Returns null when the form does not exist or has no published version, which
  * the caller turns into the right refusal for its context.
  */
-async function validateResponseFor(opts: {
+export async function validateResponseFor(opts: {
   cycleId: string;
   openingId?: string;
   profileId?: string;

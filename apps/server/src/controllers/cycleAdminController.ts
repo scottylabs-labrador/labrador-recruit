@@ -142,6 +142,15 @@ export class CycleAdminController extends Controller {
     );
   }
 
+  @Get("governance")
+  @Security(OIDC_AUTH)
+  @Security(BEARER_AUTH)
+  async governance(
+    @Request() req: ExpressRequest,
+  ): Promise<{ director: string; committees: { slug: string; name: string; andrewId: string }[] }> {
+    return cycleAdminService.governance(await getAbilityFor(req, null));
+  }
+
   @Get("scottylabs-director")
   @Security(OIDC_AUTH)
   @Security(BEARER_AUTH)

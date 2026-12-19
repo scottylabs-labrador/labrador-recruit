@@ -1,8 +1,10 @@
 import type { AnswerMap, AnswerValue, QuestionDefinition } from "@recruit/common";
+import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { DynamicFormRenderer } from "@/components/forms/DynamicFormRenderer";
 import { Button } from "@/components/ui/button.tsx";
+import { apiFetch } from "@/lib/apiClient";
 import { formatTimestamp } from "@/lib/formatDate.ts";
 
 /**
@@ -30,6 +32,8 @@ export interface ApplicationFormProps {
   initialRevision: number;
   /** Read-only, with this sentence saying why. Locked means unchangeable, not invisible. */
   readOnlyReason: string | null;
+  amendTarget?: string;
+  next?: React.ReactNode;
   save: (
     revision: number,
     answers: { questionKey: string; value: AnswerValue }[],
@@ -72,7 +76,53 @@ export function ApplicationForm(props: ApplicationFormProps) {
   const dirty = useRef<Set<string>>(new Set());
   const [dirtyCount, setDirtyCount] = useState(0);
 
-  const readOnly = props.readOnlyReason !== null;
+  const [editing, setEditing] = useState(false);
+  const queryClient = useQueryClient();
+  const original = useRef(props.initialAnswers);
+  const latest = useRef(answers);
+  const readOnly = props.readOnlyReason !== null && !editing;
+
+  async function amend() {
+    if (!props.amendTarget || isSaving) return;
+    setFailure(null);
+    setIsSaving(true);
+    try {
+      const { data, error } = await apiFetch.PATCH("/me/submitted-responses/{target}", {
+        params: { path: { target: props.amendTarget } },
+        body: {
+          revision,
+          answers: Object.entries(answers).map(([questionKey, value]) => ({ questionKey, value })),
+        },
+      });
+      if (!data) {
+        const problem: unknown = error;
+        setFailure(
+          typeof problem === "object" &&
+            problem !== null &&
+            "message" in problem &&
+            typeof problem.message === "string"
+            ? problem.message
+            : "Could not update this submission. Check your answers.",
+        );
+        return;
+      }
+      setRevision(data.revision);
+      original.current = answers;
+      dirty.current.clear();
+      setDirtyCount(0);
+      setEditing(false);
+      setLastSavedAt(data.savedAt);
+      await queryClient.invalidateQueries({ queryKey: ["get", "/me/common-response"] });
+      await queryClient.invalidateQueries({
+        queryKey: ["get", "/me/applications/{applicationId}"],
+      });
+      await queryClient.invalidateQueries({ queryKey: ["review", "application"] });
+    } catch {
+      setFailure("Check your connection and try again.");
+    } finally {
+      setIsSaving(false);
+    }
+  }
 
   const flush = useCallback(async () => {
     if (dirty.current.size === 0 || isSaving || conflict !== null) {
@@ -97,10 +147,19 @@ export function ApplicationForm(props: ApplicationFormProps) {
        * next save. Clearing the whole set would silently drop it.
        */
       for (const key of keys) {
-        dirty.current.delete(key);
+        if (latest.current[key] === answers[key]) dirty.current.delete(key);
       }
       setDirtyCount(dirty.current.size);
       setRevision(result.revision ?? revision);
+      void queryClient.invalidateQueries({ queryKey: ["review", "application"] });
+      void queryClient.invalidateQueries({
+        queryKey: ["get", "/me/common-response"],
+        refetchType: "none",
+      });
+      void queryClient.invalidateQueries({
+        queryKey: ["get", "/me/applications/{applicationId}"],
+        refetchType: "none",
+      });
       setLastSavedAt(result.savedAt ?? new Date().toISOString());
       return;
     }
@@ -113,7 +172,7 @@ export function ApplicationForm(props: ApplicationFormProps) {
     }
 
     setFailure(result.message ?? "Could not save your draft. Check your connection.");
-  }, [answers, conflict, isSaving, props, revision]);
+  }, [answers, conflict, isSaving, props, queryClient, revision]);
 
   /*
    * Autosave on a pause, and only when something actually changed.
@@ -123,17 +182,18 @@ export function ApplicationForm(props: ApplicationFormProps) {
    * scheduled once and never again.
    */
   useEffect(() => {
-    if (readOnly || dirtyCount === 0 || conflict !== null) {
+    if (readOnly || editing || dirtyCount === 0 || conflict !== null) {
       return;
     }
     const timer = setTimeout(() => {
       void flush();
     }, AUTOSAVE_IDLE_MS);
     return () => clearTimeout(timer);
-  }, [conflict, dirtyCount, flush, readOnly]);
+  }, [conflict, dirtyCount, editing, flush, readOnly]);
 
   function change(questionKey: string, value: AnswerValue) {
-    setAnswers((current) => ({ ...current, [questionKey]: value }));
+    latest.current = { ...latest.current, [questionKey]: value };
+    setAnswers(latest.current);
     dirty.current.add(questionKey);
     setDirtyCount(dirty.current.size);
   }
@@ -150,6 +210,12 @@ export function ApplicationForm(props: ApplicationFormProps) {
       {readOnly ? (
         <div className="mt-6 rounded-[10px] border border-border bg-muted/40 p-4">
           <p className="text-sm leading-6">{props.readOnlyReason}</p>
+          {props.amendTarget && (
+            <Button className="mt-3" disabled={isSaving} onClick={() => setEditing(true)}>
+              Edit answers
+            </Button>
+          )}
+          {lastSavedAt && <p role="status">Changes saved {formatTimestamp(lastSavedAt)}.</p>}
         </div>
       ) : null}
 
@@ -176,16 +242,37 @@ export function ApplicationForm(props: ApplicationFormProps) {
         </div>
       )}
 
-      <div className="mt-8">
+      <fieldset disabled={editing && isSaving} className="mt-8 min-w-0">
         <DynamicFormRenderer
           questions={props.questions}
           answers={answers}
           mode={readOnly ? "readonly" : "edit"}
           onChange={change}
         />
-      </div>
+      </fieldset>
 
-      {readOnly ? null : (
+      {editing ? (
+        <div className="mt-8 flex flex-wrap gap-3">
+          <Button disabled={isSaving || !dirtyCount} onClick={() => void amend()}>
+            Save changes
+          </Button>
+          <Button
+            disabled={isSaving}
+            variant="outline"
+            onClick={() => {
+              latest.current = original.current;
+              setAnswers(original.current);
+              dirty.current.clear();
+              setDirtyCount(0);
+              setFailure(null);
+              setEditing(false);
+            }}
+          >
+            Cancel
+          </Button>
+          <p className="w-full text-sm">Your original submission stays in place until you save.</p>
+        </div>
+      ) : readOnly ? null : (
         <div className="mt-10 flex flex-wrap items-center gap-4 border-t border-border pt-6">
           <Button onClick={() => void flush()} disabled={isSaving || dirtyCount === 0}>
             {isSaving ? "Saving…" : "Save draft"}
@@ -205,6 +292,9 @@ export function ApplicationForm(props: ApplicationFormProps) {
                   : `Saved ${formatTimestamp(lastSavedAt)}.`}
           </p>
         </div>
+      )}
+      {!readOnly && !editing && dirtyCount === 0 && !isSaving && (
+        <div className="mt-5">{props.next}</div>
       )}
     </div>
   );

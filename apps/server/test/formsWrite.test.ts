@@ -432,7 +432,16 @@ describe("publishing", () => {
     expect(res.status).toBe(404);
   });
 
+  it("locks shared questions after the cycle opens", async () => {
+    const admin = await seedStaff("dadmin", { role: "org_admin" });
+    expect((await addQuestion(admin.headers, SHORT_TEXT, commonForm)).status).toBe(409);
+  });
+
   it("lets an organization admin publish the common form", async () => {
+    await testDb
+      .update(recruitmentCycle)
+      .set({ status: "draft" })
+      .where(eq(recruitmentCycle.id, cycleId));
     const admin = await seedStaff("dadmin", { role: "org_admin" });
     const created = await addQuestion(admin.headers, SHORT_TEXT, commonForm);
     expect(created.status).toBe(201);
@@ -448,6 +457,10 @@ describe("publishing", () => {
   });
 
   it("lets a committee director edit but not publish the common form", async () => {
+    await testDb
+      .update(recruitmentCycle)
+      .set({ status: "draft" })
+      .where(eq(recruitmentCycle.id, cycleId));
     const boss = await director();
     expect((await addQuestion(boss.headers, SHORT_TEXT, commonForm)).status).toBe(201);
     await request(app)

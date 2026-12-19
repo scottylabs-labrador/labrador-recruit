@@ -72,6 +72,7 @@ interface ProfileView {
   cycleName: string;
   closesAt: string | null;
   commonLocked: boolean;
+  accepting?: boolean;
 }
 
 /**
@@ -103,6 +104,22 @@ export class MeController extends Controller {
   @SuccessResponse(200)
   async getProfile(@Request() req: ExpressRequest): Promise<ProfileView> {
     return await applicationService.getProfile(await callerId(req));
+  }
+
+  @Patch("submitted-responses/{target}")
+  @Security(OIDC_AUTH)
+  @Security(BEARER_AUTH)
+  async amendResponse(
+    @Request() req: ExpressRequest,
+    @Path() target: string,
+    @Body() body: DraftBody,
+  ): Promise<DraftSaved> {
+    return await applicationService.amendResponse(
+      await callerId(req),
+      target,
+      body.revision,
+      body.answers,
+    );
   }
 
   @Get("applications")

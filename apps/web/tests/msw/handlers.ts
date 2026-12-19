@@ -147,6 +147,7 @@ type ReviewerDraft = {
 };
 
 type ReviewerAssignmentDetail = {
+  editDeadline?: string | null;
   assignmentId: string;
   teamName: string;
   submittedAt: string | null;
@@ -521,7 +522,10 @@ export const handlers = [
       reviewDraftCalls.push(body);
       const detail = reviewDetails.get(id);
       if (!detail) return HttpResponse.json({ message: "Not found" }, { status: 404 });
-      detail.review = { ...body, id: "review-1", status: "draft", submittedAt: null };
+      detail.review =
+        detail.review?.status === "submitted"
+          ? { ...detail.review, ...body }
+          : { ...body, id: "review-1", status: "draft", submittedAt: null };
       return HttpResponse.json(detail);
     },
   ),
@@ -540,9 +544,8 @@ export const handlers = [
         status: "submitted",
         submittedAt: "2027-01-22T18:00:00.000Z",
       };
-      detail.peerReviews = [
-        { ...body, submittedAt: "2027-01-22T17:00:00.000Z", comments: "Peer review notes" },
-      ];
+      detail.peerReviews = [];
+      detail.editDeadline = new Date(Date.now() + 86400000).toISOString();
       reviewAssignments = reviewAssignments.map((item) =>
         item.assignmentId === id
           ? { ...item, status: "submitted", reviewStatus: "submitted" }
@@ -571,6 +574,8 @@ export const handlers = [
   ),
 
   http.get(`${API}/v1/openings`, () => HttpResponse.json(openings)),
+
+  http.get(`${API}/v1/me/decisions`, () => HttpResponse.json([])),
 
   http.get(`${API}/v1/me/profile`, () =>
     profile === null

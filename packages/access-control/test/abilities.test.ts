@@ -376,14 +376,7 @@ describe("independent review, the cross-row rule", () => {
     }),
   );
 
-  it("hides a peer's review until the caller has submitted their own", () => {
-    /*
-     * The rule this platform's credibility rests on: a reviewer must not see
-     * another reviewer's scores, recommendation or comments before submitting
-     * their own. Only a **submitted** review unblinds — a draft does not, and
-     * the context that builds `unblindedApplicationIds` is where that is
-     * enforced.
-     */
+  it("hides peer reviews on drafts", () => {
     expect(
       blinded.can(
         "readPeerReview",
@@ -396,7 +389,7 @@ describe("independent review, the cross-row rule", () => {
     ).toBe(false);
   });
 
-  it("shows a peer's review once the caller has submitted", () => {
+  it("still hides a peer's review once the caller has submitted", () => {
     expect(
       unblinded.can(
         "readPeerReview",
@@ -406,10 +399,10 @@ describe("independent review, the cross-row rule", () => {
           reviewerId: "osorensen",
         }),
       ),
-    ).toBe(true);
+    ).toBe(false);
   });
 
-  it("unblinds only the application the caller submitted on", () => {
+  it("keeps all other applications private", () => {
     // Submitting one review does not open the rest of the committee's.
     expect(
       unblinded.can(

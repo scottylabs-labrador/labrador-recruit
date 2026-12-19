@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { toast } from "react-toastify";
 
 import { ApplicationCard } from "@/components/applicant/ApplicationCard.tsx";
+import { ApplicantResults } from "@/components/Decisions.tsx";
 import { RecruitArt } from "@/components/recruit/RecruitArt.tsx";
 import { Skeleton } from "@/components/ui/skeleton.tsx";
 import { $api } from "@/lib/apiClient";
@@ -84,14 +85,16 @@ function DashboardPage() {
           </Link>
         </div>
         <RecruitArt scene="calendar" />
+        <ApplicantResults />
       </div>
     );
   }
 
   const list = applications.data ?? [];
-  const submitted = list.filter((row) => row.submittedAt !== null).length;
+  const active = list.filter((row) => row.status !== "Withdrawn");
+  const submitted = active.filter((row) => row.submittedAt !== null).length;
   const limit = cycle.data?.maxCommitteesPerApplicant ?? null;
-  const atLimit = limit !== null && list.length >= limit;
+  const atLimit = limit !== null && active.length >= limit;
 
   return (
     <div className="mx-auto w-full max-w-[1400px] px-6 py-10">
@@ -106,27 +109,28 @@ function DashboardPage() {
         <RecruitArt scene="welcome" className="staff-art" />
       </header>
 
+      <ApplicantResults />
       <section aria-labelledby="progress" className="mt-8 rounded-2xl border bg-card p-5">
         <h2 id="progress" className="text-sm font-semibold">
           Your progress
         </h2>
-        {list.length > 0 && (
+        {active.length > 0 && (
           <progress
             className="mt-3 h-2 w-full accent-primary"
             aria-label="Applications submitted"
             value={submitted}
-            max={list.length}
+            max={active.length}
           />
         )}
-        {list.length === 0 ? (
+        {active.length === 0 ? (
           <p className="mt-2 max-w-[62ch] text-[0.95rem] leading-7 text-muted-foreground">
-            You have not started an application yet. Pick the committees you are interested in, then
-            answer the shared questions once and each committee&rsquo;s own questions.
+            You have not started an application yet. Answer the shared questions once, choose your
+            committees, then complete each section before submitting everything together.
           </p>
         ) : (
           <p className="mt-2 text-[0.95rem] leading-7 text-muted-foreground">
-            {submitted} of {list.length} application{list.length === 1 ? "" : "s"} submitted.
-            {submitted === list.length
+            {submitted} of {active.length} application{active.length === 1 ? "" : "s"} submitted.
+            {submitted === active.length
               ? " Nothing is left to send."
               : " Unsubmitted drafts are not seen by any committee."}
           </p>
@@ -135,10 +139,10 @@ function DashboardPage() {
 
       {list.length === 0 ? (
         <Link
-          to="/app/committees"
+          to="/app/apply/common"
           className="mt-6 inline-flex h-10 items-center justify-center rounded-lg bg-primary px-5 text-sm font-medium text-primary-foreground"
         >
-          Browse committees
+          Start with shared questions
         </Link>
       ) : (
         <>

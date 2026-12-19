@@ -163,7 +163,7 @@ describe("the student dashboard", () => {
     await renderApp("/app/dashboard");
 
     expect(await screen.findByText(/have not started an application/i)).toBeDefined();
-    expect(await screen.findByRole("link", { name: /browse committees/i })).toBeDefined();
+    expect(await screen.findByRole("link", { name: /start with shared questions/i })).toBeDefined();
   });
 
   it("offers another committee while the applicant is under the limit", async () => {

@@ -32,7 +32,7 @@ function useRankings(cycleId: string, teamId: string) {
     ENDPOINT,
     { params: { path: { cycleId, teamId } } },
     {
-      refetchInterval: (query) => (query.state.status === "error" ? false : 5000),
+      refetchOnWindowFocus: false,
       gcTime: 0,
     },
   );
@@ -161,8 +161,17 @@ export function CommitteeRankings({ cycleId, teamId, filters }: Props) {
               Overall rankings
             </h2>
             <p className="mt-1 text-sm text-muted-foreground">
-              All committee applications this cycle. Live totals refresh every 5 seconds.
+              Save a snapshot to revisit the rankings as they stand now, even after more reviews
+              come in.
             </p>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={query.isFetching || busy}
+              onClick={() => void query.refetch()}
+            >
+              {query.isFetching ? "Refreshing…" : "Refresh totals"}
+            </Button>
           </div>
           <form
             className="flex flex-wrap items-end gap-2"
@@ -233,7 +242,7 @@ export function CommitteeRankings({ cycleId, teamId, filters }: Props) {
               disabled={busy || dirty || !board.rows.length}
               onClick={() => save.mutate({ params })}
             >
-              {save.isPending ? "Saving…" : "Save rankings"}
+              {save.isPending ? "Saving…" : "Save snapshot"}
             </Button>
           )}
           <Button

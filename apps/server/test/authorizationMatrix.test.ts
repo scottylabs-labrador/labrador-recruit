@@ -256,7 +256,19 @@ describe("creating forms", () => {
     expect(res.status).toBe(404);
   });
 
-  it("lets only an org admin create the common form", async () => {
+  it("prevents creating shared questions once recruitment is open", async () => {
+    await request(app)
+      .post(`/v1/cycles/${cycleId}/forms`)
+      .set(orgAdminHeaders)
+      .send({ useTemplate: true })
+      .expect(409);
+  });
+
+  it("lets only an org admin create the common form before opening", async () => {
+    await testDb
+      .update(recruitmentCycle)
+      .set({ status: "draft" })
+      .where(eq(recruitmentCycle.id, cycleId));
     const forbidden = await request(app)
       .post(`/v1/cycles/${cycleId}/forms`)
       .set(headers.director)

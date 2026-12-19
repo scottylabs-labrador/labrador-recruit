@@ -202,7 +202,6 @@ describe("the review tables, specifically", () => {
     ["a committee director", "read", "CandidateProfile"],
     ["a reviewer", "read", "Rubric"],
     ["a reviewer", "read", "Review"],
-    ["a reviewer", "readPeerReview", "Review"],
     ["a reviewer", "read", "CandidateProfile"],
   ] as const)("%s compiles %s %s", (persona, action, subject) => {
     expect(attempt(defineAbilityFor(PERSONAS[persona]!), action, subject)).toBe("compiled");

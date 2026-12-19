@@ -89,12 +89,16 @@ function CycleFormsPage() {
           <div>
             <h2 className="font-semibold">Shared questions</h2>
             <p className="text-sm text-muted-foreground">
-              Applicants answer these once for all committees.
+              Start with two editable example questions. Applicants answer once for all committees.
+              The Director of ScottyLabs approves the shared questions by publishing them before
+              recruitment opens.
             </p>
           </div>
           <Button
             disabled={createForm.isPending}
-            onClick={() => createForm.mutate({ params: { path: { cycleId } }, body: {} })}
+            onClick={() =>
+              createForm.mutate({ params: { path: { cycleId } }, body: { useTemplate: true } })
+            }
           >
             Create shared form
           </Button>

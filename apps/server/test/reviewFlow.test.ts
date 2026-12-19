@@ -214,7 +214,7 @@ describe("reviewer flow", () => {
     await request(app).get(detail).set(advisor.headers).expect(404);
   });
 
-  it("denies an assignment probe, keeps peers hidden on draft, then unblinds after submit", async () => {
+  it("denies an assignment probe, keeps peers hidden before and after submit", async () => {
     const noAssignment = await request(app)
       .get(`/v1/cycles/${cycleId}/review/assignments/${assignmentId}`)
       .set(unassignedReviewerHeaders);
@@ -274,10 +274,8 @@ describe("reviewer flow", () => {
       });
     expect(submitted.status).toBe(200);
     expect(submitted.body.review.status).toBe("submitted");
-    expect(submitted.body.peerReviews).toHaveLength(1);
-    expect(submitted.body.peerReviews[0].comments).toBe("Synthetic peer comment");
-    expect(submitted.body.peerReviews[0].comments).not.toBe("Draft peer comment");
-    expect(submitted.body.peerReviews[0]).not.toHaveProperty("reviewerId");
+    expect(submitted.body.peerReviews).toEqual([]);
+    expect(submitted.body.editDeadline).toBeTruthy();
 
     const queue = await request(app)
       .get(`/v1/cycles/${cycleId}/review/assignments`)
@@ -305,6 +303,25 @@ describe("reviewer flow", () => {
       .from(auditEvent)
       .where(eq(auditEvent.subjectId, edit.body.review.id));
     expect(edits.map((row) => row.action)).toContain("review.edited");
+
+    await testDb
+      .update(recruitmentCycle)
+      .set({ reviewClosesAt: null })
+      .where(eq(recruitmentCycle.id, cycleId));
+    const locked = await request(app)
+      .get("/v1/cycles/" + cycleId + "/review/assignments/" + assignmentId)
+      .set(reviewerHeaders);
+    expect(locked.body.editDeadline).toBeNull();
+    const denied = await request(app)
+      .patch("/v1/cycles/" + cycleId + "/review/assignments/" + assignmentId + "/draft")
+      .set(reviewerHeaders)
+      .send({
+        scores: [{ criterionId, score: 2 }],
+        recommendation: "no",
+        confidence: "high",
+        comments: null,
+      });
+    expect(denied.status).toBe(409);
   });
 
   it("requires every rubric score and refuses self-review", async () => {
