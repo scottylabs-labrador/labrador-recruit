@@ -116,16 +116,22 @@ bun run dev:local                         # web on :3000, API on :8080
 
 ### Signing in locally
 
-Sign-in works locally with an Andrew ID and a password. Create an account first —
-registration is closed, so there is no way to make one from the interface:
+Sign-in works locally with an Andrew ID and a password. It needs
+`NODE_ENV=development` in `.env.local` (the example file sets it): any other value,
+or none, turns password sign-in off and the interface shows "Sign-in unavailable".
+
+Registration is closed, so create the account from a terminal. The seed already
+creates staff with real committee roles — `mokafor` (director, labrador), `dchen`
+(org admin), `lhaddad` (reviewer) — so the quickest start is to give one of them a
+password (12 characters or more):
 
 ```bash
-bun run apps/server/scripts/createAccount.ts rjones "Robin Jones" --admin
+bunx dotenv -e .env.local -- bun run apps/server/scripts/createLocalAccount.ts mokafor local-password-123
 ```
 
-It prints a temporary password once. Sign in with the Andrew ID (`rjones`, not the
-full address) at `http://localhost:3000`, and the application will make you choose
-your own password before it shows you anything.
+A new Andrew ID works too, and `--admin` makes it a global admin. Sign in at
+`http://localhost:3000/signin` with the Andrew ID (`mokafor`, not the full address).
+The script refuses any `DATABASE_URL` that is not on localhost.
 
 `--admin` grants the **global** admin role. That is enough to create a cycle and
 grant memberships, but not to read applicant data: the account still needs a
@@ -144,14 +150,7 @@ on in its place. Setting `AUTH_CLIENT_ID` to any other value flips **both** — 
 button appears and the password form disappears — so a plausible-looking
 placeholder there leaves no way to sign in at all.
 
-There is also `dev:login`, which mints a session directly without a password:
-
-```bash
-bun run dev:login rjones --admin --name "Robin Jones"
-```
-
-It prints a `document.cookie = ...` line to paste into the browser console. This is
-a **script, not an endpoint**, on purpose. A dev-login route would be one
+There is deliberately no dev-login endpoint. A route that mints sessions would be one
 misconfigured environment variable away from letting anyone authenticate as an
 administrator in production. A script an operator runs against a database they
 already control adds no attack surface to the deployed server.
