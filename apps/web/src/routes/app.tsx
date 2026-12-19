@@ -1,9 +1,8 @@
-import { createFileRoute, Link, Outlet, redirect } from "@tanstack/react-router";
+import { createFileRoute, Link, Outlet, redirect, useLocation } from "@tanstack/react-router";
 
 import { Skeleton } from "@/components/ui/skeleton.tsx";
-import { SignOutButton } from "@/components/user/SignOutButton";
 import { $api } from "@/lib/apiClient";
-import { authClient, useSession } from "@/lib/authClient";
+import { authClient } from "@/lib/authClient";
 import { formatDeadline } from "@/lib/formatDate.ts";
 import { absenceIsNormal } from "@/lib/queryClient";
 
@@ -33,39 +32,24 @@ export const Route = createFileRoute("/app")({
 });
 
 function ApplicantLayout() {
-  const { data: auth } = useSession();
+  const dashboard = useLocation({ select: (location) => location.pathname === "/app/dashboard" });
   const profile = $api.useQuery("get", "/me/profile", {}, absenceIsNormal);
 
   return (
     <div className="flex flex-1 flex-col">
       <header className="border-b border-border bg-card">
-        <div className="mx-auto flex w-full max-w-[1400px] flex-wrap items-center justify-between gap-4 px-6 py-4">
-          <div className="min-w-0">
-            {profile.isPending ? (
+        {!dashboard && (profile.isPending || profile.data) ? (
+          <div className="mx-auto w-full max-w-[1400px] px-6 pt-4">
+            {profile.data ? (
+              <p className="text-sm text-muted-foreground">
+                <strong className="text-foreground">{profile.data.cycleName}</strong> · Closes{" "}
+                {formatDeadline(profile.data.closesAt, "America/New_York")}
+              </p>
+            ) : (
               <Skeleton className="h-5 w-56" />
-            ) : profile.data === undefined /*
-               * No profile means no open cycle, which is an ordinary state
-               * between seasons rather than an error. The pages below say so
-               * in their own words; the header simply has nothing to add.
-               */ ? null : (
-              <>
-                <p className="truncate text-sm font-semibold">{profile.data.cycleName}</p>
-                <p className="mt-0.5 text-xs text-muted-foreground">
-                  Closes {formatDeadline(profile.data.closesAt, "America/New_York")}
-                </p>
-              </>
             )}
           </div>
-
-          <div className="flex items-center gap-4">
-            {auth?.user.name === undefined ? null : (
-              <span className="hidden text-sm text-muted-foreground sm:inline">
-                {auth.user.name}
-              </span>
-            )}
-            <SignOutButton />
-          </div>
-        </div>
+        ) : null}
 
         <nav aria-label="Your application" className="mx-auto w-full max-w-[1400px] px-6">
           <ul className="-mb-px flex flex-wrap gap-1 text-sm">

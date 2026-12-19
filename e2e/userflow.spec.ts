@@ -121,6 +121,10 @@ test("a signed-in applicant sees their dashboard against the real stack", async 
   await expect(page.getByRole("heading", { name: /hello, alice/i })).toBeVisible();
   await expect(page.getByText(/end to end recruitment/i).first()).toBeVisible();
   await expect(page.getByText(/have not started an application/i)).toBeVisible();
+  await expect(page.getByText(/end to end recruitment/i)).toHaveCount(1);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
+    true,
+  );
   await reviewFrame(page, "02-applicant/02-dashboard");
 });
 
