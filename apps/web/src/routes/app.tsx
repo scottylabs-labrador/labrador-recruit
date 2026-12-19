@@ -43,14 +43,11 @@ function ApplicantLayout() {
           <div className="min-w-0">
             {profile.isPending ? (
               <Skeleton className="h-5 w-56" />
-            ) : profile.data === undefined ? (
-              /*
+            ) : profile.data === undefined /*
                * No profile means no open cycle, which is an ordinary state
                * between seasons rather than an error. The pages below say so
                * in their own words; the header simply has nothing to add.
-               */
-              <p className="text-sm text-muted-foreground">ScottyLabs Recruit</p>
-            ) : (
+               */ ? null : (
               <>
                 <p className="truncate text-sm font-semibold">{profile.data.cycleName}</p>
                 <p className="mt-0.5 text-xs text-muted-foreground">
@@ -74,8 +71,8 @@ function ApplicantLayout() {
           <ul className="-mb-px flex flex-wrap gap-1 text-sm">
             {[
               { to: "/app/dashboard", label: "Dashboard" },
-              { to: "/app/committees", label: "Committees" },
               { to: "/app/apply/common", label: "Shared questions" },
+              { to: "/app/committees", label: "Committees" },
               { to: "/app/review", label: "Review & submit" },
               { to: "/app/submissions", label: "History" },
               { to: "/app/profile", label: "Profile" },

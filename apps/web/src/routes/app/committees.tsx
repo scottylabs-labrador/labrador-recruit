@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { toast } from "react-toastify";
 
 import type { RankableApplication } from "@/components/applicant/PreferenceRanking.tsx";
@@ -59,12 +59,16 @@ function CommitteesPage() {
 
   const savePreferences = $api.useMutation("patch", "/me/applications/preferences", {
     onSuccess: () => {
+      void applications.refetch();
       setIsDirty(false);
       toast.success("Your order of preference has been saved.");
     },
   });
 
-  const started = applications.data ?? [];
+  const started = useMemo(
+    () => (applications.data ?? []).filter((row) => row.status !== "Withdrawn"),
+    [applications.data],
+  );
 
   /*
    * The ranking is seeded from the server's order and then owned locally.
@@ -129,15 +133,26 @@ function CommitteesPage() {
 
   // Nothing to order when there is one application: a form with one possible
   // answer is a question not worth asking.
-  const needsRanking = cycle.data?.requirePreferenceRanking === true && started.length > 1;
+  const needsRanking =
+    cycle.data?.requirePreferenceRanking === true &&
+    started.length > 1 &&
+    started.every((row) => row.status === "Draft");
+  const firstDraft = order?.find((item) =>
+    started.some((row) => row.applicationId === item.applicationId && row.status === "Draft"),
+  );
+  const first = started.find((row) => row.applicationId === firstDraft?.applicationId);
 
   return (
     <div className="mx-auto w-full max-w-[1400px] px-6 py-10">
       <header className="chapter teams max-w-[62ch]">
         <h1 className="text-3xl tracking-tight">Committees</h1>
         <p className="mt-2 text-[0.95rem] leading-7 text-muted-foreground">
-          Apply to the committees you are genuinely interested in. The shared questions are answered
-          once and reused, so a second application is only that committee&rsquo;s own questions.
+          Choose committees for one application. Your{" "}
+          <Link to="/app/apply/common" className="underline">
+            shared answers
+          </Link>{" "}
+          go to each committee. Complete their individual questions next, then submit everything
+          together.
         </p>
         {limit === null ? null : (
           <p className="mt-3 text-sm leading-6">
@@ -244,14 +259,20 @@ function CommitteesPage() {
         />
       ) : null}
 
-      {started.length === 0 ? null : (
-        <p className="mt-10 text-sm text-muted-foreground">
-          Next, answer the{" "}
-          <Link to="/app/apply/common" className="font-medium underline">
-            shared questions
-          </Link>{" "}
-          once, then each committee&rsquo;s own.
-        </p>
+      {first && (
+        <div className="mt-8">
+          {isDirty ? (
+            <p>Save your preference order before continuing.</p>
+          ) : (
+            <Link
+              className="recruit-action"
+              to="/app/apply/$teamSlug"
+              params={{ teamSlug: first.committeeSlug }}
+            >
+              Continue to {first.committeeName}
+            </Link>
+          )}
+        </div>
       )}
     </div>
   );

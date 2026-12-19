@@ -49,7 +49,7 @@ function Editor({ cycleId, teamId, teamName }: Props) {
   if (!current.data || current.isError)
     return <p role="alert">Could not load this rubric. Refresh and try again.</p>;
   const active = current.data;
-  const rows = draft?.criteria ?? active.criteria;
+  const rows = active.locked ? active.criteria : (draft?.criteria ?? active.criteria);
   const total = rows.reduce((sum, c) => sum + c.weight, 0);
   function change(criteria: Row[]) {
     setDraft({ version: draft?.version ?? active.version, criteria });
@@ -60,11 +60,12 @@ function Editor({ cycleId, teamId, teamName }: Props) {
   return (
     <div className="mt-4 space-y-4">
       <p className="text-sm text-muted-foreground">
-        {active.version ? "Current version " + active.version : "No rubric assigned yet."} New
-        reviews use the latest version. Saved reviews keep their original criteria. Rankings are
-        separate by version.
+        {active.version ? "Current version " + active.version : "No rubric assigned yet."}{" "}
+        {active.locked
+          ? "This rubric is locked because applications have opened."
+          : "Publish before applications open. The rubric locks when the cycle opens."}
       </p>
-      {draft ? (
+      {draft && !active.locked ? (
         <form
           className="space-y-4"
           onSubmit={(event) => {
@@ -73,7 +74,7 @@ function Editor({ cycleId, teamId, teamName }: Props) {
               window.confirm(
                 "Publish this rubric for " +
                   teamName +
-                  "? This applies to reviews without a saved draft.",
+                  "? You can edit it until applications open.",
               )
             )
               publish.mutate({ params, body: draft });
@@ -169,9 +170,11 @@ function Editor({ cycleId, teamId, teamName }: Props) {
               </li>
             ))}
           </ul>
-          <Button type="button" onClick={() => change(rows.length ? rows : [empty])}>
-            {active.version ? "Edit rubric" : "Create rubric"}
-          </Button>
+          {!active.locked && (
+            <Button type="button" onClick={() => change(rows.length ? rows : [empty])}>
+              {active.version ? "Edit rubric" : "Create rubric"}
+            </Button>
+          )}
         </>
       )}
     </div>

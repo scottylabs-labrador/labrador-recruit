@@ -72,19 +72,19 @@ test("an applicant completes, reviews, and submits two committee applications", 
     position: 1,
   });
 
-  await page.goto("/app/committees");
-  const labrador = page.getByRole("article", { name: /labrador/i });
-  const designCard = page.getByRole("article", { name: /design/i });
-  await labrador.getByRole("button", { name: /^apply to labrador$/i }).click();
-  await designCard.getByRole("button", { name: /^apply to design$/i }).click();
-  await expect(page.getByText(/already applied/i)).toHaveCount(2);
-
   // The shared response is saved once for both committee applications.
   await page.goto("/app/apply/common");
   await page.getByLabel(/your major/i).fill("Computer Science");
   await page.getByRole("button", { name: /save draft/i }).click();
   await expect(page.getByText(/^Saved /)).toBeVisible();
   await reviewFrame(page, "02-applicant/05-shared");
+
+  await page.getByRole("link", { name: "Choose committees" }).click();
+  const labrador = page.getByRole("article", { name: /labrador/i });
+  const designCard = page.getByRole("article", { name: /design/i });
+  await labrador.getByRole("button", { name: /^apply to labrador$/i }).click();
+  await designCard.getByRole("button", { name: /^apply to design$/i }).click();
+  await expect(page.getByText(/already applied/i)).toHaveCount(2);
 
   await page.goto("/app/apply/labrador");
   await page.getByLabel("Why Labrador?").fill("I want to build tools for CMU.");

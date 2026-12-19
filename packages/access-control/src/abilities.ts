@@ -326,21 +326,6 @@ export function defineAbilityFor(user: ScopedUser): AppAbility {
       teamId: { $in: reviews },
       reviewerId: user.id,
     });
-
-    /*
-     * A peer's review, only on an application this caller has submitted on.
-     *
-     * The cross-row rule, as an ordinary `$in`. Whether somebody may read a
-     * peer's scores depends on the state of a *different* row — their own
-     * review of the same application — which no column comparison can express.
-     * One extra query per request turns it into a condition that compiles
-     * alongside everything else. Only a **submitted** review unblinds; the
-     * resolver that builds this set is where that is enforced.
-     */
-    can("readPeerReview", "Review", {
-      teamId: { $in: reviews },
-      applicationId: { $in: [...user.unblindedApplicationIds] },
-    });
   }
 
   /*

@@ -107,7 +107,9 @@ function CommitteeFormPage() {
   }
 
   const applicationId = summary.applicationId;
-  const submitted = summary.submittedAt !== null;
+  const submitted = detail.data.submittedAt !== null;
+  const drafts = applications.data?.filter((row) => row.status === "Draft") ?? [];
+  const next = drafts[drafts.findIndex((row) => row.applicationId === applicationId) + 1];
   const withdrawn = summary.status === "Withdrawn";
 
   async function save(
@@ -140,11 +142,30 @@ function CommitteeFormPage() {
       questions={published.data.questions}
       initialAnswers={detail.data.answers}
       initialRevision={detail.data.revision}
+      key={applicationId}
+      next={
+        next ? (
+          <Link
+            className="recruit-action"
+            to="/app/apply/$teamSlug"
+            params={{ teamSlug: next.committeeSlug }}
+          >
+            Continue to {next.committeeName}
+          </Link>
+        ) : (
+          <Link className="recruit-action" to="/app/review">
+            Review application
+          </Link>
+        )
+      }
+      amendTarget={detail.data.mayAmend ? applicationId : undefined}
       readOnlyReason={
         withdrawn
           ? `You withdrew this application, so ${summary.committeeName} is no longer considering it. Your answers stay here for your own reference.`
           : submitted
-            ? `You submitted this application, so it can no longer be changed. It stays here so you can read back exactly what ${summary.committeeName} received.`
+            ? detail.data.mayAmend
+              ? "You can edit these submitted answers while this committee is accepting changes."
+              : `You submitted this application, so it can no longer be changed. It stays here so you can read back exactly what ${summary.committeeName} received.`
             : null
       }
       save={save}

@@ -93,6 +93,22 @@ function SubmissionDetailPage() {
             ? "Not submitted yet."
             : `Submitted ${formatTimestamp(detail.data.submittedAt)}.`}
         </p>
+        <div className="mt-4 flex flex-wrap gap-4">
+          {detail.data.mayAmend && (
+            <Link
+              className="underline"
+              to="/app/apply/$teamSlug"
+              params={{ teamSlug: detail.data.committeeSlug }}
+            >
+              Edit committee answers
+            </Link>
+          )}
+          {detail.data.mayAmend && common.data?.mayAmend && (
+            <Link className="underline" to="/app/apply/common">
+              Edit shared answers
+            </Link>
+          )}
+        </div>
       </header>
 
       {commonForm.data === undefined || common.data === undefined ? null : (

@@ -7,6 +7,11 @@ import { getAbilityFor } from "../lib/authorize.ts";
 import { AuthenticationError, NotFoundError } from "../middlewares/errorHandler.ts";
 import { assignReviewer, type AssignReviewerInput } from "../services/assignmentService.ts";
 import {
+  distributeReviews,
+  type DistributionInput,
+  type DistributionResult,
+} from "../services/distributionService.ts";
+import {
   publishTeamRubric,
   readTeamRubric,
   type TeamRubric,
@@ -67,5 +72,23 @@ export class TeamRubricController extends Controller {
     const caller = await getAcUserFromRequest(req);
     if (!caller.id) throw new AuthenticationError();
     return publishTeamRubric(await getAbilityFor(req, cycleId), caller.id, cycleId, teamId, body);
+  }
+}
+
+@Route("cycles/{cycleId}/teams/{teamId}/distribution")
+export class DistributionController extends Controller {
+  @Post()
+  @Security(OIDC_AUTH)
+  @Security(BEARER_AUTH)
+  async distributeCommitteeReviews(
+    @Request() req: ExpressRequest,
+    @Path() cycleId: string,
+    @Path() teamId: string,
+    @Body() body: DistributionInput,
+  ): Promise<DistributionResult> {
+    if (!UUID.test(teamId) || !UUID.test(cycleId)) throw new NotFoundError();
+    const caller = await getAcUserFromRequest(req);
+    if (!caller.id) throw new AuthenticationError();
+    return distributeReviews(await getAbilityFor(req, cycleId), caller.id, cycleId, teamId, body);
   }
 }

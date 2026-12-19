@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it } from "vitest";
 
@@ -56,7 +56,7 @@ describe("reviewer workspace", () => {
     expect(screen.queryByRole("region", { name: /submitted peer reviews/i })).toBeNull();
   });
 
-  it("requires completed rubric fields, then submits explicitly before showing peer reviews", async () => {
+  it("requires completed rubric fields, then confirms submission without revealing peers", async () => {
     const user = userEvent.setup();
     await renderApp(`/review/assignment-1?cycleId=${CYCLE_ID}`);
 
@@ -76,8 +76,8 @@ describe("reviewer workspace", () => {
     await user.click(screen.getByRole("button", { name: "Submit review" }));
 
     await waitFor(() => expect(reviewSubmitCalls).toHaveLength(1));
-    const peerSection = await screen.findByRole("region", { name: /submitted peer reviews/i });
-    expect(within(peerSection).getByText("Peer review notes")).toBeDefined();
+    expect(await screen.findByRole("button", { name: "Edit review" })).toBeDefined();
+    expect(screen.queryByRole("region", { name: /submitted peer reviews/i })).toBeNull();
   });
 
   it("keeps peer reviews hidden on a saved draft", async () => {

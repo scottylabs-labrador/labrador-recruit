@@ -23,9 +23,17 @@ export interface TeamCriterion {
   weight: number;
 }
 export interface TeamRubric {
+  locked?: boolean;
   version: number;
   criteria: TeamCriterion[];
 }
+function rubricLocked(cycle: { status: string; opensAt: Date | null }) {
+  return (
+    cycle.status !== "draft" &&
+    (cycle.status !== "scheduled" || !cycle.opensAt || cycle.opensAt <= new Date())
+  );
+}
+
 export async function readTeamRubric(
   ability: AppAbility,
   cycleId: string,
@@ -33,8 +41,13 @@ export async function readTeamRubric(
 ): Promise<TeamRubric> {
   assertCan(ability, "update", "Rubric", { teamId });
   const [opening] = await db
-    .select({ id: recruitmentOpening.id })
+    .select({
+      id: recruitmentOpening.id,
+      status: recruitmentCycle.status,
+      opensAt: recruitmentCycle.opensAt,
+    })
     .from(recruitmentOpening)
+    .innerJoin(recruitmentCycle, eq(recruitmentCycle.id, recruitmentOpening.cycleId))
     .where(and(eq(recruitmentOpening.teamId, teamId), eq(recruitmentOpening.cycleId, cycleId)));
   if (!opening) throw new NotFoundError();
   const [latest] = await db
@@ -43,7 +56,8 @@ export async function readTeamRubric(
     .where(and(eq(rubric.openingId, opening.id), ne(rubric.status, "draft")))
     .orderBy(desc(rubric.version))
     .limit(1);
-  if (!latest) return { version: 0, criteria: [] };
+  const lock = rubricLocked(opening) ? { locked: true } : {};
+  if (!latest) return { ...lock, version: 0, criteria: [] };
   const rows = await db
     .select({
       name: rubricCriterion.name,
@@ -54,6 +68,7 @@ export async function readTeamRubric(
     .where(eq(rubricCriterion.rubricId, latest.id))
     .orderBy(rubricCriterion.position);
   return {
+    ...lock,
     version: latest.version,
     criteria: rows.map((row) => ({
       ...row,
@@ -102,7 +117,7 @@ export async function publishTeamRubric(
       .select({
         id: recruitmentOpening.id,
         status: recruitmentCycle.status,
-        deadline: recruitmentCycle.reviewClosesAt,
+        opensAt: recruitmentCycle.opensAt,
       })
       .from(recruitmentOpening)
       .innerJoin(recruitmentCycle, eq(recruitmentCycle.id, recruitmentOpening.cycleId))
@@ -111,8 +126,8 @@ export async function publishTeamRubric(
     if (!opening) throw new NotFoundError();
     assertCycleWritable(opening);
     const now = new Date();
-    if (opening.status === "decisions_released" || (opening.deadline && opening.deadline <= now))
-      throw new ConflictError("Reviewing has ended for this cycle.");
+    if (rubricLocked(opening))
+      throw new ConflictError("Rubrics are locked once applications open.");
     const versions = await tx
       .select({ version: rubric.version, status: rubric.status })
       .from(rubric)

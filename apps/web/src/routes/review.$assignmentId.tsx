@@ -29,6 +29,7 @@ interface ReviewDraft {
 type AssignmentDetail = {
   assignmentId: string;
   teamName: string;
+  editDeadline?: string | null;
   submittedAt: string | null;
   responses: Array<{
     title: string;
@@ -77,10 +78,27 @@ function AssignmentEditor({ cycleId, assignmentId }: { cycleId: string; assignme
     params: { path },
   });
   const [draft, setDraft] = useState<ReviewDraft | null>(null);
+  const [editing, setEditing] = useState(false);
+  const [expired, setExpired] = useState(false);
   const savedSnapshot = useRef("");
   const [saveState, setSaveState] = useState<"saved" | "saving" | "error">("saved");
   const detail = assignment.data as AssignmentDetail | undefined;
   const submitted = detail?.review?.status === "submitted";
+
+  const deadline = detail?.editDeadline;
+  const canEdit = submitted && !!deadline && !expired && Date.parse(deadline) > Date.now();
+  useEffect(() => {
+    setExpired(false);
+    if (!deadline) return;
+    let timer: number;
+    function check(endsAt: number) {
+      const remaining = endsAt - Date.now();
+      if (!Number.isFinite(remaining) || remaining <= 0) setExpired(true);
+      else timer = window.setTimeout(() => check(endsAt), Math.min(remaining, 2147483647));
+    }
+    check(Date.parse(deadline));
+    return () => window.clearTimeout(timer);
+  }, [deadline]);
 
   useEffect(() => {
     if (!detail || draft !== null) return;
@@ -99,6 +117,10 @@ function AssignmentEditor({ cycleId, assignmentId }: { cycleId: string; assignme
     "/cycles/{cycleId}/review/assignments/{assignmentId}/draft",
     {
       onSuccess: (_result, variables) => {
+        if (editing) {
+          setEditing(false);
+          void assignment.refetch();
+        }
         savedSnapshot.current = JSON.stringify(variables.body);
         setSaveState("saved");
       },
@@ -110,7 +132,8 @@ function AssignmentEditor({ cycleId, assignmentId }: { cycleId: string; assignme
     "post",
     "/cycles/{cycleId}/review/assignments/{assignmentId}/submit",
     {
-      onSuccess: () => {
+      onSuccess: (_result, variables) => {
+        savedSnapshot.current = JSON.stringify(variables.body);
         setSaveState("saved");
         void assignment.refetch();
       },
@@ -173,6 +196,10 @@ function AssignmentEditor({ cycleId, assignmentId }: { cycleId: string; assignme
 
   if (!draft) return null;
 
+  const locked =
+    (submitted && !(editing && canEdit)) ||
+    (editing && saveDraft.isPending) ||
+    submitReview.isPending;
   const scoreMap = new Map(draft.scores.map((score) => [score.criterionId, score.score]));
   const allScoresEntered = detail.rubric.criteria.every((criterion) => scoreMap.has(criterion.id));
   const canSubmit = allScoresEntered && draft.recommendation !== null && draft.confidence !== null;
@@ -279,7 +306,9 @@ function AssignmentEditor({ cycleId, assignmentId }: { cycleId: string; assignme
                 </p>
               </div>
               {submitted ? (
-                <span className="text-xs font-medium text-slate-500">Locked</span>
+                <span className="text-xs font-medium text-slate-500">
+                  {canEdit ? (editing ? "Editing" : "Submitted") : "Locked"}
+                </span>
               ) : null}
             </div>
 
@@ -305,7 +334,7 @@ function AssignmentEditor({ cycleId, assignmentId }: { cycleId: string; assignme
                     min={criterion.minimumScore}
                     max={criterion.maximumScore}
                     value={scoreMap.get(criterion.id)}
-                    disabled={submitted}
+                    disabled={locked}
                     onPick={(score) => setScore(criterion.id, score)}
                   />
                 </div>
@@ -315,7 +344,7 @@ function AssignmentEditor({ cycleId, assignmentId }: { cycleId: string; assignme
                 <ReviewDecision
                   recommendation={draft.recommendation}
                   confidence={draft.confidence}
-                  disabled={submitted}
+                  disabled={locked}
                   onRecommend={(recommendation) => setDraft({ ...draft, recommendation })}
                   onConfidence={(confidence) => setDraft({ ...draft, confidence })}
                 />
@@ -326,7 +355,7 @@ function AssignmentEditor({ cycleId, assignmentId }: { cycleId: string; assignme
                 <Textarea
                   id="review-comments"
                   maxLength={10000}
-                  disabled={submitted}
+                  disabled={locked}
                   value={draft.comments ?? ""}
                   onChange={(event) =>
                     setDraft({ ...draft, comments: event.currentTarget.value || null })
@@ -339,11 +368,59 @@ function AssignmentEditor({ cycleId, assignmentId }: { cycleId: string; assignme
               </div>
             </div>
 
+            {submitted && (
+              <div className="mt-6 space-y-3 border-t border-slate-200 pt-5 text-sm">
+                <p role="status" className="font-medium text-emerald-800">
+                  {editing
+                    ? "Your submitted review stays on file until you save changes."
+                    : "Your review has been saved and submitted."}
+                </p>
+                {canEdit && deadline ? (
+                  <p>You can edit until {new Date(deadline).toLocaleString()}.</p>
+                ) : (
+                  <p>Editing is closed.</p>
+                )}
+                {editing ? (
+                  <>
+                    {saveState === "error" && (
+                      <p role="alert">
+                        Changes could not be saved. Check your connection and the review deadline.
+                      </p>
+                    )}
+                    {!canEdit && (
+                      <p role="alert">
+                        The review deadline has passed. Your changes were not saved.
+                      </p>
+                    )}
+                    <div className="flex gap-2">
+                      <Button
+                        disabled={!canEdit || !canSubmit || saveDraft.isPending}
+                        onClick={() => saveDraft.mutate({ params: { path }, body: draft })}
+                      >
+                        {saveDraft.isPending ? "Saving..." : "Save changes"}
+                      </Button>
+                      <Button
+                        variant="outline"
+                        disabled={saveDraft.isPending}
+                        onClick={() => {
+                          setDraft(JSON.parse(savedSnapshot.current) as ReviewDraft);
+                          setEditing(false);
+                          setSaveState("saved");
+                        }}
+                      >
+                        Cancel
+                      </Button>
+                    </div>
+                  </>
+                ) : canEdit ? (
+                  <Button onClick={() => setEditing(true)}>Edit review</Button>
+                ) : null}
+              </div>
+            )}
             {!submitted ? (
               <div className="mt-6 border-t border-slate-200 pt-5">
                 <p className="mb-3 text-xs leading-5 text-slate-600">
-                  Your review remains private to you until you submit. After submission, eligible
-                  peers' submitted reviews become visible.
+                  Reviewers cannot see one another&apos;s feedback, even after submission.
                 </p>
                 {submitReview.isError ? (
                   <p
@@ -377,7 +454,7 @@ function AssignmentEditor({ cycleId, assignmentId }: { cycleId: string; assignme
         )}
       </div>
 
-      {submitted ? (
+      {submitted && detail.peerReviews.length > 0 ? (
         <section
           aria-labelledby="peer-reviews"
           className="mt-6 rounded-2xl border border-border bg-accent/60 p-5 sm:p-7"
@@ -385,40 +462,36 @@ function AssignmentEditor({ cycleId, assignmentId }: { cycleId: string; assignme
           <h2 id="peer-reviews" className="text-xl font-semibold tracking-tight text-slate-950">
             Submitted peer reviews
           </h2>
-          {detail.peerReviews.length === 0 ? (
-            <p className="mt-2 text-sm text-muted-foreground">No peer reviews are available yet.</p>
-          ) : (
-            <ul className="mt-4 grid gap-4 md:grid-cols-2">
-              {detail.peerReviews.map((peer, index) => (
-                <li
-                  key={`${peer.submittedAt}-${index}`}
-                  className="rounded-xl border border-border bg-white p-4"
-                >
-                  <p className="text-sm font-semibold">
-                    Recommendation: {peer.recommendation?.replaceAll("_", " ") ?? "Not provided"}
-                  </p>
-                  <p className="mt-1 text-sm text-slate-600">
-                    Confidence: {peer.confidence ?? "Not provided"}
-                  </p>
-                  <p className="mt-2 text-sm leading-6 text-slate-700">
-                    {peer.comments || "No comments"}
-                  </p>
-                  <ul className="mt-3 space-y-1 border-t border-slate-100 pt-3 text-sm">
-                    {peer.scores.map((score) => {
-                      const criterion = detail.rubric.criteria.find(
-                        (item) => item.id === score.criterionId,
-                      );
-                      return (
-                        <li key={score.criterionId}>
-                          {criterion?.name ?? "Criterion"}: {score.score}
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </li>
-              ))}
-            </ul>
-          )}
+          <ul className="mt-4 grid gap-4 md:grid-cols-2">
+            {detail.peerReviews.map((peer, index) => (
+              <li
+                key={`${peer.submittedAt}-${index}`}
+                className="rounded-xl border border-border bg-white p-4"
+              >
+                <p className="text-sm font-semibold">
+                  Recommendation: {peer.recommendation?.replaceAll("_", " ") ?? "Not provided"}
+                </p>
+                <p className="mt-1 text-sm text-slate-600">
+                  Confidence: {peer.confidence ?? "Not provided"}
+                </p>
+                <p className="mt-2 text-sm leading-6 text-slate-700">
+                  {peer.comments || "No comments"}
+                </p>
+                <ul className="mt-3 space-y-1 border-t border-slate-100 pt-3 text-sm">
+                  {peer.scores.map((score) => {
+                    const criterion = detail.rubric.criteria.find(
+                      (item) => item.id === score.criterionId,
+                    );
+                    return (
+                      <li key={score.criterionId}>
+                        {criterion?.name ?? "Criterion"}: {score.score}
+                      </li>
+                    );
+                  })}
+                </ul>
+              </li>
+            ))}
+          </ul>
         </section>
       ) : null}
     </main>

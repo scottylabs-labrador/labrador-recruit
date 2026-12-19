@@ -10,9 +10,13 @@ import {
   formVersion,
   recruitmentCycle,
   recruitmentOpening,
+  rubric,
+  rubricCriterion,
   team,
 } from "@recruit/db/schema";
 import { and, asc, desc, eq, type SQL } from "drizzle-orm";
+import { parse } from "yaml";
+import { z } from "zod";
 
 import { assertCan } from "../lib/authorize.ts";
 import { assertCycleWritable } from "../lib/cycleWrites.ts";
@@ -20,6 +24,7 @@ import { db } from "../lib/db.ts";
 import { directorOffice } from "../lib/leadershipAccess.ts";
 import {
   ConflictError,
+  InternalServerError,
   NotFoundError,
   ValidationFailedError,
 } from "../middlewares/errorHandler.ts";
@@ -109,6 +114,62 @@ function rowFilter(
   }
 }
 
+const governanceUrl =
+  "https://git.cmu.dev/ScottyLabs/governance/raw/branch/main/data/committees.yaml";
+const andrewIdSchema = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .regex(/^[a-z][a-z0-9]{0,31}$/);
+const governanceSchema = z.object({
+  director: andrewIdSchema,
+  committees: z.record(
+    z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
+    z.object({
+      name: z.string().trim().min(1).max(100),
+      director: andrewIdSchema,
+    }),
+  ),
+});
+
+// A read-only suggestion list. No directory changes or grants come from this source.
+export function parseGovernance(source: string) {
+  if (source.length > 262144) throw new Error("Oversize governance file");
+  const data = governanceSchema.parse(parse(source, { maxAliasCount: 0 }));
+  if (!Object.keys(data.committees).length) throw new Error("Empty governance file");
+  return {
+    director: "hbenko",
+    committees: Object.entries(data.committees).map(([slug, committee]) => ({
+      slug,
+      name: committee.name,
+      andrewId: slug === "labrador" ? "yh4" : committee.director,
+    })),
+  };
+}
+
+async function requireRubrics(cycleId: string, openingId?: string) {
+  const rows = await db
+    .select({
+      openingId: recruitmentOpening.id,
+      status: recruitmentOpening.status,
+      criterion: rubricCriterion.name,
+    })
+    .from(recruitmentOpening)
+    .leftJoin(rubric, and(eq(rubric.openingId, recruitmentOpening.id), eq(rubric.status, "active")))
+    .leftJoin(rubricCriterion, eq(rubricCriterion.rubricId, rubric.id))
+    .where(
+      and(
+        eq(recruitmentOpening.cycleId, cycleId),
+        openingId ? eq(recruitmentOpening.id, openingId) : undefined,
+      ),
+    );
+  if (rows.some((row) => row.status !== "closed" && !row.criterion)) {
+    throw new ValidationFailedError(
+      "Publish a rubric for every participating committee before scheduling or opening applications.",
+    );
+  }
+}
+
 export const cycleAdminService = {
   async listCycles(ability: AppAbility) {
     const where = rowFilter(ability, "RecruitmentCycle", recruitmentCycle);
@@ -128,8 +189,13 @@ export const cycleAdminService = {
     const opensAt = parseInstant(input.opensAt, "opensAt");
     const closesAt = parseInstant(input.closesAt, "closesAt");
     validateWindow(opensAt, closesAt, "Application window");
-    if (input.maxCommitteesPerApplicant != null && input.maxCommitteesPerApplicant < 1) {
-      throw new ValidationFailedError("maxCommitteesPerApplicant must be positive.");
+    if (
+      input.maxCommitteesPerApplicant != null &&
+      (!Number.isInteger(input.maxCommitteesPerApplicant) ||
+        input.maxCommitteesPerApplicant < 1 ||
+        input.maxCommitteesPerApplicant > 2147483647)
+    ) {
+      throw new ValidationFailedError("maxCommitteesPerApplicant must be a positive integer.");
     }
     const [existing] = await db
       .select({ id: recruitmentCycle.id })
@@ -146,7 +212,8 @@ export const cycleAdminService = {
         timeZone,
         opensAt,
         closesAt,
-        maxCommitteesPerApplicant: input.maxCommitteesPerApplicant ?? null,
+        maxCommitteesPerApplicant:
+          input.maxCommitteesPerApplicant === undefined ? 3 : input.maxCommitteesPerApplicant,
         requirePreferenceRanking: input.requirePreferenceRanking ?? false,
         createdBy,
         createdAt: now,
@@ -296,6 +363,22 @@ export const cycleAdminService = {
       .from(leadership)
       .where(eq(leadership.section, "Senior Advisory Board"))
       .orderBy(asc(leadership.name));
+  },
+
+  async governance(ability: AppAbility) {
+    assertCan(ability, "read", "Invitation", {});
+    try {
+      const response = await fetch(governanceUrl, {
+        redirect: "error",
+        signal: AbortSignal.timeout(5000),
+      });
+      if (!response.ok) throw new Error("Governance request failed");
+      return parseGovernance(await response.text());
+    } catch {
+      throw new InternalServerError(
+        "Could not read ScottyLabs governance. Existing appointments are unchanged.",
+      );
+    }
   },
 
   async directorDefaults(ability: AppAbility) {
@@ -523,9 +606,10 @@ export const cycleAdminService = {
       if (!openOpening)
         throw new ValidationFailedError("Open at least one team opening before opening the cycle.");
     }
+    if (nextStatus === "scheduled" || nextStatus === "open") await requireRubrics(cycleId);
     if (cycle.status === "reviewing" && nextStatus === "decisions_released") {
       throw new ConflictError(
-        "Decision release is unavailable until the decision workflow is implemented.",
+        "Use Release decisions from the staff workspace to publish all committee outcomes.",
       );
     }
 
@@ -615,7 +699,10 @@ export const cycleAdminService = {
         .where(and(eq(form.openingId, openingId), eq(form.cycleId, cycleId)))
         .limit(1);
       if (!published)
-        throw new ValidationFailedError("Publish this team's application form before opening it.");
+        throw new ValidationFailedError(
+          "Publish the committee application form before opening it.",
+        );
+      await requireRubrics(cycleId, openingId);
     }
 
     await db.transaction(async (tx) => {

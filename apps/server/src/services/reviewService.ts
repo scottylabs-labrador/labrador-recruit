@@ -1,6 +1,5 @@
 import type { AppAbility } from "@recruit/access-control";
 import { drizzleWhere, NotPermittedError } from "@recruit/access-control";
-import { defineAbilityFor } from "@recruit/access-control";
 import type {
   AnswerMap,
   QuestionConfig,
@@ -30,7 +29,6 @@ import type { PgTableWithColumns, TableConfig } from "drizzle-orm/pg-core";
 
 import { assertCan } from "../lib/authorize.ts";
 import { db } from "../lib/db.ts";
-import { resolveScopedUser } from "../lib/scopedUser.ts";
 import {
   ConflictError,
   NotFoundError,
@@ -94,6 +92,7 @@ export interface ReviewAssignmentDetail {
     submittedAt: string | null;
     scores: ReviewScoreInput[];
   } | null;
+  editDeadline: string | null;
   peerReviews: Array<{
     recommendation: SaveReviewInput["recommendation"];
     confidence: SaveReviewInput["confidence"];
@@ -141,12 +140,16 @@ async function assignmentRow(
       status: reviewAssignment.status,
       assignedAt: reviewAssignment.assignedAt,
       dueAt: reviewAssignment.dueAt,
+      cycleStatus: recruitmentCycle.status,
+      reviewOpensAt: recruitmentCycle.reviewOpensAt,
+      reviewClosesAt: recruitmentCycle.reviewClosesAt,
       cycleId: recruitmentOpening.cycleId,
       teamName: team.name,
     })
     .from(reviewAssignment)
     .innerJoin(application, eq(application.id, reviewAssignment.applicationId))
     .innerJoin(recruitmentOpening, eq(recruitmentOpening.id, application.openingId))
+    .innerJoin(recruitmentCycle, eq(recruitmentCycle.id, recruitmentOpening.cycleId))
     .innerJoin(candidateProfile, eq(candidateProfile.id, application.candidateProfileId))
     .innerJoin(team, eq(team.id, reviewAssignment.teamId))
     .where(
@@ -569,18 +572,20 @@ export const reviewService = {
       },
     );
     const criteria = rubricRow ? await loadCriteria(ability, rubricRow.id) : [];
-    const peerAccess = predicate(ability, "readPeerReview", "Review", review);
-    const peers = await db
-      .select()
-      .from(review)
-      .where(
-        and(
-          peerAccess,
-          eq(review.applicationId, assigned.applicationId),
-          ne(review.reviewerId, assigned.reviewerId),
-          eq(review.status, "submitted"),
-        ),
-      );
+    const now = new Date();
+    const peers = ability.can("readPeerReview", "Review")
+      ? await db
+          .select()
+          .from(review)
+          .where(
+            and(
+              predicate(ability, "readPeerReview", "Review", review),
+              eq(review.applicationId, assigned.applicationId),
+              ne(review.reviewerId, assigned.reviewerId),
+              eq(review.status, "submitted"),
+            ),
+          )
+      : [];
     const peerViews = await Promise.all(
       peers.map(async (item) => ({
         recommendation: item.recommendation,
@@ -610,6 +615,14 @@ export const reviewService = {
             scores: await reviewScores(ability, current.id, "read"),
           }
         : null,
+      editDeadline:
+        current?.status === "submitted" &&
+        assigned.cycleStatus === "reviewing" &&
+        (!assigned.reviewOpensAt || assigned.reviewOpensAt <= now) &&
+        assigned.reviewClosesAt &&
+        assigned.reviewClosesAt > now
+          ? assigned.reviewClosesAt.toISOString()
+          : null,
       peerReviews: peerViews,
     };
   },
@@ -773,9 +786,6 @@ export const reviewService = {
         createdAt: now,
       });
     });
-    const refreshed = final
-      ? defineAbilityFor(await resolveScopedUser({ id: userId, role: "user" }, cycleId))
-      : ability;
-    return await reviewService.getAssignment(refreshed, assignmentId, userId, cycleId);
+    return await reviewService.getAssignment(ability, assignmentId, userId, cycleId);
   },
 };

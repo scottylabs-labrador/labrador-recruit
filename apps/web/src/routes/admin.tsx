@@ -1,5 +1,6 @@
 import { createFileRoute, Link, Outlet, redirect, useLocation } from "@tanstack/react-router";
 
+import { ReleaseDecisions } from "@/components/Decisions.tsx";
 import { RecruitArt } from "@/components/recruit/RecruitArt.tsx";
 import { Skeleton } from "@/components/ui/skeleton.tsx";
 import { $api } from "@/lib/apiClient";
@@ -122,6 +123,9 @@ function AdminHome() {
                     →
                   </span>
                 </Link>
+                {surfaces.data?.adminSetup && (
+                  <ReleaseDecisions cycleId={cycle.id} name={cycle.name} />
+                )}
               </li>
             ))}
           </ul>

@@ -39,9 +39,14 @@ export function QuestionField({ question, value, error, onChange, onBlur }: Ques
   // Help text and the error are both announced, so both are referenced. Order
   // matters: a screen reader reads them in the order given, and the error is
   // the more urgent of the two.
+  const countId =
+    question.type === "long_text" || question.type === "short_text" ? controlId + "-count" : null;
+  const length = typeof value === "string" ? value.trim().length : 0;
+  const limit = question.config?.maxLength;
   const describedBy =
-    [error ? errorId : null, question.description ? hintId : null].filter(Boolean).join(" ") ||
-    undefined;
+    [error ? errorId : null, question.description ? hintId : null, countId]
+      .filter(Boolean)
+      .join(" ") || undefined;
 
   const shared = {
     id: controlId,
@@ -220,6 +225,15 @@ export function QuestionField({ question, value, error, onChange, onBlur }: Ques
       {question.description ? <FieldHint id={hintId}>{question.description}</FieldHint> : null}
 
       {control()}
+      {countId && (
+        <p id={countId} className="text-right text-xs tabular-nums text-muted-foreground">
+          {length}
+          {limit != null ? " / " + limit : ""} characters
+          {limit != null && length > limit && (
+            <strong className="text-destructive"> · {length - limit} over limit</strong>
+          )}
+        </p>
+      )}
 
       {error ? <FieldError id={errorId}>{error}</FieldError> : null}
     </div>

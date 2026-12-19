@@ -107,6 +107,13 @@ function RecruitmentSetupPage() {
     {},
     { enabled: access.data?.canAssignDirectors === true },
   );
+  const governance = $api.useQuery(
+    "get",
+    "/admin/governance",
+    {},
+    { enabled: false, retry: false },
+  );
+  const suggestions = governance.isError ? undefined : governance.data;
   const saveDefault = $api.useMutation("post", "/admin/director-defaults", {
     onSuccess: async () => {
       await defaults.refetch();
@@ -128,6 +135,8 @@ function RecruitmentSetupPage() {
   const createCycle = $api.useMutation("post", "/admin/cycles", {
     onSuccess: (data) => {
       void cycles.refetch();
+      setConfirmCycleStatus(null);
+      setConfirmOpeningId(null);
       setSelectedCycleId(data.id);
       toast.success("Recruitment cycle created as a draft.");
     },
@@ -150,7 +159,9 @@ function RecruitmentSetupPage() {
       toast.success("Cycle status updated.");
     },
     onError: () =>
-      toast.error("The cycle could not move to that status. Check its dates and setup."),
+      toast.error(
+        "The cycle could not move to that status. Check the dates, published forms and committee rubrics.",
+      ),
   });
   const transitionOpening = $api.useMutation(
     "post",
@@ -163,7 +174,7 @@ function RecruitmentSetupPage() {
       },
       onError: () =>
         toast.error(
-          "The opening could not move to that status. Check the cycle and published form.",
+          "The opening could not move to that status. Check the dates, published form and rubric.",
         ),
     },
   );
@@ -205,15 +216,14 @@ function RecruitmentSetupPage() {
             </p>
             <h1 className="mt-2 text-4xl tracking-tight sm:text-5xl">Recruitment setup</h1>
             <p className="mt-3 max-w-[56ch] leading-7 text-muted-foreground">
-              Create a cycle, organize participating committees, then add one draft opening for each
-              committee.
+              Create or select a cycle, choose participating committees and assign their directors.
             </p>
             <div className="flex flex-wrap items-baseline gap-x-5">
               <a
-                href="#directors"
+                href="#committees"
                 className="mt-3 inline-block font-semibold text-primary underline underline-offset-4"
               >
-                Assign committee directors
+                Manage committees and directors
               </a>
               <a
                 href="/demo.html"
@@ -251,43 +261,188 @@ function RecruitmentSetupPage() {
           </section>
         ) : null}
 
-        <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-          <Card className="overflow-hidden rounded-2xl border-slate-200 shadow-sm">
-            <div className="h-1 bg-primary/70" />
-            <CardHeader>
-              <CardTitle>Create a recruitment cycle</CardTitle>
-              <CardDescription>
-                Every new cycle begins in Draft and starts with no applicant access.
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
+        <Card className="overflow-hidden rounded-2xl border-slate-200 shadow-sm">
+          <div className="h-1 bg-primary/70" />
+          <CardHeader>
+            <CardTitle>Create a recruitment cycle</CardTitle>
+            <CardDescription>
+              Every new cycle begins in Draft and starts with no applicant access.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <form
+              className="grid gap-4"
+              onSubmit={(event) => {
+                event.preventDefault();
+                const data = new FormData(event.currentTarget);
+                const opensAtLocal = field(data, "opensAt");
+                const closesAtLocal = field(data, "closesAt");
+                const opensAt = new Date(opensAtLocal);
+                const closesAt = new Date(closesAtLocal);
+                if (!opensAtLocal || Number.isNaN(opensAt.getTime()) || opensAt <= new Date()) {
+                  toast.error("Choose an opening date and time in the future.");
+                  return;
+                }
+                if (!closesAtLocal || Number.isNaN(closesAt.getTime()) || closesAt <= opensAt) {
+                  toast.error("The closing date and time must be later than the opening.");
+                  return;
+                }
+                const submittedForm = event.currentTarget;
+                createCycle.mutate(
+                  {
+                    body: {
+                      name: `${field(data, "term")} ${field(data, "year")}`,
+                      slug: `${field(data, "term").toLowerCase()}-${field(data, "year")}`,
+                      description: field(data, "description") || null,
+                      maxCommitteesPerApplicant: Number(field(data, "committeeLimit")),
+                      timeZone: browserTimeZone,
+                      opensAt: opensAt.toISOString(),
+                      closesAt: closesAt.toISOString(),
+                    },
+                  },
+                  { onSuccess: () => submittedForm.reset() },
+                );
+              }}
+            >
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="grid gap-1.5">
+                  <Label htmlFor="cycle-term">Semester</Label>
+                  <Select id="cycle-term" name="term" required defaultValue="">
+                    <option value="" disabled>
+                      Choose a semester
+                    </option>
+                    <option>Spring</option>
+                    <option>Fall</option>
+                  </Select>
+                </div>
+                <div className="grid gap-1.5">
+                  <Label htmlFor="cycle-year">Year</Label>
+                  <Input
+                    type="number"
+                    id="cycle-year"
+                    name="year"
+                    required
+                    min={new Date().getFullYear()}
+                    max={9999}
+                    placeholder="2027"
+                  />
+                </div>
+              </div>
+              <div className="grid gap-1.5">
+                <Label htmlFor="cycle-description">Description</Label>
+                <Textarea
+                  id="cycle-description"
+                  name="description"
+                  placeholder="A short description for applicants."
+                />
+              </div>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="grid gap-1.5">
+                  <Label htmlFor="cycle-opens-at">Opens at ({browserTimeZone})</Label>
+                  <Input id="cycle-opens-at" name="opensAt" type="datetime-local" required />
+                </div>
+                <div className="grid gap-1.5">
+                  <Label htmlFor="cycle-closes-at">Closes at ({browserTimeZone})</Label>
+                  <Input id="cycle-closes-at" name="closesAt" type="datetime-local" required />
+                </div>
+              </div>
+              <div className="grid gap-1.5">
+                <Label htmlFor="committee-limit">Maximum committees per applicant</Label>
+                <Input
+                  id="committee-limit"
+                  name="committeeLimit"
+                  type="number"
+                  min={1}
+                  required
+                  defaultValue={3}
+                />
+              </div>
+              <FieldHint>
+                Applicants can apply only during these dates once the cycle is open.
+              </FieldHint>
+              <Button type="submit" disabled={createCycle.isPending}>
+                {createCycle.isPending ? "Creating…" : "Create draft cycle"}
+              </Button>
+            </form>
+          </CardContent>
+        </Card>
+
+        <Card className="mt-5 overflow-hidden rounded-2xl border-slate-200 shadow-sm">
+          <div className="h-1 bg-primary/70" />
+          <CardHeader>
+            <CardTitle id="committees">Committees and directors</CardTitle>
+            <CardDescription>
+              Add committees as drafts. Publish application forms and rubrics before scheduling.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            {access.data?.canAssignDirectors ? (
+              <div className="mb-5 space-y-3">
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={governance.isFetching}
+                  onClick={() => void governance.refetch()}
+                >
+                  {governance.isFetching ? "Checking governance..." : "Check ScottyLabs governance"}
+                </Button>
+                {governance.isError ? (
+                  <p role="alert">
+                    Governance unavailable. You can still add committees and assign directors
+                    manually.
+                  </p>
+                ) : null}
+                {suggestions ? (
+                  <div role="status" className="rounded-lg border p-4 text-sm">
+                    <p>
+                      Director of ScottyLabs: {suggestions.director}. Saved preferences take
+                      priority. Confirm each appointment below to grant access.
+                    </p>
+                    <ul className="divide-y">
+                      {suggestions.committees.map((entry) => (
+                        <li
+                          key={entry.slug}
+                          className="flex flex-wrap items-center justify-between gap-3 py-2"
+                        >
+                          <span>
+                            {entry.name} / {entry.andrewId}
+                          </span>
+                          {teams.data?.some((team) => team.slug === entry.slug) ? null : (
+                            <Button
+                              type="button"
+                              variant="outline"
+                              disabled={createTeam.isPending}
+                              onClick={() =>
+                                createTeam.mutate({ body: { slug: entry.slug, name: entry.name } })
+                              }
+                            >
+                              Add {entry.name}
+                            </Button>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ) : null}
+              </div>
+            ) : null}
+            <details className="mb-5" open={teams.data?.length === 0}>
+              <summary className="cursor-pointer font-medium">
+                Register a new committee manually
+              </summary>
               <form
                 className="grid gap-4"
                 onSubmit={(event) => {
                   event.preventDefault();
                   const data = new FormData(event.currentTarget);
-                  const opensAtLocal = field(data, "opensAt");
-                  const closesAtLocal = field(data, "closesAt");
-                  const opensAt = new Date(opensAtLocal);
-                  const closesAt = new Date(closesAtLocal);
-                  if (!opensAtLocal || Number.isNaN(opensAt.getTime()) || opensAt <= new Date()) {
-                    toast.error("Choose an opening date and time in the future.");
-                    return;
-                  }
-                  if (!closesAtLocal || Number.isNaN(closesAt.getTime()) || closesAt <= opensAt) {
-                    toast.error("The closing date and time must be later than the opening.");
-                    return;
-                  }
                   const submittedForm = event.currentTarget;
-                  createCycle.mutate(
+                  createTeam.mutate(
                     {
                       body: {
-                        name: `${field(data, "term")} ${field(data, "year")}`,
-                        slug: `${field(data, "term").toLowerCase()}-${field(data, "year")}`,
+                        name: field(data, "name"),
+                        slug: field(data, "slug"),
                         description: field(data, "description") || null,
-                        timeZone: browserTimeZone,
-                        opensAt: opensAt.toISOString(),
-                        closesAt: closesAt.toISOString(),
+                        parentTeamId: null,
                       },
                     },
                     { onSuccess: () => submittedForm.reset() },
@@ -296,354 +451,33 @@ function RecruitmentSetupPage() {
               >
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div className="grid gap-1.5">
-                    <Label htmlFor="cycle-term">Semester</Label>
-                    <Select id="cycle-term" name="term" required defaultValue="">
-                      <option value="" disabled>
-                        Choose a semester
-                      </option>
-                      <option>Spring</option>
-                      <option>Fall</option>
-                    </Select>
+                    <Label htmlFor="team-name">Committee name</Label>
+                    <Input id="team-name" name="name" required placeholder="Design" />
                   </div>
                   <div className="grid gap-1.5">
-                    <Label htmlFor="cycle-year">Year</Label>
+                    <Label htmlFor="team-slug">URL slug</Label>
                     <Input
-                      type="number"
-                      id="cycle-year"
-                      name="year"
+                      id="team-slug"
+                      name="slug"
                       required
-                      min={new Date().getFullYear()}
-                      max={9999}
-                      placeholder="2027"
+                      pattern="[a-z0-9]+(?:-[a-z0-9]+)*"
+                      placeholder="design"
                     />
                   </div>
                 </div>
                 <div className="grid gap-1.5">
-                  <Label htmlFor="cycle-description">Description</Label>
+                  <Label htmlFor="team-description">Description</Label>
                   <Textarea
-                    id="cycle-description"
+                    id="team-description"
                     name="description"
-                    placeholder="A short description for applicants."
+                    placeholder="What this committee works on."
                   />
                 </div>
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <div className="grid gap-1.5">
-                    <Label htmlFor="cycle-opens-at">Opens at ({browserTimeZone})</Label>
-                    <Input id="cycle-opens-at" name="opensAt" type="datetime-local" required />
-                  </div>
-                  <div className="grid gap-1.5">
-                    <Label htmlFor="cycle-closes-at">Closes at ({browserTimeZone})</Label>
-                    <Input id="cycle-closes-at" name="closesAt" type="datetime-local" required />
-                  </div>
-                </div>
-                <FieldHint>
-                  Times are entered in your browser&apos;s time zone and sent as ISO timestamps. The
-                  server enforces the opening and closing deadlines.
-                </FieldHint>
-                <Button type="submit" disabled={createCycle.isPending}>
-                  {createCycle.isPending ? "Creating…" : "Create draft cycle"}
+                <Button type="submit" variant="outline" disabled={createTeam.isPending}>
+                  {createTeam.isPending ? "Adding…" : "Add committee"}
                 </Button>
               </form>
-            </CardContent>
-          </Card>
-
-          <Card className="overflow-hidden rounded-2xl border-slate-200 shadow-sm">
-            <div className="h-1 bg-primary/70" />
-            <CardHeader>
-              <CardTitle>Committee directors</CardTitle>
-              <CardDescription>
-                Save default Andrew IDs here. Confirm each director under{" "}
-                <a className="underline" href="#directors">
-                  cycle appointments
-                </a>{" "}
-                to grant access.
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              {teams.data?.length === 0 ? (
-                <>
-                  <p className="mb-3">Set up the first committee to begin.</p>
-                  <form
-                    className="grid gap-4"
-                    onSubmit={(event) => {
-                      event.preventDefault();
-                      const data = new FormData(event.currentTarget);
-                      const submittedForm = event.currentTarget;
-                      createTeam.mutate(
-                        {
-                          body: {
-                            name: field(data, "name"),
-                            slug: field(data, "slug"),
-                            description: field(data, "description") || null,
-                            parentTeamId: null,
-                          },
-                        },
-                        { onSuccess: () => submittedForm.reset() },
-                      );
-                    }}
-                  >
-                    <div className="grid gap-4 sm:grid-cols-2">
-                      <div className="grid gap-1.5">
-                        <Label htmlFor="team-name">Committee name</Label>
-                        <Input id="team-name" name="name" required placeholder="Design" />
-                      </div>
-                      <div className="grid gap-1.5">
-                        <Label htmlFor="team-slug">URL slug</Label>
-                        <Input
-                          id="team-slug"
-                          name="slug"
-                          required
-                          pattern="[a-z0-9]+(?:-[a-z0-9]+)*"
-                          placeholder="design"
-                        />
-                      </div>
-                    </div>
-                    <div className="grid gap-1.5">
-                      <Label htmlFor="team-description">Description</Label>
-                      <Textarea
-                        id="team-description"
-                        name="description"
-                        placeholder="What this committee works on."
-                      />
-                    </div>
-                    <Button type="submit" variant="outline" disabled={createTeam.isPending}>
-                      {createTeam.isPending ? "Adding…" : "Add committee"}
-                    </Button>
-                  </form>
-                </>
-              ) : null}
-              {defaults.isError ? <p role="alert">Could not load director preferences.</p> : null}
-              <ul className="mt-6 divide-y divide-slate-100 rounded-xl border border-slate-100">
-                {teams.data?.map((team) => (
-                  <li
-                    key={team.id}
-                    className="flex items-center justify-between gap-3 px-3 py-2.5 text-sm"
-                  >
-                    <span className="font-medium text-slate-900">Director of {team.name}</span>
-                    {access.data?.canAssignDirectors && defaults.data ? (
-                      <form
-                        className="flex min-w-0 items-center gap-2"
-                        onSubmit={(event) => {
-                          event.preventDefault();
-                          saveDefault.mutate({
-                            body: {
-                              teamId: team.id,
-                              andrewId: field(new FormData(event.currentTarget), "andrewId"),
-                            },
-                          });
-                        }}
-                      >
-                        <Input
-                          className="min-w-0 max-w-36"
-                          key={defaults.data.find((d) => d.teamId === team.id)?.andrewId ?? ""}
-                          aria-label={team.name + " director Andrew ID"}
-                          name="andrewId"
-                          placeholder="Andrew ID"
-                          maxLength={32}
-                          pattern="[A-Za-z][A-Za-z0-9]{0,31}"
-                          defaultValue={
-                            defaults.data.find((d) => d.teamId === team.id)?.andrewId ?? ""
-                          }
-                        />
-                        <Button
-                          type="submit"
-                          variant="outline"
-                          aria-label={"Save " + team.name + " director"}
-                          disabled={saveDefault.isPending}
-                        >
-                          Save
-                        </Button>
-                      </form>
-                    ) : (
-                      <span className="text-xs text-slate-500">/{team.slug}</span>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            </CardContent>
-          </Card>
-        </div>
-
-        {access.data?.canAssignDirectors ? (
-          <Card className="mt-5 rounded-2xl">
-            <CardHeader>
-              <CardTitle>Leadership directory</CardTitle>
-              <CardDescription>
-                Senior Advisory Board members can open and score submissions across all seven
-                committees. Committee directors are appointed per cycle. Other titles are for
-                reference.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-3">
-              <section className="rounded-xl bg-accent p-4 space-y-3">
-                <h3 className="font-semibold">Director of ScottyLabs</h3>
-                {office.isError ? (
-                  <p role="alert">Could not load director access.</p>
-                ) : office.data ? (
-                  <>
-                    <p className="text-sm">
-                      {office.data.andrewId
-                        ? "Recruit administrator: " + office.data.andrewId
-                        : "No director appointed yet."}{" "}
-                      This appointment controls cycles, committee directors and shared recruitment
-                      settings. Editing titles alone does not change access.
-                    </p>
-                    {appointment === null ? (
-                      <div className="flex gap-2 flex-wrap">
-                        {leaders.data
-                          ?.filter(
-                            (r) =>
-                              r.section === "Exec" &&
-                              r.position === "Director of ScottyLabs" &&
-                              r.andrewId !== office.data?.andrewId,
-                          )
-                          .map((r) => (
-                            <Button key={r.andrewId} onClick={() => setAppointment(r.andrewId)}>
-                              Appoint {r.name} ({r.andrewId})
-                            </Button>
-                          ))}
-                        {office.data.andrewId ? (
-                          <Button variant="outline" onClick={() => setAppointment("")}>
-                            Clear appointment
-                          </Button>
-                        ) : null}
-                      </div>
-                    ) : (
-                      <div className="space-y-2">
-                        <p>
-                          {appointment
-                            ? "Grant organization-wide Recruit administrator access to " +
-                              appointment +
-                              " on CMU sign-in?"
-                            : "Remove this appointment?"}{" "}
-                          {office.data.andrewId
-                            ? "This replaces the appointment for " + office.data.andrewId + "."
-                            : ""}
-                        </p>
-                        <Button
-                          disabled={appoint.isPending}
-                          onClick={() =>
-                            appoint.mutate({
-                              body: { andrewId: appointment, previous: office.data!.andrewId },
-                            })
-                          }
-                        >
-                          Confirm appointment change
-                        </Button>
-                        <Button variant="outline" onClick={() => setAppointment(null)}>
-                          Cancel
-                        </Button>
-                      </div>
-                    )}
-                  </>
-                ) : null}
-              </section>
-              {leaders.isError ? <p role="alert">Could not load the directory.</p> : null}
-              {[...new Set(leaders.data?.map((row) => row.section))].map((section) => {
-                const people = leaders.data?.filter((row) => row.section === section) ?? [];
-                return (
-                  <details key={section} className="rounded-xl border p-3">
-                    <summary className="cursor-pointer font-medium">
-                      {section} ({people.length})
-                    </summary>
-                    <ul className="mt-2 divide-y">
-                      {people.map((row) => (
-                        <li
-                          className="flex flex-wrap justify-between gap-2 py-2 text-sm"
-                          key={row.andrewId}
-                        >
-                          <span>
-                            {row.name} ({row.andrewId})
-                          </span>
-                          <span className="text-muted-foreground">{row.position}</span>
-                          <Button
-                            variant="outline"
-                            type="button"
-                            disabled={removeLeader.isPending}
-                            aria-label={"Remove " + row.name + " from " + section}
-                            onClick={() => {
-                              if (
-                                window.confirm(
-                                  "Remove " +
-                                    row.name +
-                                    " from " +
-                                    section +
-                                    "? Existing cycle grants and assignments are managed separately.",
-                                )
-                              )
-                                removeLeader.mutate({ body: { section, andrewId: row.andrewId } });
-                            }}
-                          >
-                            Remove
-                          </Button>
-                        </li>
-                      ))}
-                    </ul>
-                  </details>
-                );
-              })}
-              <details>
-                <summary className="cursor-pointer font-medium">Import or update people</summary>
-                <form
-                  className="mt-3 grid gap-2"
-                  onSubmit={(event) => {
-                    event.preventDefault();
-                    const lines = draft
-                      .trim()
-                      .split(/\r?\n/)
-                      .filter((line) => line.trim())
-                      .map((line) => line.split("|").map((v) => v.trim()));
-                    if (
-                      !lines.length ||
-                      lines.some((row) => row.length !== 4 || row.some((v) => !v))
-                    ) {
-                      toast.error("Enter four fields on each line.");
-                      return;
-                    }
-                    saveLeaders.mutate({
-                      body: {
-                        entries: lines.map(
-                          ([section = "", position = "", name = "", andrewId = ""]) => ({
-                            section,
-                            position,
-                            name,
-                            andrewId,
-                          }),
-                        ),
-                      },
-                    });
-                  }}
-                >
-                  <Label htmlFor="directory-import">Roster entries</Label>
-                  <p className="text-sm">
-                    One person per line. Use Section | Position | Full name | Andrew ID. Existing
-                    entries with the same section and ID will be updated.
-                  </p>
-                  <Textarea
-                    id="directory-import"
-                    required
-                    rows={5}
-                    value={draft}
-                    onChange={(e) => setDraft(e.target.value)}
-                  />
-                  <Button type="submit" disabled={!draft.trim() || saveLeaders.isPending}>
-                    Save roster
-                  </Button>
-                </form>
-              </details>
-            </CardContent>
-          </Card>
-        ) : null}
-
-        <Card className="mt-5 overflow-hidden rounded-2xl border-slate-200 shadow-sm">
-          <div className="h-1 bg-primary/70" />
-          <CardHeader>
-            <CardTitle>Cycle openings</CardTitle>
-            <CardDescription>
-              Openings are created as drafts. Archived cycles stay read-only.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
+            </details>
             <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)]">
               <div className="grid gap-1.5">
                 <Label htmlFor="selected-cycle">Select a cycle</Label>
@@ -651,7 +485,11 @@ function RecruitmentSetupPage() {
                   id="selected-cycle"
                   disabled={addingOpenings}
                   value={selectedCycleId}
-                  onChange={(event) => setSelectedCycleId(event.target.value)}
+                  onChange={(event) => {
+                    setConfirmCycleStatus(null);
+                    setConfirmOpeningId(null);
+                    setSelectedCycleId(event.target.value);
+                  }}
                 >
                   <option value="">Choose a cycle</option>
                   {cycles.data?.map((cycle) => (
@@ -660,6 +498,13 @@ function RecruitmentSetupPage() {
                     </option>
                   ))}
                 </Select>
+
+                {selectedCycle && (
+                  <p className="text-sm text-muted-foreground">
+                    Committee limit per applicant:{" "}
+                    {selectedCycle.maxCommitteesPerApplicant ?? "No limit"}
+                  </p>
+                )}
               </div>
               {selectedCycleId !== "" && selectedCycle !== undefined ? (
                 isArchived ? (
@@ -695,7 +540,7 @@ function RecruitmentSetupPage() {
                           toast.error(
                             `Could not add ${failed} of ${ids.length} openings. Check the list and retry.`,
                           );
-                        else toast.success("Draft openings created.");
+                        else toast.success("Committees added as drafts.");
                       } finally {
                         setAddingOpenings(false);
                       }
@@ -730,49 +575,47 @@ function RecruitmentSetupPage() {
                         )
                       }
                     >
-                      {addingOpenings ? "Adding..." : "Add draft openings"}
+                      {addingOpenings ? "Adding..." : "Add selected committees"}
                     </Button>
                   </form>
                 )
               ) : null}
             </div>
 
-            <section
-              id="directors"
-              aria-labelledby="directors-title"
-              className="mt-6 space-y-4 rounded-xl border bg-background p-5"
-            >
-              <h3 id="directors-title" className="text-xl font-semibold">
-                Assign a committee director
-              </h3>
-              {!access.data?.canAssignDirectors ? (
-                <p className="text-sm">
-                  Only a Recruit organization administrator can appoint committee directors.
-                </p>
-              ) : !selectedCycle ? (
-                <p className="text-sm">
-                  Select a cycle above or create a draft cycle first. Then add an opening for each
-                  committee that needs a director.
-                </p>
-              ) : (
-                <>
-                  {!isArchived && openings.data?.length === 0 ? (
-                    <p className="text-sm">
-                      Add a draft opening above to choose a director for that committee.
-                    </p>
-                  ) : null}
-                  {openings.data ? (
-                    <DirectorPicker
-                      defaults={defaults.data ?? []}
-                      key={selectedCycleId}
-                      cycle={selectedCycle}
-                      openings={openings.data}
-                      writable={!isArchived}
-                    />
-                  ) : null}
-                </>
-              )}
-            </section>
+            {selectedCycle && openings.data?.length ? (
+              <section
+                id="directors"
+                aria-labelledby="directors-title"
+                className="mt-6 space-y-4 rounded-xl border bg-background p-5"
+              >
+                <h3 id="directors-title" className="text-xl font-semibold">
+                  Assign a committee director
+                </h3>
+                {!access.data?.canAssignDirectors ? (
+                  <p className="text-sm">
+                    Only a Recruit organization administrator can appoint committee directors.
+                  </p>
+                ) : (
+                  <DirectorPicker
+                    defaults={[
+                      ...(defaults.data ?? []),
+                      ...(teams.data ?? []).flatMap((team) => {
+                        const suggestion = suggestions?.committees.find(
+                          (entry) => entry.slug === team.slug,
+                        );
+                        return suggestion
+                          ? [{ teamId: team.id, andrewId: suggestion.andrewId }]
+                          : [];
+                      }),
+                    ]}
+                    key={selectedCycleId}
+                    cycle={selectedCycle}
+                    openings={openings.data}
+                    writable={!isArchived}
+                  />
+                )}
+              </section>
+            ) : null}
             <RubricList cycleId={selectedCycleId} openings={openings.data ?? []} />
             {selectedCycleId === "" ? (
               <p className="mt-5 text-sm text-slate-500">
@@ -937,6 +780,247 @@ function RecruitmentSetupPage() {
             )}
           </CardContent>
         </Card>
+
+        {access.data?.canAssignDirectors ? (
+          <details className="mt-5 rounded-xl border bg-card p-5">
+            <summary className="cursor-pointer font-medium">
+              Organization settings and leadership roster
+            </summary>
+            <Card className="overflow-hidden rounded-2xl border-slate-200 shadow-sm">
+              <div className="h-1 bg-primary/70" />
+              <CardHeader>
+                <CardTitle>Saved director suggestions</CardTitle>
+                <CardDescription>
+                  These optional Andrew IDs prefill the director search. Confirm each director under{" "}
+                  <a className="underline" href="#directors">
+                    cycle appointments
+                  </a>{" "}
+                  to grant access.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                {defaults.isError ? <p role="alert">Could not load director preferences.</p> : null}
+                <ul className="mt-6 divide-y divide-slate-100 rounded-xl border border-slate-100">
+                  {teams.data?.map((team) => (
+                    <li
+                      key={team.id}
+                      className="flex items-center justify-between gap-3 px-3 py-2.5 text-sm"
+                    >
+                      <span className="font-medium text-slate-900">Director of {team.name}</span>
+                      {access.data?.canAssignDirectors && defaults.data ? (
+                        <form
+                          className="flex min-w-0 items-center gap-2"
+                          onSubmit={(event) => {
+                            event.preventDefault();
+                            saveDefault.mutate({
+                              body: {
+                                teamId: team.id,
+                                andrewId: field(new FormData(event.currentTarget), "andrewId"),
+                              },
+                            });
+                          }}
+                        >
+                          <Input
+                            className="min-w-0 max-w-36"
+                            key={defaults.data.find((d) => d.teamId === team.id)?.andrewId ?? ""}
+                            aria-label={team.name + " director Andrew ID"}
+                            name="andrewId"
+                            placeholder="Andrew ID"
+                            maxLength={32}
+                            pattern="[A-Za-z][A-Za-z0-9]{0,31}"
+                            defaultValue={
+                              defaults.data.find((d) => d.teamId === team.id)?.andrewId ?? ""
+                            }
+                          />
+                          <Button
+                            type="submit"
+                            variant="outline"
+                            aria-label={"Save " + team.name + " director"}
+                            disabled={saveDefault.isPending}
+                          >
+                            Save
+                          </Button>
+                        </form>
+                      ) : (
+                        <span className="text-xs text-slate-500">/{team.slug}</span>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </CardContent>
+            </Card>
+            <Card className="mt-5 rounded-2xl">
+              <CardHeader>
+                <CardTitle>Leadership directory</CardTitle>
+                <CardDescription>
+                  Senior Advisory Board members can open and score submissions across all seven
+                  committees. Committee directors are appointed per cycle. Other titles are for
+                  reference.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                <section className="rounded-xl bg-accent p-4 space-y-3">
+                  <h3 className="font-semibold">Director of ScottyLabs</h3>
+                  {office.isError ? (
+                    <p role="alert">Could not load director access.</p>
+                  ) : office.data ? (
+                    <>
+                      <p className="text-sm">
+                        {office.data.andrewId
+                          ? "Recruit administrator: " + office.data.andrewId
+                          : "No director appointed yet."}{" "}
+                        This appointment controls cycles, committee directors and shared recruitment
+                        settings. Editing titles alone does not change access.
+                      </p>
+                      {appointment === null ? (
+                        <div className="flex gap-2 flex-wrap">
+                          {leaders.data
+                            ?.filter(
+                              (r) =>
+                                r.section === "Exec" &&
+                                r.position === "Director of ScottyLabs" &&
+                                r.andrewId !== office.data?.andrewId,
+                            )
+                            .map((r) => (
+                              <Button key={r.andrewId} onClick={() => setAppointment(r.andrewId)}>
+                                Appoint {r.name} ({r.andrewId})
+                              </Button>
+                            ))}
+                          {office.data.andrewId ? (
+                            <Button variant="outline" onClick={() => setAppointment("")}>
+                              Clear appointment
+                            </Button>
+                          ) : null}
+                        </div>
+                      ) : (
+                        <div className="space-y-2">
+                          <p>
+                            {appointment
+                              ? "Grant organization-wide Recruit administrator access to " +
+                                appointment +
+                                " on CMU sign-in?"
+                              : "Remove this appointment?"}{" "}
+                            {office.data.andrewId
+                              ? "This replaces the appointment for " + office.data.andrewId + "."
+                              : ""}
+                          </p>
+                          <Button
+                            disabled={appoint.isPending}
+                            onClick={() =>
+                              appoint.mutate({
+                                body: { andrewId: appointment, previous: office.data!.andrewId },
+                              })
+                            }
+                          >
+                            Confirm appointment change
+                          </Button>
+                          <Button variant="outline" onClick={() => setAppointment(null)}>
+                            Cancel
+                          </Button>
+                        </div>
+                      )}
+                    </>
+                  ) : null}
+                </section>
+                {leaders.isError ? <p role="alert">Could not load the directory.</p> : null}
+                {[...new Set(leaders.data?.map((row) => row.section))].map((section) => {
+                  const people = leaders.data?.filter((row) => row.section === section) ?? [];
+                  return (
+                    <details key={section} className="rounded-xl border p-3">
+                      <summary className="cursor-pointer font-medium">
+                        {section} ({people.length})
+                      </summary>
+                      <ul className="mt-2 divide-y">
+                        {people.map((row) => (
+                          <li
+                            className="flex flex-wrap justify-between gap-2 py-2 text-sm"
+                            key={row.andrewId}
+                          >
+                            <span>
+                              {row.name} ({row.andrewId})
+                            </span>
+                            <span className="text-muted-foreground">{row.position}</span>
+                            <Button
+                              variant="outline"
+                              type="button"
+                              disabled={removeLeader.isPending}
+                              aria-label={"Remove " + row.name + " from " + section}
+                              onClick={() => {
+                                if (
+                                  window.confirm(
+                                    "Remove " +
+                                      row.name +
+                                      " from " +
+                                      section +
+                                      "? Existing cycle grants and assignments are managed separately.",
+                                  )
+                                )
+                                  removeLeader.mutate({
+                                    body: { section, andrewId: row.andrewId },
+                                  });
+                              }}
+                            >
+                              Remove
+                            </Button>
+                          </li>
+                        ))}
+                      </ul>
+                    </details>
+                  );
+                })}
+                <details>
+                  <summary className="cursor-pointer font-medium">Import or update people</summary>
+                  <form
+                    className="mt-3 grid gap-2"
+                    onSubmit={(event) => {
+                      event.preventDefault();
+                      const lines = draft
+                        .trim()
+                        .split(/\r?\n/)
+                        .filter((line) => line.trim())
+                        .map((line) => line.split("|").map((v) => v.trim()));
+                      if (
+                        !lines.length ||
+                        lines.some((row) => row.length !== 4 || row.some((v) => !v))
+                      ) {
+                        toast.error("Enter four fields on each line.");
+                        return;
+                      }
+                      saveLeaders.mutate({
+                        body: {
+                          entries: lines.map(
+                            ([section = "", position = "", name = "", andrewId = ""]) => ({
+                              section,
+                              position,
+                              name,
+                              andrewId,
+                            }),
+                          ),
+                        },
+                      });
+                    }}
+                  >
+                    <Label htmlFor="directory-import">Roster entries</Label>
+                    <p className="text-sm">
+                      One person per line. Use Section | Position | Full name | Andrew ID. Existing
+                      entries with the same section and ID will be updated.
+                    </p>
+                    <Textarea
+                      id="directory-import"
+                      required
+                      rows={5}
+                      value={draft}
+                      onChange={(e) => setDraft(e.target.value)}
+                    />
+                    <Button type="submit" disabled={!draft.trim() || saveLeaders.isPending}>
+                      Save roster
+                    </Button>
+                  </form>
+                </details>
+              </CardContent>
+            </Card>
+          </details>
+        ) : null}
       </div>
     </main>
   );

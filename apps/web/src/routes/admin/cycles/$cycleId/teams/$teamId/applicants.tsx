@@ -3,6 +3,8 @@ import { useState } from "react";
 import { z } from "zod";
 
 import { CommitteeRankings } from "@/components/CommitteeRankings";
+import { CommitteeDecisions } from "@/components/Decisions.tsx";
+import { DistributeReviews } from "@/components/DistributeReviews.tsx";
 import { TeamRubric } from "@/components/TeamRubric";
 import { Badge } from "@/components/ui/badge.tsx";
 import { Button, buttonVariants } from "@/components/ui/button.tsx";
@@ -40,22 +42,17 @@ function ApplicantListPage() {
   const filters = filtersSchema.parse(Route.useSearch());
   const navigate = useNavigate({ from: Route.fullPath });
   const [search, setSearch] = useState(filters.search ?? "");
-  const applicants = $api.useQuery(
-    "get",
-    "/cycles/{cycleId}/teams/{teamId}/applications",
-    {
-      params: {
-        path: { cycleId, teamId },
-        query: {
-          search: filters.search,
-          status: filters.status,
-          sort: filters.sort,
-          direction: filters.direction,
-        },
+  const applicants = $api.useQuery("get", "/cycles/{cycleId}/teams/{teamId}/applications", {
+    params: {
+      path: { cycleId, teamId },
+      query: {
+        search: filters.search,
+        status: filters.status,
+        sort: filters.sort,
+        direction: filters.direction,
       },
     },
-    { refetchInterval: (query) => (query.state.status === "error" ? false : 5000) },
-  );
+  });
 
   const rubric = $api.useQuery(
     "get",
@@ -138,11 +135,22 @@ function ApplicantListPage() {
           filters={filters}
         />
       )}
+      {board.isSuccess && (
+        <CommitteeDecisions key={cycleId + teamId} cycleId={cycleId} teamId={teamId} />
+      )}
       <div className="mb-5">
         <TeamRubric key={cycleId + teamId} cycleId={cycleId} teamId={teamId} teamName="Committee" />
       </div>
 
       <h2 className="mb-3 text-xl font-semibold">Reviewer assignments</h2>
+      {board.isSuccess && (
+        <DistributeReviews
+          key={cycleId + teamId}
+          cycleId={cycleId}
+          teamId={teamId}
+          onAssigned={() => void applicants.refetch()}
+        />
+      )}
       <form
         className="mb-5 grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:grid-cols-[minmax(220px,1fr)_190px_190px_auto] sm:items-end"
         onSubmit={(event) => {
@@ -249,7 +257,7 @@ function ApplicantListPage() {
                   rubric.data.version +
                   " applies to new reviews: " +
                   rubric.data.criteria.map((c) => c.name).join(", ")
-                : "Publish the committee rubric above before assigning a reviewer."}
+                : "This committee needs a published rubric before reviews can be assigned."}
             </p>
           </div>
           {assign.isError && (

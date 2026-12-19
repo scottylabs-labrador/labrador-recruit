@@ -295,6 +295,13 @@ function FormBuilderPage() {
             {/* Two versions can exist at once. A director editing version 3
                 should know versions 1 and 2 are out there being answered. */}
             <span>Not yet published — applicants still see the last published version.</span>
+            {data.kind === "common" && (
+              <span>
+                {" "}
+                Committee directors can suggest edits here. The Director of ScottyLabs publishes the
+                final version. Shared questions lock when recruitment opens.
+              </span>
+            )}
           </p>
         </div>
 

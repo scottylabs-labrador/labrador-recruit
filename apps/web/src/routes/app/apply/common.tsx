@@ -1,5 +1,5 @@
 import type { AnswerValue } from "@recruit/common";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 
 import type { SaveResult } from "@/components/applicant/ApplicationForm.tsx";
 import { ApplicationForm } from "@/components/applicant/ApplicationForm.tsx";
@@ -90,9 +90,17 @@ function CommonFormPage() {
       questions={published.data.questions}
       initialAnswers={response.data.answers}
       initialRevision={response.data.revision}
+      next={
+        <Link className="recruit-action" to="/app/committees">
+          Choose committees
+        </Link>
+      }
+      amendTarget={response.data.mayAmend ? "common" : undefined}
       readOnlyReason={
         locked
-          ? "You have submitted an application, so these shared answers can no longer be changed. They stay here so you can read back exactly what every committee received. If something in them is wrong, ask a ScottyLabs administrator — they can correct it on your behalf."
+          ? response.data.mayAmend
+            ? "Changes to shared answers will reach every committee you applied to."
+            : "These submitted answers can no longer be changed."
           : null
       }
       save={save}

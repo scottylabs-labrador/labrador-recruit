@@ -1,5 +1,3 @@
-import { Link } from "@tanstack/react-router";
-
 import { Badge } from "@/components/ui/badge.tsx";
 import { formatDeadlineDate } from "@/lib/formatDate.ts";
 
@@ -12,8 +10,6 @@ export interface CommitteeCardProps {
   closesAt: string | null;
   /** The cycle's zone, so a date on this card means what the director meant. */
   timeZone: string;
-  /** Where Apply goes. The landing page sends a guest to sign in first. */
-  applyTo: "/signin" | "/app/committees";
 }
 
 /**
@@ -23,11 +19,6 @@ export interface CommitteeCardProps {
  * between committees by landmark instead of reading the whole page, and so the
  * tests can address one card rather than matching text across all of them.
  *
- * **A committee that has not opened shows its date instead of an Apply
- * action.** A button leading to a closed form is worse than no button: it
- * spends somebody's attention and returns a refusal they cannot act on. And
- * the committee is still listed, because omitting it entirely would make
- * somebody conclude it is not recruiting at all.
  */
 export function CommitteeCard(props: CommitteeCardProps) {
   const headingId = `committee-${props.teamSlug}`;
@@ -65,13 +56,6 @@ export function CommitteeCard(props: CommitteeCardProps) {
           {closesOn === "" ? null : (
             <p className="text-sm text-muted-foreground">Closes {closesOn}</p>
           )}
-          <Link
-            to={props.applyTo}
-            search={props.applyTo === "/signin" ? { redirect: "/app/committees" } : undefined}
-            className="mt-3 inline-flex min-h-11 items-center justify-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground"
-          >
-            Apply to {props.teamName}
-          </Link>
         </>
       ) : (
         <p className="text-sm text-muted-foreground">

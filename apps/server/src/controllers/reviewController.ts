@@ -77,7 +77,7 @@ export class ReviewController extends Controller {
     return await reviewService.listAssignments(ability, userId, cycleId);
   }
 
-  /** The response includes peer reviews only when this review was submitted. */
+  /** Only authorized directors and admins can compare submitted reviews. */
   @Get("{assignmentId}")
   @Security(OIDC_AUTH)
   @Security(BEARER_AUTH)
@@ -112,7 +112,7 @@ export class ReviewController extends Controller {
     );
   }
 
-  /** Submit is distinct from autosave and is the action that unblinds peers. */
+  /** Submission records a completed review without unlocking peer reviews. */
   @Post("{assignmentId}/submit")
   @Security(OIDC_AUTH)
   @Security(BEARER_AUTH)

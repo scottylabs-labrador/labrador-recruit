@@ -1,9 +1,11 @@
+import { validateResponse } from "@recruit/common";
 import type { AnswerMap, AnswerValue } from "@recruit/common";
 import {
   answer,
   application,
   applicationStatusEvent,
   candidateProfile,
+  file,
   form,
   formResponse,
   formVersion,
@@ -12,11 +14,16 @@ import {
   recruitmentOpening,
   team,
 } from "@recruit/db/schema";
-import { and, asc, desc, eq, isNull, ne } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, isNotNull, ne } from "drizzle-orm";
 
 import { currentCycleOrder, hasOpened, visibleCycleWhere } from "../lib/cycleVisibility.ts";
 import { db } from "../lib/db.ts";
-import { ConflictError, NotFoundError } from "../middlewares/errorHandler.ts";
+import {
+  ConflictError,
+  NotFoundError,
+  ValidationFailedError,
+} from "../middlewares/errorHandler.ts";
+import { fileRefs, validateResponseFor } from "./submissionService.ts";
 
 /**
  * What an applicant is told about their own application.
@@ -48,6 +55,7 @@ export interface ApplicationDetail extends ApplicationSummary {
   formId: string | null;
   revision: number;
   answers: AnswerMap;
+  mayAmend?: boolean;
 }
 
 /** The shared questions, their current answers, and whether they can still change. */
@@ -57,12 +65,8 @@ export interface CommonResponseView {
   description: string | null;
   revision: number;
   answers: AnswerMap;
-  /**
-   * True once a submission has happened.
-   *
-   * Locked means unchangeable, not invisible — the page renders read-only and
-   * has to be told which.
-   */
+  mayAmend?: boolean;
+  /** Submitted answers require an explicit amendment instead of autosave. */
   locked: boolean;
 }
 
@@ -384,6 +388,38 @@ async function ownedApplication(profileId: string, applicationId: string) {
   return row;
 }
 
+// Common answers are shared across all active submissions. A single closed
+// committee must freeze those answers for every recipient.
+function recipients(conn: Pick<typeof db, "select">, profileId: string, target?: string) {
+  return conn
+    .select({
+      id: application.id,
+      status: application.status,
+      openingStatus: recruitmentOpening.status,
+      opensAt: recruitmentOpening.opensAt,
+      closesAt: recruitmentOpening.closesAt,
+    })
+    .from(application)
+    .innerJoin(recruitmentOpening, eq(recruitmentOpening.id, application.openingId))
+    .where(
+      and(
+        eq(application.candidateProfileId, profileId),
+        isNotNull(application.submittedAt),
+        isNull(application.withdrawnAt),
+        target ? eq(application.id, target) : undefined,
+      ),
+    );
+}
+function canAmendRecipients(rows: Awaited<ReturnType<typeof recipients>>, now: Date) {
+  return (
+    rows.length > 0 &&
+    rows.every(
+      (row) =>
+        row.status === "submitted" && row.openingStatus === "open" && isWritableWindow(row, now),
+    )
+  );
+}
+
 export const applicationService = {
   getProfile: async (userId: string) => {
     const { profile, cycle } = await ensureProfile(userId);
@@ -392,6 +428,10 @@ export const applicationService = {
       cycleName: cycle.name,
       closesAt: cycle.closesAt?.toISOString() ?? null,
       commonLocked: profile.commonLockedAt !== null,
+      accepting:
+        cycle.status === "open" &&
+        cycle.decisionsReleasedAt === null &&
+        isWritableWindow(cycle, new Date()),
     };
   },
 
@@ -413,7 +453,7 @@ export const applicationService = {
       .innerJoin(team, eq(recruitmentOpening.teamId, team.id))
       .innerJoin(recruitmentCycle, eq(recruitmentOpening.cycleId, recruitmentCycle.id))
       .where(eq(application.candidateProfileId, profile.id))
-      .orderBy(asc(team.displayOrder));
+      .orderBy(asc(application.preferenceRank), asc(team.displayOrder));
 
     return rows.map((row) => ({
       applicationId: row.id,
@@ -592,9 +632,105 @@ export const applicationService = {
       lastSavedAt: row.updatedAt.toISOString(),
       submittedAt: row.submittedAt?.toISOString() ?? null,
       formId: committeeForm?.id ?? null,
+      mayAmend:
+        row.status === "submitted" &&
+        row.withdrawnAt === null &&
+        cycle.status === "open" &&
+        cycle.decisionsReleasedAt === null &&
+        isWritableWindow(cycle, new Date()) &&
+        row.openingStatus === "open" &&
+        isWritableWindow(
+          { opensAt: row.openingOpensAt, closesAt: row.openingClosesAt },
+          new Date(),
+        ),
       revision: response?.revision ?? 0,
       answers: response ? await readAnswers(response.id) : {},
     };
+  },
+
+  amendResponse: async (
+    userId: string,
+    target: string,
+    expectedRevision: number,
+    entries: { questionKey: string; value: AnswerValue }[],
+  ): Promise<DraftSaved> => {
+    const { profile, cycle } = await ensureProfile(userId);
+    const own = target === "common" ? undefined : await ownedApplication(profile.id, target);
+    const check = await validateResponseFor({
+      cycleId: cycle.id,
+      profileId: profile.id,
+      applicationId: own?.id,
+      openingId: own?.openingId,
+    });
+    if (!check?.responseId) throw new NotFoundError();
+    const result = validateResponse(
+      check.definitions,
+      Object.fromEntries(entries.map((entry) => [entry.questionKey, entry.value])),
+    );
+    if (!result.ok)
+      throw new ValidationFailedError(
+        "Complete all required answers and check the answer limits before saving.",
+      );
+    const refs = fileRefs(check.definitions, result.answers);
+    if (refs.malformed.length) throw new ValidationFailedError("An attached file is invalid.");
+    return await db.transaction(async (tx) => {
+      const [current] = await tx
+        .select()
+        .from(recruitmentCycle)
+        .where(eq(recruitmentCycle.id, cycle.id))
+        .for("share");
+      const active = await recipients(tx, profile.id, own?.id).for("update");
+      const now = new Date();
+      if (!current || current.decisionsReleasedAt !== null || !canAmendRecipients(active, now))
+        throw new ConflictError("Editing has closed for this application.");
+      assertWritable(current, now);
+      if (refs.ids.length) {
+        const usable = await tx
+          .select({ id: file.id })
+          .from(file)
+          .where(
+            and(
+              inArray(file.id, refs.ids),
+              eq(file.ownerUserId, userId),
+              eq(file.status, "committed"),
+            ),
+          )
+          .for("share");
+        if (usable.length !== new Set(refs.ids).size)
+          throw new ValidationFailedError("An attached file is not available.");
+      }
+      const [updated] = await tx
+        .update(formResponse)
+        .set({ revision: expectedRevision + 1, updatedAt: now })
+        .where(
+          and(
+            eq(formResponse.id, check.responseId),
+            eq(formResponse.status, "submitted"),
+            eq(formResponse.revision, expectedRevision),
+          ),
+        )
+        .returning({ revision: formResponse.revision });
+      if (!updated) throw new ConflictError("This submission changed. Reload before editing.");
+      await tx.delete(answer).where(eq(answer.formResponseId, check.responseId));
+      const rows = Object.entries(result.answers).map(([key, value]) => ({
+        formResponseId: check.responseId,
+        formVersionId: check.versionId,
+        questionId: check.questionIds.get(key)!,
+        valueJsonb: value,
+        updatedAt: now,
+      }));
+      if (rows.length) await tx.insert(answer).values(rows);
+      await tx
+        .update(application)
+        .set({ updatedAt: now })
+        .where(
+          inArray(
+            application.id,
+            active.map((row) => row.id),
+          ),
+        );
+      return { revision: updated.revision, savedAt: now.toISOString() };
+    });
   },
 
   saveApplicationDraft: async (
@@ -712,6 +848,12 @@ export const applicationService = {
       revision: response?.revision ?? 0,
       answers: response ? await readAnswers(response.id) : {},
       locked: profile.commonLockedAt !== null,
+      mayAmend:
+        profile.commonLockedAt !== null &&
+        cycle.status === "open" &&
+        cycle.decisionsReleasedAt === null &&
+        isWritableWindow(cycle, new Date()) &&
+        canAmendRecipients(await recipients(db, profile.id), new Date()),
     };
   },
 
@@ -1002,6 +1144,17 @@ export const applicationService = {
        * `FOR UPDATE` on this one row, so two withdrawals in flight serialize
        * against each other and the second finds the first already done.
        */
+      const [latestCycle] = await tx
+        .select()
+        .from(recruitmentCycle)
+        .where(eq(recruitmentCycle.id, cycle.id))
+        .for("share");
+      if (
+        !latestCycle ||
+        latestCycle.status === "archived" ||
+        latestCycle.decisionsReleasedAt?.getTime() !== cycle.decisionsReleasedAt?.getTime()
+      )
+        throw new ConflictError("This cycle changed. Reload before withdrawing.");
       const [locked] = await tx
         .select({ status: application.status, withdrawnAt: application.withdrawnAt })
         .from(application)

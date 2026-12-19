@@ -146,13 +146,13 @@ describe("reviewing before submitting", () => {
     expect(screen.queryByText(/which school did you transfer from/i)).toBeNull();
   });
 
-  it("warns that submitting is final before it happens", async () => {
+  it("explains how to edit submitted answers before the deadline", async () => {
     readyToSubmit();
 
     await renderApp("/app/review");
 
     await screen.findByRole("button", { name: /submit/i });
-    expect(screen.getByText(/cannot change/i)).toBeDefined();
+    expect(screen.getByText(/edit submitted answers/i)).toBeDefined();
   });
 
   it("says there is nothing to submit rather than rendering an empty page", async () => {

@@ -6,6 +6,7 @@ import {
   review,
   reviewAssignment,
   rubric,
+  rubricCriterion,
   team,
   user,
 } from "@recruit/db/schema";
@@ -13,6 +14,7 @@ import request from "supertest";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { app } from "../src/app.ts";
+import { planDistribution } from "../src/services/distributionService.ts";
 import { type Adversary, seedAdversaries, seedApplicant, seedStaff } from "./fixtures.ts";
 import { testDb } from "./harness.ts";
 
@@ -287,7 +289,7 @@ describe("manual reviewer assignment", () => {
     expect((await assign(headers.director, "committee-applicant")).status).toBe(409);
   });
 
-  it("grants access to one assignment, creates the first rubric and refuses duplicates", async () => {
+  it("grants access to one assignment, uses the published rubric and refuses duplicates", async () => {
     const grader = await seedApplicant("grader");
     const [opening] = await testDb
       .insert(recruitmentOpening)
@@ -321,7 +323,28 @@ describe("manual reviewer assignment", () => {
           .set(director.headers)
           .send({ ...body, criteria: [] })
       ).status,
-    ).toBe(422);
+    ).toBe(409);
+    const [published] = await testDb
+      .insert(rubric)
+      .values({
+        openingId: opening!.id,
+        teamId: otherTeamId,
+        version: 1,
+        status: "active",
+        createdBy: director.andrewId,
+        createdAt: now,
+        updatedAt: now,
+      })
+      .returning();
+    await testDb.insert(rubricCriterion).values(
+      body.criteria.map((name, index) => ({
+        rubricId: published!.id,
+        name,
+        position: index + 1,
+        minimumScore: 1,
+        maximumScore: 5,
+      })),
+    );
     const result = await request(app).post(path).set(director.headers).send(body);
     expect(result.status).toBe(200);
     expect((await request(app).post(path).set(director.headers).send(body)).status).toBe(409);
@@ -365,5 +388,77 @@ describe("committee ranking access", () => {
     }
     const unchanged = await request(app).get(url).set(headers.director).expect(200);
     expect(unchanged.body).toMatchObject({ requiredReads: 3, snapshots: [] });
+  });
+});
+
+describe("committee review distribution", () => {
+  it("freezes the published rubric after applications open", async () => {
+    const path = "/v1/cycles/" + cycleId + "/teams/" + teamId + "/rubric";
+    const result = await request(app).get(path).set(headers.director).expect(200);
+    expect(result.body).toMatchObject({ locked: true, version: 1 });
+    await request(app)
+      .post(path)
+      .set(headers.director)
+      .send({ version: 1, criteria: [{ name: "Replacement", description: "", weight: 1 }] })
+      .expect(409);
+  });
+  it("previews without writing, checks permission and rejects replay", async () => {
+    const path = "/v1/cycles/" + cycleId + "/teams/" + teamId + "/distribution";
+    const grader = await seedApplicant("grader");
+    const body = {
+      reviewerIds: ["grader", "GRADER", "committee-applicant", "committee-assigned-reviewer"],
+    };
+    for (const auth of [
+      headers.applicant,
+      headers.otherTeam,
+      headers.otherCycle,
+      assignedReviewerHeaders,
+    ]) {
+      await request(app).post(path).set(auth).send(body).expect(404);
+    }
+    const preview = await request(app).post(path).set(headers.director).send(body).expect(200);
+    expect(preview.body).toMatchObject({
+      applied: false,
+      target: 3,
+      unfilled: 1,
+      shortApplications: 1,
+      additions: [{ applicationId, reviewerId: "grader" }],
+    });
+    expect(await testDb.select().from(reviewAssignment)).toHaveLength(1);
+    const confirm = { ...body, token: preview.body.token };
+    const saved = await request(app).post(path).set(headers.director).send(confirm).expect(200);
+    expect(saved.body).toEqual({ ...preview.body, applied: true });
+    await request(app).post(path).set(headers.director).send(confirm).expect(409);
+    expect(await testDb.select().from(reviewAssignment)).toHaveLength(2);
+    const queue = await request(app)
+      .get("/v1/cycles/" + cycleId + "/review/assignments")
+      .set(grader.headers)
+      .expect(200);
+    expect(queue.body).toHaveLength(1);
+  });
+  it("balances loads without duplicates and respects excluded pairs", () => {
+    const applications = Array.from({ length: 30 }, (_, i) => ({
+      applicationId: String(i),
+      applicantId: "candidate",
+    }));
+    const pool = ["a", "b", "c", "d"];
+    const plan = planDistribution("seed", 2, pool, applications, []);
+    expect(plan.loads.map((r) => r.added)).toEqual([15, 15, 15, 15]);
+    expect(new Set(plan.additions.map((r) => r.applicationId + ":" + r.reviewerId)).size).toBe(60);
+    const existing = [
+      { applicationId: "0", reviewerId: "a", status: "submitted" },
+      { applicationId: "0", reviewerId: "b", status: "conflicted" },
+      { applicationId: "0", reviewerId: "c", status: "cancelled" },
+    ];
+    const constrained = planDistribution(
+      "seed",
+      3,
+      pool,
+      [{ applicationId: "0", applicantId: "d" }],
+      existing,
+    );
+    expect(constrained.additions).toEqual([{ applicationId: "0", reviewerId: "c" }]);
+    expect(constrained.unfilled).toBe(1);
+    expect(planDistribution("seed", 0, pool, applications, []).additions).toHaveLength(0);
   });
 });

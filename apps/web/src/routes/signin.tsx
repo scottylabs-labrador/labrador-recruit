@@ -57,8 +57,7 @@ function SignInPage() {
               Sign in with your Andrew ID
             </Button>
             <p className="mt-3 text-sm leading-6 text-muted-foreground">
-              You will be sent to CMU to sign in. You will be returned to{" "}
-              <span className="font-medium wrap-anywhere">{redirect}</span> afterwards.
+              After you sign in with CMU, you will be returned to the page you requested in Recruit.
             </p>
           </div>
         ) : (
@@ -81,8 +80,8 @@ function SignInPage() {
               ScottyLabs members score applications. Applicants are not evaluated by any model.
             </li>
             <li>
-              Your selected committees' directors and assigned reviewers can read submissions.
-              Senior Advisory Board members can review submissions across all seven committees.
+              Your selected committees' directors and assigned reviewers can read submissions. Some
+              reviewers have permission to read applications across committees.
             </li>
             <li>CMU provides your name and Andrew ID. You can edit your other profile details.</li>
             <li>Your drafts save automatically and stay private until you submit.</li>

@@ -32,7 +32,7 @@ export function NavBar() {
           <div className="order-last flex w-full flex-wrap items-center gap-1 lg:order-none lg:w-auto max-sm:gap-0">
             <Link to="/recruit" className="portal-link">
               <ClipboardList className="size-4 text-primary" aria-hidden="true" />
-              Explore
+              Home
             </Link>
             {auth?.user && available?.applicant ? (
               <Link to="/app/dashboard" className="portal-link">

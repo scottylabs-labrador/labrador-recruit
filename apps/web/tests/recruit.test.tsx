@@ -34,11 +34,12 @@ describe("the recruitment landing page", () => {
     expect(await screen.findByRole("article", { name: /design/i })).toBeDefined();
   });
 
-  it("offers a way in for a committee that is accepting applications", async () => {
+  it("shows availability without a separate application link on each committee", async () => {
     await renderApp("/recruit");
 
     const labrador = await screen.findByRole("article", { name: /labrador/i });
-    expect(within(labrador).getByRole("link", { name: /apply/i })).toBeDefined();
+    expect(within(labrador).queryByRole("link", { name: /apply/i })).toBeNull();
+    expect(within(labrador).getByText(/accepting applications/i)).toBeDefined();
   });
 
   it("shows the opening date rather than an Apply action before a committee opens", async () => {

@@ -29,8 +29,11 @@ test("a guest reads what is recruiting and is sent to sign in", async ({ page })
   await expect(committee).toBeVisible();
   await expect(committee.getByText(/product teams building for the CMU community/i)).toBeVisible();
 
-  await expect(page.getByText("02 / Choose committees")).toBeVisible();
+  await expect(page.getByText("02 / Shared questions")).toBeVisible();
   await reviewFrame(page, "01-public/01-open");
+  for (const item of await page.locator(".answers summary").all()) await item.click();
+  await expect(page.getByText(/edit a submitted application/i)).toBeVisible();
+  await reviewFrame(page, "01-public/04-expanded-faq");
   await page.getByRole("link", { name: "Sign in to apply" }).click();
   await expect(page).toHaveURL(/\/signin/);
   await expect(page.getByRole("button", { name: "Sign in with your Andrew ID" })).toBeVisible();
@@ -179,17 +182,20 @@ test("an applicant answers both forms, reviews and submits", async ({ page, cont
   // the click.
   await expect(page.getByText(/your application has been submitted/i)).toBeVisible();
 
-  // And it is final: the shared answers are locked and the committee
-  // application is no longer editable.
   await page.goto("/app/apply/common");
-  await expect(page.getByText(/can no longer be changed/i)).toBeVisible();
   await expect(page.getByRole("button", { name: /save draft/i })).toBeHidden();
+  await page.getByRole("button", { name: "Edit answers" }).click();
+  await page.getByLabel(/your major/i).fill("Information Systems");
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await expect(page.getByText(/changes saved/i)).toBeVisible();
+  await page.reload();
+  await expect(page.getByText("Information Systems")).toBeVisible();
 
   await page.goto("/app/submissions");
   await expect(page.getByRole("row", { name: /labrador/i }).getByText("Submitted")).toBeVisible();
 });
 
-test("the deadline is enforced by the server, not the browser", async ({ page, context }) => {
+test("a closed cycle disables the submit button", async ({ page, context }) => {
   const seeded = await seedOpenCycle();
   await seedAlice();
   await context.addCookies([await sessionCookie(alice.sessionToken)]);
@@ -211,17 +217,9 @@ test("the deadline is enforced by the server, not the browser", async ({ page, c
   await page.getByRole("button", { name: /save draft/i }).click();
   await expect(page.getByText(/^Saved /)).toBeVisible();
 
-  // The deadline passes while the review page is open. The browser's copy of
-  // the cycle still says it is open, which is exactly the situation in which a
-  // client-side check would wave the submission through.
   await closeCycleDeadline(seeded.cycleId);
-
   await page.goto("/app/review");
-  await page.getByRole("button", { name: /submit my application/i }).click();
-
-  // The server's own refusal, word for word, so this cannot pass on some other
-  // element that happens to contain "deadline".
-  await expect(page.getByText("The deadline for this recruitment cycle has passed.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Applications closed" })).toBeDisabled();
   await reviewFrame(page, "02-applicant/11-deadline");
   await expect(page.getByText(/your application has been submitted/i)).toBeHidden();
 });
