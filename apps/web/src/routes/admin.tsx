@@ -78,7 +78,7 @@ function AdminHome() {
           {surfaces.data?.adminSetup ? (
             <Link
               to={"/admin/setup" as never}
-              className="mt-5 inline-flex h-10 items-center justify-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              className="mt-5 inline-flex h-10 items-center justify-center rounded-full bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             >
               Open recruitment setup
             </Link>
@@ -88,8 +88,8 @@ function AdminHome() {
       </header>
 
       {cycles.length === 0 ? (
-        <section className="mt-8 rounded-2xl border border-dashed border-slate-300 bg-white p-6 sm:p-8">
-          <h2 className="text-lg font-semibold tracking-tight text-slate-950">
+        <section className="mt-8 rounded-2xl border border-dashed border-border bg-card p-6 sm:p-8">
+          <h2 className="text-lg font-semibold tracking-tight text-foreground">
             No staff cycles are available yet
           </h2>
           <p className="mt-2 max-w-[62ch] text-sm leading-6 text-muted-foreground">
@@ -100,7 +100,7 @@ function AdminHome() {
         <section aria-labelledby="cycle-list" className="mt-8">
           <h2
             id="cycle-list"
-            className="text-sm font-semibold uppercase tracking-wide text-slate-600"
+            className="text-sm font-semibold uppercase tracking-wide text-muted-foreground"
           >
             Your cycles
           </h2>
@@ -109,13 +109,13 @@ function AdminHome() {
               <li key={cycle.id}>
                 <Link
                   to={`/admin/cycles/${cycle.id}/forms` as never}
-                  className="group flex min-h-24 items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-border hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                  className="group flex min-h-24 items-center justify-between gap-4 rounded-2xl border border-border bg-card p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                 >
                   <span>
-                    <span className="block text-base font-semibold tracking-tight text-slate-950 group-hover:text-primary-strong">
+                    <span className="block text-base font-semibold tracking-tight text-foreground group-hover:text-primary-strong">
                       {cycle.name}
                     </span>
-                    <span className="mt-1 block text-sm text-slate-500">
+                    <span className="mt-1 block text-sm text-muted-foreground">
                       Manage committee forms
                     </span>
                   </span>

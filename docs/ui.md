@@ -285,6 +285,10 @@ already exists.
 ## 6. Quality bar
 
 - **Consistent ScottyLabs branding** across all three surfaces.
+  Colors come from the
+  [ScottyLabs UI Kit](https://www.figma.com/design/TlYR1IqgGhRDXHyKJ1LHQs/ScottyLabs-UI-Kit).
+  Use the tokens in `apps/web/src/styles.css` (`primary`, `muted`, `success`,
+  `warning`, `danger`), not a raw palette class.
 - **Accessible colour contrast.** Not "looks fine" — meets the ratio.
 - **Keyboard navigation throughout.** The whole student flow must be completable
   without a mouse. This is also the cheapest way to catch a dozen other

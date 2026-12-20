@@ -152,7 +152,7 @@ function ApplicantListPage() {
         />
       )}
       <form
-        className="mb-5 grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:grid-cols-[minmax(220px,1fr)_190px_190px_auto] sm:items-end"
+        className="mb-5 grid gap-3 rounded-2xl border border-border bg-card p-4 shadow-sm sm:grid-cols-[minmax(220px,1fr)_190px_190px_auto] sm:items-end"
         onSubmit={(event) => {
           event.preventDefault();
           setFilters({ search: search.trim() || undefined });
@@ -202,7 +202,7 @@ function ApplicantListPage() {
 
       {selected && (
         <form
-          className="mb-5 grid gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
+          className="mb-5 grid gap-4 rounded-2xl border border-border bg-card p-5 shadow-sm"
           onSubmit={(event) => {
             event.preventDefault();
             const fields = new FormData(event.currentTarget);
@@ -261,7 +261,7 @@ function ApplicantListPage() {
             </p>
           </div>
           {assign.isError && (
-            <p role="alert" className="text-sm text-rose-800">
+            <p role="alert" className="text-sm text-danger">
               {assignmentMessage(assign.error)}
             </p>
           )}
@@ -281,11 +281,11 @@ function ApplicantListPage() {
         </form>
       )}
       {assign.isSuccess && (
-        <p role="status" className="mb-4 text-sm text-emerald-800">
+        <p role="status" className="mb-4 text-sm text-success">
           Reviewer assigned. The application is now in their review queue.
         </p>
       )}
-      <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+      <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
         {applicants.data.length === 0 ? (
           <div className="px-6 py-12 text-center">
             <h2 className="font-semibold">No applications match these filters</h2>

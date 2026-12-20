@@ -120,7 +120,7 @@ NULL AND expires_at > now()`.
 | `status`                               | `draft` \| `scheduled` \| `open` \| `closed` \| `reviewing` \| `decisions_released` \| `archived` |
 | `time_zone`                            | IANA name; deadlines are interpreted in it                                                        |
 | `opens_at` / `closes_at`               | timestamptz                                                                                       |
-| `max_committees_per_applicant`         | nullable; null means unlimited                                                                    |
+| `max_committees_per_applicant`         | nullable; null (the default) means unlimited                                                      |
 | `require_preference_ranking`           | boolean                                                                                           |
 | `review_opens_at` / `review_closes_at` | timestamptz, nullable                                                                             |
 | `decisions_released_at`                | nullable; set by the release action                                                               |

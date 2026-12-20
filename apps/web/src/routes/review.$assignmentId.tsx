@@ -226,12 +226,12 @@ function AssignmentEditor({ cycleId, assignmentId }: { cycleId: string; assignme
       >
         Back to review queue
       </Link>
-      <header className="mt-5 flex flex-col gap-3 border-b border-slate-200 pb-5 sm:flex-row sm:items-end sm:justify-between">
+      <header className="mt-5 flex flex-col gap-3 border-b border-border pb-5 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">
             {detail.teamName}
           </p>
-          <h1 className="mt-2 text-3xl font-semibold tracking-tight text-slate-950">
+          <h1 className="mt-2 text-3xl font-semibold tracking-tight text-foreground">
             Application review
           </h1>
           <p className="mt-2 text-sm text-muted-foreground">
@@ -242,11 +242,11 @@ function AssignmentEditor({ cycleId, assignmentId }: { cycleId: string; assignme
           </p>
         </div>
         {submitted ? (
-          <span className="rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-sm font-medium text-emerald-800">
+          <span className="rounded-full border border-success-border bg-success-subtle px-3 py-1.5 text-sm font-medium text-success">
             Review submitted
           </span>
         ) : (
-          <p aria-live="polite" className="text-sm text-slate-600">
+          <p aria-live="polite" className="text-sm text-muted-foreground">
             {saveState === "saving"
               ? "Saving draft..."
               : saveState === "error"
@@ -259,7 +259,7 @@ function AssignmentEditor({ cycleId, assignmentId }: { cycleId: string; assignme
       <div className="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(360px,0.8fr)]">
         <section
           aria-labelledby="application-answers"
-          className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-7"
+          className="rounded-2xl border border-border bg-card p-5 sm:p-7"
         >
           <h2 id="application-answers" className="text-xl font-semibold tracking-tight">
             Applicant responses
@@ -268,8 +268,8 @@ function AssignmentEditor({ cycleId, assignmentId }: { cycleId: string; assignme
           <div className="mt-6 space-y-8">
             {detail.responses.map((response, index) => (
               <section key={`${response.title}-${index}`} aria-labelledby={`response-${index}`}>
-                <div className="mb-4 border-b border-slate-200 pb-3">
-                  <h3 id={`response-${index}`} className="font-semibold text-slate-950">
+                <div className="mb-4 border-b border-border pb-3">
+                  <h3 id={`response-${index}`} className="font-semibold text-foreground">
                     {response.title}
                   </h3>
                   {response.description ? (
@@ -294,7 +294,7 @@ function AssignmentEditor({ cycleId, assignmentId }: { cycleId: string; assignme
         ) : (
           <section
             aria-labelledby="rubric"
-            className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-7"
+            className="rounded-2xl border border-border bg-card p-5 sm:p-7"
           >
             <div className="flex items-start justify-between gap-3">
               <div>
@@ -306,7 +306,7 @@ function AssignmentEditor({ cycleId, assignmentId }: { cycleId: string; assignme
                 </p>
               </div>
               {submitted ? (
-                <span className="text-xs font-medium text-slate-500">
+                <span className="text-xs font-medium text-muted-foreground">
                   {canEdit ? (editing ? "Editing" : "Submitted") : "Locked"}
                 </span>
               ) : null}
@@ -314,17 +314,19 @@ function AssignmentEditor({ cycleId, assignmentId }: { cycleId: string; assignme
 
             <div className="mt-6 space-y-5">
               {detail.rubric.criteria.map((criterion) => (
-                <div key={criterion.id} className="rounded-xl bg-slate-50 p-4">
+                <div key={criterion.id} className="rounded-xl bg-muted p-4">
                   <Label
                     htmlFor={`score-${criterion.id}`}
-                    className="text-sm font-semibold text-slate-900"
+                    className="text-sm font-semibold text-foreground"
                   >
                     {criterion.name}
                   </Label>
                   {criterion.description ? (
-                    <p className="mt-1 text-sm leading-5 text-slate-600">{criterion.description}</p>
+                    <p className="mt-1 text-sm leading-5 text-muted-foreground">
+                      {criterion.description}
+                    </p>
                   ) : null}
-                  <p className="mt-1 text-xs text-slate-500">
+                  <p className="mt-1 text-xs text-muted-foreground">
                     Relative weight {Number(criterion.weight)} · Score {criterion.minimumScore} to{" "}
                     {criterion.maximumScore}
                   </p>
@@ -360,17 +362,17 @@ function AssignmentEditor({ cycleId, assignmentId }: { cycleId: string; assignme
                   onChange={(event) =>
                     setDraft({ ...draft, comments: event.currentTarget.value || null })
                   }
-                  className="min-h-32 rounded-lg border-slate-300 bg-white"
+                  className="min-h-32 rounded-lg bg-card"
                 />
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-muted-foreground">
                   Internal to the review committee. Up to 10,000 characters.
                 </p>
               </div>
             </div>
 
             {submitted && (
-              <div className="mt-6 space-y-3 border-t border-slate-200 pt-5 text-sm">
-                <p role="status" className="font-medium text-emerald-800">
+              <div className="mt-6 space-y-3 border-t border-border pt-5 text-sm">
+                <p role="status" className="font-medium text-success">
                   {editing
                     ? "Your submitted review stays on file until you save changes."
                     : "Your review has been saved and submitted."}
@@ -418,14 +420,14 @@ function AssignmentEditor({ cycleId, assignmentId }: { cycleId: string; assignme
               </div>
             )}
             {!submitted ? (
-              <div className="mt-6 border-t border-slate-200 pt-5">
-                <p className="mb-3 text-xs leading-5 text-slate-600">
+              <div className="mt-6 border-t border-border pt-5">
+                <p className="mb-3 text-xs leading-5 text-muted-foreground">
                   Reviewers cannot see one another&apos;s feedback, even after submission.
                 </p>
                 {submitReview.isError ? (
                   <p
                     role="alert"
-                    className="mb-3 rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-900"
+                    className="mb-3 rounded-lg border border-danger-border bg-danger-subtle p-3 text-sm text-danger"
                   >
                     We could not submit your review. Your draft remains available; try again when
                     your connection is back.
@@ -444,7 +446,7 @@ function AssignmentEditor({ cycleId, assignmentId }: { cycleId: string; assignme
                   {submitReview.isPending ? "Submitting..." : "Submit review"}
                 </Button>
                 {!canSubmit ? (
-                  <p className="mt-2 text-xs text-slate-500">
+                  <p className="mt-2 text-xs text-muted-foreground">
                     Complete every score, recommendation, and confidence to submit.
                   </p>
                 ) : null}
@@ -459,25 +461,25 @@ function AssignmentEditor({ cycleId, assignmentId }: { cycleId: string; assignme
           aria-labelledby="peer-reviews"
           className="mt-6 rounded-2xl border border-border bg-accent/60 p-5 sm:p-7"
         >
-          <h2 id="peer-reviews" className="text-xl font-semibold tracking-tight text-slate-950">
+          <h2 id="peer-reviews" className="text-xl font-semibold tracking-tight text-foreground">
             Submitted peer reviews
           </h2>
           <ul className="mt-4 grid gap-4 md:grid-cols-2">
             {detail.peerReviews.map((peer, index) => (
               <li
                 key={`${peer.submittedAt}-${index}`}
-                className="rounded-xl border border-border bg-white p-4"
+                className="rounded-xl border border-border bg-card p-4"
               >
                 <p className="text-sm font-semibold">
                   Recommendation: {peer.recommendation?.replaceAll("_", " ") ?? "Not provided"}
                 </p>
-                <p className="mt-1 text-sm text-slate-600">
+                <p className="mt-1 text-sm text-muted-foreground">
                   Confidence: {peer.confidence ?? "Not provided"}
                 </p>
-                <p className="mt-2 text-sm leading-6 text-slate-700">
+                <p className="mt-2 text-sm leading-6 text-foreground">
                   {peer.comments || "No comments"}
                 </p>
-                <ul className="mt-3 space-y-1 border-t border-slate-100 pt-3 text-sm">
+                <ul className="mt-3 space-y-1 border-t border-border pt-3 text-sm">
                   {peer.scores.map((score) => {
                     const criterion = detail.rubric.criteria.find(
                       (item) => item.id === score.criterionId,

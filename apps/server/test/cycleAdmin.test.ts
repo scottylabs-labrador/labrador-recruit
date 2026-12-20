@@ -121,7 +121,7 @@ committees:
 
     expect(cycleResponse.status).toBe(201);
     expect(cycleResponse.body.status).toBe("draft");
-    expect(cycleResponse.body.maxCommitteesPerApplicant).toBe(3);
+    expect(cycleResponse.body.maxCommitteesPerApplicant).toBeNull();
 
     const teamResponse = await request(app).post("/v1/admin/teams").set(adminHeaders).send({
       slug: "design",

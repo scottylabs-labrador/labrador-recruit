@@ -66,7 +66,7 @@ function CommitteeFormPage() {
         </p>
         <Link
           to="/app/committees"
-          className="mt-6 inline-flex h-10 items-center justify-center rounded-lg bg-primary px-5 text-sm font-medium text-primary-foreground"
+          className="mt-6 inline-flex h-10 items-center justify-center rounded-full bg-primary px-5 text-sm font-medium text-primary-foreground hover:bg-primary-strong"
         >
           Browse committees
         </Link>

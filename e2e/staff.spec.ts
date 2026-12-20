@@ -22,7 +22,7 @@ test("a new organization admin appoints a director who publishes a committee que
   await expect(page.getByRole("button", { name: "Enable organization access" })).toHaveCount(0);
   await page.getByLabel("Semester").selectOption("Spring");
   await page.getByLabel("Year").fill("2090");
-  await expect(page.getByLabel("Maximum committees per applicant")).toHaveValue("3");
+  await expect(page.getByLabel("Maximum committees per applicant")).toHaveValue("");
   await page.getByLabel("Maximum committees per applicant").fill("2");
   await page.locator("#cycle-opens-at").fill("2090-01-01T10:00");
   await page.locator("#cycle-closes-at").fill("2090-01-15T10:00");

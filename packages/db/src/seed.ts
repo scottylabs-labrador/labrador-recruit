@@ -250,7 +250,7 @@ export async function seedDevelopmentData(db: SeedDatabase): Promise<void> {
       timeZone: "America/New_York",
       opensAt: OPENS_AT,
       closesAt: CLOSES_AT,
-      maxCommitteesPerApplicant: 3,
+      maxCommitteesPerApplicant: null,
       requirePreferenceRanking: true,
       createdBy: "dchen",
       createdAt: CREATED_AT,

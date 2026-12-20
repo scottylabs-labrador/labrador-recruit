@@ -153,7 +153,7 @@ function Tour({ reset }: { reset: () => void }) {
               key={id}
               aria-pressed={id === role}
               onClick={() => go(id)}
-              className="rounded-xl border bg-card p-3 text-left text-sm transition-colors aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-white sm:p-4"
+              className="rounded-xl border bg-card p-3 text-left text-sm transition-colors aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground sm:p-4"
             >
               <strong className="block">{people[id][0]}</strong>
               {people[id][1]}

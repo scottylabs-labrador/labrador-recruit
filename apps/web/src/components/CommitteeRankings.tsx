@@ -136,7 +136,7 @@ export function CommitteeRankings({ cycleId, teamId, filters }: Props) {
     );
   if (query.isError || !query.data)
     return (
-      <div role="alert" className="mb-5 rounded-xl border bg-white p-4">
+      <div role="alert" className="mb-5 rounded-xl border bg-card p-4">
         Rankings unavailable.{" "}
         <Button type="button" variant="outline" onClick={() => void query.refetch()}>
           Retry
@@ -152,9 +152,9 @@ export function CommitteeRankings({ cycleId, teamId, filters }: Props) {
   return (
     <section
       aria-labelledby="overall-rankings"
-      className="mb-6 overflow-hidden rounded-2xl border bg-white shadow-sm"
+      className="mb-6 overflow-hidden rounded-2xl border bg-card shadow-sm"
     >
-      <div className="bg-linear-to-r from-amber-50 via-pink-50 to-violet-100 p-5">
+      <div className="bg-muted p-5">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <h2 id="overall-rankings" className="text-xl font-semibold">
@@ -192,7 +192,7 @@ export function CommitteeRankings({ cycleId, teamId, filters }: Props) {
                 disabled={busy}
                 value={draft ?? board.requiredReads}
                 onChange={(event) => setDraft(event.target.value)}
-                className="bg-white"
+                className="bg-card"
               />
             </div>
             <Button type="submit" disabled={!dirty || busy}>
@@ -201,19 +201,19 @@ export function CommitteeRankings({ cycleId, teamId, filters }: Props) {
           </form>
         </div>
         <dl aria-live="polite" className="mt-4 grid grid-cols-3 gap-2 text-xs sm:text-sm">
-          <div className="rounded-xl bg-white/85 p-3 text-emerald-900">
+          <div className="rounded-xl bg-card p-3 text-success">
             <dt>Target met</dt>
             <dd className="mt-1 text-xl font-semibold tabular-nums">
               {complete} / {board.rows.length}
             </dd>
           </div>
-          <div className="rounded-xl bg-white/85 p-3 text-pink-900">
+          <div className="rounded-xl bg-card p-3">
             <dt>Applications left</dt>
             <dd className="mt-1 text-xl font-semibold tabular-nums">
               {board.remainingApplications}
             </dd>
           </div>
-          <div className="rounded-xl bg-white/85 p-3 text-violet-900">
+          <div className="rounded-xl bg-card p-3">
             <dt>Reads left</dt>
             <dd className="mt-1 text-xl font-semibold tabular-nums">{board.remainingReads}</dd>
           </div>
@@ -257,7 +257,7 @@ export function CommitteeRankings({ cycleId, teamId, filters }: Props) {
           </Button>
         </div>
         {snapshot ? (
-          <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-950">
+          <p className="rounded-xl bg-warning-subtle p-3 text-sm text-warning">
             Saved with a target of {snapshot.requiredReads} reads. Totals above and assignments
             below stay live.
           </p>
@@ -299,9 +299,7 @@ export function CommitteeRankings({ cycleId, teamId, filters }: Props) {
                       <Score row={row} />
                     </TableCell>
                     <TableCell
-                      className={
-                        row.reads < view.requiredReads ? "text-amber-800" : "text-emerald-800"
-                      }
+                      className={row.reads < view.requiredReads ? "text-warning" : "text-success"}
                     >
                       {row.reads} / {view.requiredReads}
                       {row.reads < view.requiredReads ? " · Pending" : ""}

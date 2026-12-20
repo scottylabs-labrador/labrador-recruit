@@ -59,7 +59,7 @@ function StaffApplicationPage() {
   const application = detail.data;
 
   return (
-    <main className="min-h-[calc(100vh-4rem)] bg-slate-50">
+    <main className="min-h-[calc(100vh-4rem)] bg-background">
       <div className="mx-auto w-full max-w-5xl px-5 py-8 sm:px-8 sm:py-10">
         <Link
           to="/admin/cycles/$cycleId/teams/$teamId/applicants"
@@ -70,8 +70,8 @@ function StaffApplicationPage() {
           Back to applicants
         </Link>
 
-        <header className="mt-5 rounded-3xl bg-slate-950 px-6 py-7 text-white shadow-lg shadow-slate-950/10 sm:px-8">
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-amber-300">
+        <header className="mt-5 rounded-3xl bg-muted px-6 py-7 sm:px-8">
+          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary">
             {application.teamName} · {application.cycleName}
           </p>
           <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
@@ -79,16 +79,14 @@ function StaffApplicationPage() {
               <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
                 {application.applicantName}
               </h1>
-              <p className="mt-2 text-sm text-slate-300">
+              <p className="mt-2 text-sm text-muted-foreground">
                 Submitted{" "}
                 {application.submittedAt
                   ? new Date(application.submittedAt).toLocaleString()
                   : "date unavailable"}
               </p>
             </div>
-            <Badge className="w-fit border-amber-300/30 bg-amber-300/10 text-amber-100">
-              {humanStatus(application.status)}
-            </Badge>
+            <Badge variant="outline">{humanStatus(application.status)}</Badge>
           </div>
         </header>
 
@@ -105,9 +103,9 @@ function StaffApplicationPage() {
           </section>
 
           <aside aria-labelledby="evaluation-heading">
-            <Card className="rounded-2xl border-amber-200 bg-amber-50/70 shadow-sm">
+            <Card className="rounded-2xl shadow-sm">
               <CardHeader>
-                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-amber-800">
+                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-warning">
                   Staff only
                 </p>
                 <CardTitle id="evaluation-heading">Internal evaluation</CardTitle>
@@ -117,17 +115,19 @@ function StaffApplicationPage() {
               </CardHeader>
               <CardContent>
                 {application.reviewerAssignments === null ? (
-                  <p className="text-sm text-amber-950/70">
+                  <p className="text-sm text-muted-foreground">
                     Reviewer assignment details are visible to committee directors.
                   </p>
                 ) : application.reviewerAssignments.length === 0 ? (
-                  <p className="text-sm text-amber-950/70">No reviewers have been assigned yet.</p>
+                  <p className="text-sm text-muted-foreground">
+                    No reviewers have been assigned yet.
+                  </p>
                 ) : (
                   <ul className="space-y-3">
                     {application.reviewerAssignments.map((reviewer, index) => (
                       <li
                         key={`${reviewer.reviewerName}-${index}`}
-                        className="flex items-center justify-between gap-3 rounded-lg border border-amber-200 bg-white/80 px-3 py-2"
+                        className="flex items-center justify-between gap-3 rounded-lg border px-3 py-2"
                       >
                         <span className="text-sm font-medium">{reviewer.reviewerName}</span>
                         <Badge variant={reviewer.status === "cancelled" ? "muted" : "outline"}>
@@ -137,7 +137,7 @@ function StaffApplicationPage() {
                     ))}
                   </ul>
                 )}
-                <p className="mt-4 border-t border-amber-200 pt-3 text-xs leading-5 text-amber-950/70">
+                <p className="mt-4 border-t pt-3 text-xs leading-5 text-muted-foreground">
                   Peer review scores and comments are not shown in this application view.
                 </p>
               </CardContent>
@@ -161,7 +161,7 @@ function ResponseCard({
   } | null;
 }) {
   return (
-    <Card className="rounded-2xl border-slate-200 shadow-sm">
+    <Card className="rounded-2xl border-border shadow-sm">
       <CardHeader>
         <CardTitle>{title}</CardTitle>
         <CardDescription>

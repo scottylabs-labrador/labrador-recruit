@@ -81,16 +81,16 @@ export function ApplicationCard(props: ApplicationCardProps) {
   return (
     <article
       aria-labelledby={headingId}
-      className="flex flex-col rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition-shadow hover:shadow-md"
+      className="flex flex-col rounded-2xl border border-border bg-card p-5 shadow-sm transition-shadow hover:shadow-md"
     >
       <div className="flex items-start justify-between gap-3">
-        <h3 id={headingId} className="text-base font-semibold tracking-tight text-slate-950">
+        <h3 id={headingId} className="text-base font-semibold tracking-tight text-foreground">
           {props.committeeName}
         </h3>
         <Badge variant={statusTone(props.status)}>{props.status}</Badge>
       </div>
 
-      <p className="mt-2 text-sm text-slate-600">
+      <p className="mt-2 text-sm text-muted-foreground">
         {props.submittedAt === null
           ? props.lastSavedAt === null
             ? "Not started yet"
@@ -103,7 +103,7 @@ export function ApplicationCard(props: ApplicationCardProps) {
           <Link
             to="/app/apply/$teamSlug"
             params={{ teamSlug: props.committeeSlug }}
-            className="inline-flex h-9 items-center justify-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground"
+            className="inline-flex h-9 items-center justify-center rounded-full bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary-strong"
           >
             Continue
           </Link>

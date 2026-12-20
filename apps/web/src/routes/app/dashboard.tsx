@@ -140,7 +140,7 @@ function DashboardPage() {
       {list.length === 0 ? (
         <Link
           to="/app/apply/common"
-          className="mt-6 inline-flex h-10 items-center justify-center rounded-lg bg-primary px-5 text-sm font-medium text-primary-foreground"
+          className="mt-6 inline-flex h-10 items-center justify-center rounded-full bg-primary px-5 text-sm font-medium text-primary-foreground hover:bg-primary-strong"
         >
           Start with shared questions
         </Link>
