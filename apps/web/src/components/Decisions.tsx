@@ -12,10 +12,10 @@ const labels = {
 };
 const actions = { offered: "Accept", waitlisted: "Waitlist", rejected: "Reject", pending: "Undo" };
 const colors = {
-  offered: "bg-emerald-50 text-emerald-900",
-  waitlisted: "bg-amber-50 text-amber-900",
-  rejected: "bg-rose-50 text-rose-900",
-  pending: "bg-slate-100 text-slate-700",
+  offered: "bg-success-subtle text-success",
+  waitlisted: "bg-warning-subtle text-warning",
+  rejected: "bg-danger-subtle text-danger",
+  pending: "bg-muted text-foreground",
 };
 type Scope = { cycleId: string; teamId: string };
 
@@ -30,7 +30,7 @@ export function CommitteeDecisions(props: Scope) {
   const [open, setOpen] = useState(false);
   return (
     <details
-      className="my-4 rounded-2xl border bg-white p-5"
+      className="my-4 rounded-2xl border bg-card p-5"
       onToggle={(event) => setOpen(event.currentTarget.open)}
     >
       <summary className="cursor-pointer font-semibold">Committee decisions</summary>
@@ -145,7 +145,7 @@ export function ReleaseDecisions({ cycleId, name }: { cycleId: string; name: str
   const [open, setOpen] = useState(false);
   return (
     <details
-      className="mt-2 rounded-2xl border bg-white p-4 text-sm"
+      className="mt-2 rounded-2xl border bg-card p-4 text-sm"
       onToggle={(e) => setOpen(e.currentTarget.open)}
     >
       <summary className="cursor-pointer font-semibold">Review and release decisions</summary>
@@ -234,7 +234,7 @@ export function ApplicantResults() {
     );
   if (!results.data?.length) return null;
   return (
-    <section className="my-5 rounded-2xl border bg-white p-5">
+    <section className="my-5 rounded-2xl border bg-card p-5">
       <h2 className="text-lg font-semibold">Your decisions</h2>
       <ul className="mt-3 divide-y">
         {results.data.map((row) => (

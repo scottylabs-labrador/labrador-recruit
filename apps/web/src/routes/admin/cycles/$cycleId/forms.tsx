@@ -85,7 +85,7 @@ function CycleFormsPage() {
 
       <RubricList cycleId={cycleId} openings={openings.data ?? []} />
       {access.data?.adminSetup && forms.data && !forms.data.some((f) => f.kind === "common") ? (
-        <section className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-xl border bg-white p-5">
+        <section className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-xl border bg-card p-5">
           <div>
             <h2 className="font-semibold">Shared questions</h2>
             <p className="text-sm text-muted-foreground">

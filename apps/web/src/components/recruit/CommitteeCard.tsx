@@ -29,12 +29,12 @@ export function CommitteeCard(props: CommitteeCardProps) {
     <article
       aria-labelledby={headingId}
       data-committee={props.teamSlug}
-      className="group flex flex-col overflow-hidden rounded-lg border border-stone-300 bg-white p-6 transition-colors hover:border-primary focus-within:border-primary"
+      className="group flex flex-col overflow-hidden rounded-2xl border border-border bg-card p-6 transition-colors hover:border-primary focus-within:border-primary"
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <h3
           id={headingId}
-          className="text-xl font-semibold tracking-tight text-stone-950 wrap-anywhere"
+          className="text-xl font-semibold tracking-tight text-foreground wrap-anywhere"
         >
           {props.teamName}
         </h3>

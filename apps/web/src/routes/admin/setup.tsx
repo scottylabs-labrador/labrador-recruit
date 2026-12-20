@@ -195,7 +195,7 @@ function RecruitmentSetupPage() {
   if (!canManageSetup) {
     return (
       <div className="mx-auto w-full max-w-3xl px-5 py-12 sm:px-8">
-        <div className="rounded-2xl border border-rose-200 bg-rose-50 p-6 text-rose-950">
+        <div className="rounded-2xl border border-danger-border bg-danger-subtle p-6 text-danger">
           <h1 className="text-xl font-semibold">Setup access unavailable</h1>
           <p className="mt-2 text-sm leading-6">
             This workspace could not load the cycle and committee setup data for your account. Ask a
@@ -207,7 +207,7 @@ function RecruitmentSetupPage() {
   }
 
   return (
-    <main className="min-h-[calc(100vh-4rem)] bg-slate-50">
+    <main className="min-h-[calc(100vh-4rem)] bg-background">
       <div className="mx-auto w-full max-w-6xl px-5 py-8 sm:px-8 sm:py-10">
         <header className="workspace-intro mb-8">
           <div>
@@ -240,7 +240,7 @@ function RecruitmentSetupPage() {
         {session?.user && access.data?.adminSetup && !access.data.staff ? (
           <section className="mb-5 rounded-xl border border-border bg-accent p-5">
             <h2 className="font-semibold">Set up the first organization administrator</h2>
-            <p className="my-3 text-sm text-slate-700">
+            <p className="my-3 text-sm text-foreground">
               This one-time step gives {session.user.id} permission to assign directors and publish
               shared questions. If a recruitment administrator already exists, ask them to manage
               access.
@@ -261,7 +261,7 @@ function RecruitmentSetupPage() {
           </section>
         ) : null}
 
-        <Card className="overflow-hidden rounded-2xl border-slate-200 shadow-sm">
+        <Card className="overflow-hidden rounded-2xl border-border shadow-sm">
           <div className="h-1 bg-primary/70" />
           <CardHeader>
             <CardTitle>Create a recruitment cycle</CardTitle>
@@ -367,7 +367,7 @@ function RecruitmentSetupPage() {
           </CardContent>
         </Card>
 
-        <Card className="mt-5 overflow-hidden rounded-2xl border-slate-200 shadow-sm">
+        <Card className="mt-5 overflow-hidden rounded-2xl border-border shadow-sm">
           <div className="h-1 bg-primary/70" />
           <CardHeader>
             <CardTitle id="committees">Committees and directors</CardTitle>
@@ -508,7 +508,7 @@ function RecruitmentSetupPage() {
               </div>
               {selectedCycleId !== "" && selectedCycle !== undefined ? (
                 isArchived ? (
-                  <p className="self-end rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm leading-6 text-amber-950">
+                  <p className="self-end rounded-xl border border-warning-border bg-warning-subtle p-3 text-sm leading-6 text-warning">
                     This cycle is archived. Its setup is read-only.
                   </p>
                 ) : (
@@ -618,17 +618,17 @@ function RecruitmentSetupPage() {
             ) : null}
             <RubricList cycleId={selectedCycleId} openings={openings.data ?? []} />
             {selectedCycleId === "" ? (
-              <p className="mt-5 text-sm text-slate-500">
+              <p className="mt-5 text-sm text-muted-foreground">
                 Choose a cycle to see its openings and add committees.
               </p>
             ) : openings.isPending ? (
               <Skeleton className="mt-5 h-20 w-full" />
             ) : openings.isError ? (
-              <p className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950">
+              <p className="mt-5 rounded-xl border border-warning-border bg-warning-subtle p-3 text-sm text-warning">
                 You do not have access to openings in this cycle, or they could not be loaded.
               </p>
             ) : openings.data?.length === 0 ? (
-              <p className="mt-5 rounded-xl border border-dashed border-slate-200 p-5 text-sm text-slate-500">
+              <p className="mt-5 rounded-xl border border-dashed border-border p-5 text-sm text-muted-foreground">
                 No openings yet. Add one for a committee above and it will stay a draft until an
                 authorized director opens it.
               </p>
@@ -640,8 +640,8 @@ function RecruitmentSetupPage() {
                   <div className="mt-5 rounded-xl border border-border bg-accent p-4">
                     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                       <div>
-                        <p className="text-sm font-semibold text-slate-900">Cycle status</p>
-                        <p className="mt-1 text-sm text-slate-600">
+                        <p className="text-sm font-semibold text-foreground">Cycle status</p>
+                        <p className="mt-1 text-sm text-muted-foreground">
                           Current: {selectedCycle.status.replaceAll("_", " ")}
                         </p>
                       </div>
@@ -655,13 +655,13 @@ function RecruitmentSetupPage() {
                           Review next step
                         </Button>
                       ) : (
-                        <div className="rounded-lg border border-border bg-white p-3 sm:max-w-md">
-                          <p className="text-sm text-slate-800">
+                        <div className="rounded-lg border border-border bg-card p-3 sm:max-w-md">
+                          <p className="text-sm text-foreground">
                             Move this cycle from{" "}
                             <strong>{selectedCycle.status.replaceAll("_", " ")}</strong> to{" "}
                             <strong>{confirmCycleStatus.replaceAll("_", " ")}</strong>?
                           </p>
-                          <p className="mt-1 text-xs leading-5 text-slate-500">
+                          <p className="mt-1 text-xs leading-5 text-muted-foreground">
                             This action is checked and recorded in the audit log. Server time
                             controls opening dates.
                           </p>
@@ -709,22 +709,24 @@ function RecruitmentSetupPage() {
                     return (
                       <li
                         key={opening.openingId}
-                        className="rounded-xl border border-slate-200 bg-white p-4"
+                        className="rounded-xl border border-border bg-card p-4"
                       >
                         <div className="flex items-start justify-between gap-4">
                           <div>
-                            <p className="font-semibold text-slate-900">{opening.teamName}</p>
-                            <p className="mt-1 text-xs text-slate-500">/{opening.teamSlug}</p>
+                            <p className="font-semibold text-foreground">{opening.teamName}</p>
+                            <p className="mt-1 text-xs text-muted-foreground">
+                              /{opening.teamSlug}
+                            </p>
                           </div>
                           <Badge variant={opening.status === "open" ? "success" : "muted"}>
                             {opening.status.replaceAll("_", " ")}
                           </Badge>
                         </div>
                         {nextStatus !== null && !isArchived ? (
-                          <div className="mt-4 border-t border-slate-100 pt-3">
+                          <div className="mt-4 border-t border-border pt-3">
                             {confirmOpeningId === opening.openingId ? (
                               <div>
-                                <p className="text-xs leading-5 text-slate-600">
+                                <p className="text-xs leading-5 text-muted-foreground">
                                   {nextStatus === "open"
                                     ? "Opening makes this committee visible to applicants when the cycle is open. A published form and server-approved dates are required."
                                     : "Closing stops new applications for this committee."}
@@ -786,7 +788,7 @@ function RecruitmentSetupPage() {
             <summary className="cursor-pointer font-medium">
               Organization settings and leadership roster
             </summary>
-            <Card className="overflow-hidden rounded-2xl border-slate-200 shadow-sm">
+            <Card className="overflow-hidden rounded-2xl border-border shadow-sm">
               <div className="h-1 bg-primary/70" />
               <CardHeader>
                 <CardTitle>Saved director suggestions</CardTitle>
@@ -800,13 +802,13 @@ function RecruitmentSetupPage() {
               </CardHeader>
               <CardContent>
                 {defaults.isError ? <p role="alert">Could not load director preferences.</p> : null}
-                <ul className="mt-6 divide-y divide-slate-100 rounded-xl border border-slate-100">
+                <ul className="mt-6 divide-y divide-border rounded-xl border border-border">
                   {teams.data?.map((team) => (
                     <li
                       key={team.id}
                       className="flex items-center justify-between gap-3 px-3 py-2.5 text-sm"
                     >
-                      <span className="font-medium text-slate-900">Director of {team.name}</span>
+                      <span className="font-medium text-foreground">Director of {team.name}</span>
                       {access.data?.canAssignDirectors && defaults.data ? (
                         <form
                           className="flex min-w-0 items-center gap-2"
@@ -842,7 +844,7 @@ function RecruitmentSetupPage() {
                           </Button>
                         </form>
                       ) : (
-                        <span className="text-xs text-slate-500">/{team.slug}</span>
+                        <span className="text-xs text-muted-foreground">/{team.slug}</span>
                       )}
                     </li>
                   ))}

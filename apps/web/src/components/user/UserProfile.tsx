@@ -42,10 +42,10 @@ export function UserProfile() {
         <User className="size-5" aria-hidden />
       </button>
       {open && (
-        <div className="absolute right-0 z-50 mt-2 w-48 overflow-hidden rounded-lg border border-white/20 bg-slate-950 py-2 shadow-xl">
+        <div className="absolute right-0 z-50 mt-2 w-48 overflow-hidden rounded-lg border border-border bg-popover py-2 text-popover-foreground shadow-lg">
           <div className="px-4 py-3">
-            <p className="truncate text-sm font-medium text-white">{user.name}</p>
-            <p className="mt-0.5 truncate text-sm text-slate-300">{user.email}</p>
+            <p className="truncate text-sm font-medium">{user.name}</p>
+            <p className="mt-0.5 truncate text-sm text-muted-foreground">{user.email}</p>
             <SignOutButton onSuccess={() => setOpen(false)} />
           </div>
         </div>

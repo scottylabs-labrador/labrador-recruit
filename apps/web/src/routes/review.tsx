@@ -71,7 +71,7 @@ function ReviewQueuePage() {
           <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">
             ScottyLabs Recruit
           </p>
-          <h1 className="mt-2 text-3xl font-semibold tracking-tight text-slate-950">
+          <h1 className="mt-2 text-3xl font-semibold tracking-tight text-foreground">
             Your reviews
           </h1>
           <p className="mt-2 text-sm leading-6 text-muted-foreground">
@@ -79,7 +79,7 @@ function ReviewQueuePage() {
             submit yours.
           </p>
         </div>
-        <label className="flex flex-col gap-1.5 text-sm font-medium text-slate-700">
+        <label className="flex flex-col gap-1.5 text-sm font-medium text-foreground">
           <span>Recruitment cycle</span>
           <select
             value={activeCycle?.id ?? ""}
@@ -90,7 +90,7 @@ function ReviewQueuePage() {
                 replace: true,
               })
             }
-            className="h-10 min-w-52 rounded-lg border border-slate-300 bg-white px-3 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            className="h-10 min-w-52 rounded-lg border border-input bg-card px-3 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           >
             {cycles.map((cycle) => (
               <option key={cycle.id} value={cycle.id}>
@@ -103,24 +103,24 @@ function ReviewQueuePage() {
 
       {board && activeCycle ? <BoardQueue key={activeCycle.id} cycleId={activeCycle.id} /> : null}
       <section aria-label="Review progress" className="mt-8 grid gap-3 sm:grid-cols-2">
-        <div className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4">
+        <div className="flex items-center gap-3 rounded-2xl border border-border bg-card p-4">
           <span className="grid size-10 place-items-center rounded-xl bg-accent text-primary">
             <Clock3 className="size-5" aria-hidden="true" />
           </span>
           <div>
-            <p className="text-xs text-slate-500">{board ? "In your queue" : "Assigned"}</p>
+            <p className="text-xs text-muted-foreground">{board ? "In your queue" : "Assigned"}</p>
             <p className="text-lg font-semibold">{list.length}</p>
             <p className="text-sm font-medium text-primary">
               {list.length - completed} left to review
             </p>
           </div>
         </div>
-        <div className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4">
-          <span className="grid size-10 place-items-center rounded-xl bg-emerald-50 text-emerald-700">
+        <div className="flex items-center gap-3 rounded-2xl border border-border bg-card p-4">
+          <span className="grid size-10 place-items-center rounded-xl bg-success-subtle text-success">
             <CheckCircle2 className="size-5" aria-hidden="true" />
           </span>
           <div>
-            <p className="text-xs text-slate-500">Submitted</p>
+            <p className="text-xs text-muted-foreground">Submitted</p>
             <p className="text-lg font-semibold">
               {completed} of {list.length}
             </p>
@@ -136,14 +136,14 @@ function ReviewQueuePage() {
       ) : assignments.isError ? (
         <p
           role="alert"
-          className="mt-6 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-900"
+          className="mt-6 rounded-xl border border-danger-border bg-danger-subtle p-4 text-sm text-danger"
         >
           Could not load assignments for this cycle. Refresh the page or contact your recruitment
           administrator.
         </p>
       ) : list.length === 0 ? (
-        <div className="mt-6 rounded-2xl border border-dashed border-slate-300 bg-white p-6">
-          <h2 className="font-semibold text-slate-950">
+        <div className="mt-6 rounded-2xl border border-dashed border-border bg-card p-6">
+          <h2 className="font-semibold text-foreground">
             {board ? "No reviews started yet" : "Nothing to review yet"}
           </h2>
           <p className="mt-2 text-sm text-muted-foreground">
@@ -155,9 +155,9 @@ function ReviewQueuePage() {
       ) : (
         <>
           {completed > 0 && (
-            <section className="mt-6 rounded-xl border bg-white p-5">
+            <section className="mt-6 rounded-xl border bg-card p-5">
               <h2 className="font-semibold">Your submitted scores</h2>
-              <p className="mt-1 text-sm text-slate-600">
+              <p className="mt-1 text-sm text-muted-foreground">
                 These weighted scores reflect only your own reviews. Open a review to see the
                 individual scores.
               </p>
@@ -190,13 +190,13 @@ function ReviewQueuePage() {
                   to="/review/$assignmentId"
                   params={{ assignmentId: assignment.assignmentId }}
                   search={{ cycleId: activeCycle!.id }}
-                  className="group flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-border hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:flex-row sm:items-center sm:justify-between"
+                  className="group flex flex-col gap-3 rounded-2xl border border-border bg-card p-5 shadow-sm transition hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:flex-row sm:items-center sm:justify-between"
                 >
                   <span>
-                    <span className="block font-semibold text-slate-950 group-hover:text-primary-strong">
+                    <span className="block font-semibold text-foreground group-hover:text-primary-strong">
                       {assignment.teamName} application
                     </span>
-                    <span className="mt-1 block text-sm text-slate-500">
+                    <span className="mt-1 block text-sm text-muted-foreground">
                       Assigned {new Date(assignment.assignedAt).toLocaleDateString()}
                     </span>
                   </span>
@@ -301,7 +301,7 @@ function BoardQueue({ cycleId }: { cycleId: string }) {
             </div>
             <button
               type="button"
-              className="rounded-xl bg-primary px-4 py-2 text-primary-foreground disabled:opacity-50"
+              className="rounded-full bg-primary px-4 py-2 text-primary-foreground hover:bg-primary-strong disabled:opacity-50"
               disabled={start.isPending}
               onClick={() =>
                 start.mutate({ params: { path: { cycleId, applicationId: item.applicationId } } })

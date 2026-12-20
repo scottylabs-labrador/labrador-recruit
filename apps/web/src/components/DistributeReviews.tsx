@@ -74,7 +74,7 @@ export function DistributeReviews({ cycleId, teamId, onAssigned }: Props) {
               {plan.applications} eligible applications. Target of {plan.target} reads each.
             </p>
             {plan.unfilled > 0 && (
-              <p role="alert" className="rounded-lg bg-amber-50 p-3 text-amber-950">
+              <p role="alert" className="rounded-lg bg-warning-subtle p-3 text-warning">
                 {plan.shortApplications} applications still need {plan.unfilled} more reads in
                 total. Add more reviewers and preview again to fill them.
               </p>

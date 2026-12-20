@@ -61,7 +61,7 @@ function SignInPage() {
             </p>
           </div>
         ) : (
-          <div className="mt-8 rounded-md border border-stone-300 bg-white p-5">
+          <div className="mt-8 rounded-md border border-border bg-card p-5">
             <h2 className="text-sm font-semibold">Single sign-on is not available yet</h2>
             <p className="mt-2 text-sm leading-6 text-muted-foreground">
               {identityProvider.passwordSignInEnabled
@@ -71,7 +71,7 @@ function SignInPage() {
           </div>
         )}
 
-        <section aria-labelledby="data-use" className="mt-8 border-t border-stone-300 pt-6">
+        <section aria-labelledby="data-use" className="mt-8 border-t border-border pt-6">
           <h2 id="data-use" className="text-base font-semibold">
             Your data
           </h2>
