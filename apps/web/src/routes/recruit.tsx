@@ -200,11 +200,13 @@ function RecruitPage() {
             <details>
               <summary>Can I apply to more than one committee?</summary>
               <p className="mt-1 text-[0.95rem] leading-7 text-muted-foreground">
-                {current?.maxCommitteesPerApplicant === 1
-                  ? "This cycle allows one committee per applicant."
-                  : current?.maxCommitteesPerApplicant == null
-                    ? "Check the cycle details for any limit on the number of committees."
-                    : `This cycle allows up to ${current.maxCommitteesPerApplicant}.`}{" "}
+                {current == null
+                  ? "Check the cycle details for any limit on the number of committees."
+                  : current.maxCommitteesPerApplicant === null
+                    ? "Yes. Apply to as many as you like."
+                    : current.maxCommitteesPerApplicant === 1
+                      ? "This cycle allows one committee per applicant."
+                      : `This cycle allows up to ${current.maxCommitteesPerApplicant}.`}{" "}
                 The shared questions are answered once and reused.
               </p>
             </details>

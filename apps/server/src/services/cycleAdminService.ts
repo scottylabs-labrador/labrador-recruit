@@ -212,8 +212,7 @@ export const cycleAdminService = {
         timeZone,
         opensAt,
         closesAt,
-        maxCommitteesPerApplicant:
-          input.maxCommitteesPerApplicant === undefined ? 3 : input.maxCommitteesPerApplicant,
+        maxCommitteesPerApplicant: input.maxCommitteesPerApplicant ?? null,
         requirePreferenceRanking: input.requirePreferenceRanking ?? false,
         createdBy,
         createdAt: now,

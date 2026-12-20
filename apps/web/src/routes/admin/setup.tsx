@@ -294,7 +294,7 @@ function RecruitmentSetupPage() {
                       name: `${field(data, "term")} ${field(data, "year")}`,
                       slug: `${field(data, "term").toLowerCase()}-${field(data, "year")}`,
                       description: field(data, "description") || null,
-                      maxCommitteesPerApplicant: Number(field(data, "committeeLimit")),
+                      maxCommitteesPerApplicant: Number(field(data, "committeeLimit")) || null,
                       timeZone: browserTimeZone,
                       opensAt: opensAt.toISOString(),
                       closesAt: closesAt.toISOString(),
@@ -353,9 +353,10 @@ function RecruitmentSetupPage() {
                   name="committeeLimit"
                   type="number"
                   min={1}
-                  required
-                  defaultValue={3}
+                  placeholder="No limit"
+                  aria-describedby="committee-limit-hint"
                 />
+                <FieldHint id="committee-limit-hint">Leave blank for no limit.</FieldHint>
               </div>
               <FieldHint>
                 Applicants can apply only during these dates once the cycle is open.

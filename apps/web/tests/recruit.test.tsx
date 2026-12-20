@@ -10,7 +10,7 @@ import { screen, within } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { describe, expect, it } from "vitest";
 
-import { DEFAULT_OPENINGS, setCurrentCycle, setOpenings } from "./msw/handlers.ts";
+import { DEFAULT_CYCLE, DEFAULT_OPENINGS, setCurrentCycle, setOpenings } from "./msw/handlers.ts";
 import { server } from "./msw/server.ts";
 import { renderApp } from "./render.tsx";
 
@@ -137,6 +137,14 @@ describe("the recruitment landing page", () => {
     // Finding out about the limit by being refused on the third application is
     // the worst time to learn it.
     expect(await screen.findByText(/up to 3 committees/i)).toBeDefined();
+  });
+
+  it("says applicants can apply anywhere when the cycle sets no limit", async () => {
+    setCurrentCycle({ ...DEFAULT_CYCLE, maxCommitteesPerApplicant: null });
+    await renderApp("/recruit");
+
+    expect(await screen.findByText(/apply to as many as you like/i)).toBeDefined();
+    expect(screen.queryByText(/up to \d+ committees/i)).toBeNull();
   });
 
   it("offers a way to sign in", async () => {
