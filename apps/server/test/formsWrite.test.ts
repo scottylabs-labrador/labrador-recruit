@@ -243,6 +243,22 @@ describe("authoring questions", () => {
     expect(res.status).toBe(422);
   });
 
+  it("saves a word limit and refuses a unit that does not exist", async () => {
+    const staff = await editor();
+    const limited = { ...SHORT_TEXT, config: { maxLength: 250, lengthUnit: "words" } };
+
+    expect((await addQuestion(staff.headers, limited)).status).toBe(201);
+    const [row] = await testDb.select().from(question);
+    expect(row!.configJson).toEqual({ maxLength: 250, lengthUnit: "words" });
+
+    const res = await addQuestion(staff.headers, {
+      ...SHORT_TEXT,
+      questionKey: "minor",
+      config: { maxLength: 250, lengthUnit: "pages" },
+    });
+    expect(res.status).toBe(422);
+  });
+
   it("refuses a select with no choices", async () => {
     const staff = await editor();
 

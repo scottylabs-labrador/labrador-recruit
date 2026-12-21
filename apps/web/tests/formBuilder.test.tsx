@@ -167,6 +167,27 @@ describe("building a form", () => {
     });
   });
 
+  it("sets a word limit, and puts it back to characters", async () => {
+    setDraft({ questions: [question()] });
+    const user = userEvent.setup();
+    await renderApp(BUILDER);
+
+    await user.click(await screen.findByRole("button", { name: "Edit Your major" }));
+    const settings = await screen.findByRole("region", { name: /question settings/i });
+    await user.type(within(settings).getByLabelText(/longest allowed/i), "250");
+    await user.selectOptions(within(settings).getByLabelText(/count in/i), "Words");
+    await user.click(within(settings).getByRole("button", { name: /save question/i }));
+    await waitFor(() => {
+      expect(currentDraft().questions[0]!.config).toEqual({ maxLength: 250, lengthUnit: "words" });
+    });
+
+    await user.selectOptions(within(settings).getByLabelText(/count in/i), "Characters");
+    await user.click(within(settings).getByRole("button", { name: /save question/i }));
+    await waitFor(() => {
+      expect(currentDraft().questions[0]!.config).toEqual({ maxLength: 250 });
+    });
+  });
+
   it("does not offer a choice editor for a text question", async () => {
     setDraft({ questions: [question()] });
     const user = userEvent.setup();

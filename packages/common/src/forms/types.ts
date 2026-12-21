@@ -27,11 +27,15 @@ export type QuestionType =
 /** Question types that never carry an answer and are never required. */
 export const CONTENT_ONLY_TYPES: readonly QuestionType[] = ["section_heading", "static_content"];
 
+export type LengthUnit = "characters" | "words";
+
 export interface QuestionConfig {
   /** For the select types. */
   choices?: string[];
   minLength?: number;
   maxLength?: number;
+  /** What `minLength` and `maxLength` count. Absent means characters. ADR 0009. */
+  lengthUnit?: LengthUnit;
   minimum?: number;
   maximum?: number;
   placeholder?: string;

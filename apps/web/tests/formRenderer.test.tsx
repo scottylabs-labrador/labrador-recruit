@@ -204,6 +204,32 @@ describe("labelling and required state", () => {
   });
 });
 
+describe("the running count", () => {
+  it("counts words against a word limit and says how far over an answer is", async () => {
+    renderForm([
+      q("why", "long_text", {
+        label: "Why join",
+        config: { maxLength: 3, lengthUnit: "words" },
+      }),
+    ]);
+    expect(screen.getByText("0 / 3 words")).toBeDefined();
+
+    await userEvent.type(screen.getByLabelText("Why join"), "I like building ");
+    expect(screen.getByText("3 / 3 words")).toBeDefined();
+
+    await userEvent.type(screen.getByLabelText("Why join"), "useful things");
+    expect(screen.getByText(/2 over limit/)).toBeDefined();
+  });
+
+  it("keeps counting characters for a question that does not say", async () => {
+    renderForm([q("why", "long_text", { label: "Why join", config: { maxLength: 1000 } })]);
+
+    await userEvent.type(screen.getByLabelText("Why join"), "two words");
+
+    expect(screen.getByText("9 / 1000 characters")).toBeDefined();
+  });
+});
+
 describe("conditional visibility", () => {
   const questions = [
     q("area", "single_select", {

@@ -1,4 +1,5 @@
 import type { AnswerValue, QuestionDefinition } from "@recruit/common";
+import { answerLength } from "@recruit/common";
 
 import { FileUploader } from "@/components/forms/FileUploader";
 import {
@@ -41,7 +42,8 @@ export function QuestionField({ question, value, error, onChange, onBlur }: Ques
   // the more urgent of the two.
   const countId =
     question.type === "long_text" || question.type === "short_text" ? controlId + "-count" : null;
-  const length = typeof value === "string" ? value.trim().length : 0;
+  const unit = question.config?.lengthUnit ?? "characters";
+  const length = typeof value === "string" ? answerLength(value, unit) : 0;
   const limit = question.config?.maxLength;
   const describedBy =
     [error ? errorId : null, question.description ? hintId : null, countId]
@@ -228,7 +230,7 @@ export function QuestionField({ question, value, error, onChange, onBlur }: Ques
       {countId && (
         <p id={countId} className="text-right text-xs tabular-nums text-muted-foreground">
           {length}
-          {limit != null ? " / " + limit : ""} characters
+          {limit != null ? " / " + limit : ""} {unit}
           {limit != null && length > limit && (
             <strong className="text-destructive"> · {length - limit} over limit</strong>
           )}

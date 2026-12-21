@@ -1,5 +1,5 @@
 import { CONTENT_ONLY_TYPES } from "./types.ts";
-import type { AnswerMap, AnswerValue, QuestionDefinition } from "./types.ts";
+import type { AnswerMap, AnswerValue, LengthUnit, QuestionDefinition } from "./types.ts";
 import { evaluateVisibility } from "./visibility.ts";
 
 export interface AnswerResult {
@@ -26,6 +26,19 @@ export interface ResponseResult {
 }
 
 const URL_SCHEMES = new Set(["http:", "https:"]);
+
+/**
+ * How long an answer is, in the unit its question counts.
+ *
+ * The applicant's counter calls this too. Counting in two places is how a page
+ * ends up saying 250 words while the server refuses 251.
+ */
+export function answerLength(text: string, unit: LengthUnit = "characters"): number {
+  // Trimmed, so trailing spaces cannot pad a short answer past a minimum.
+  const trimmed = text.trim();
+  if (unit === "characters") return trimmed.length;
+  return trimmed === "" ? 0 : trimmed.split(/\s+/u).length;
+}
 
 /**
  * Whether one answer is acceptable for one question.
@@ -61,13 +74,13 @@ export function validateAnswer(question: QuestionDefinition, value: AnswerValue)
       if (typeof value !== "string") {
         return { ok: false, message: "Expected text." };
       }
-      // Trimmed, so trailing spaces cannot pad a short answer past a minimum.
-      const length = value.trim().length;
+      const unit = config.lengthUnit ?? "characters";
+      const length = answerLength(value, unit);
       if (config.minLength !== undefined && length < config.minLength) {
-        return { ok: false, message: `Please write at least ${config.minLength} characters.` };
+        return { ok: false, message: `Please write at least ${config.minLength} ${unit}.` };
       }
       if (config.maxLength !== undefined && length > config.maxLength) {
-        return { ok: false, message: `Please keep this under ${config.maxLength} characters.` };
+        return { ok: false, message: `Please keep this to ${config.maxLength} ${unit} or fewer.` };
       }
       return { ok: true };
     }

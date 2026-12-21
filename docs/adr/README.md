@@ -63,6 +63,7 @@ record.
 | [0006](0006-team-scope-compiles-from-a-denormalized-column.md)                      | Team scope compiles from a denormalized column, guaranteed by a composite key       | Accepted |
 | [0007](0007-candidate-profile-visibility-is-derived-from-application-visibility.md) | Candidate-profile visibility is a resolved set, derived from application visibility | Proposed |
 | [0008](0008-cycle-scope-compiles-from-a-denormalized-column.md)                     | Cycle scope compiles from a denormalized column, the same way team scope does       | Proposed |
+| [0009](0009-answer-limits-count-characters-or-words.md)                             | An answer limit counts characters or words, chosen per question                     | Accepted |
 
 Decisions each workstream still owes an ADR for, from
 [`workstreams.md`](../workstreams.md):
