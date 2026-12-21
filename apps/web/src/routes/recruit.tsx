@@ -220,9 +220,9 @@ function RecruitPage() {
             <details>
               <summary>Who reads my application?</summary>
               <p className="mt-1 text-[0.95rem] leading-7 text-muted-foreground">
-                Directors and assigned reviewers for the committees you apply to can read your
-                submitted answers. Some reviewers have permission to read applications across
-                committees. Drafts stay private.
+                The directors of the committees you apply to, and the reviewers they assign. Some
+                reviewers read for more than one committee. If a committee accepts you, the
+                directors of the others you applied to can see that too. Drafts stay private.
               </p>
             </details>
             <details>

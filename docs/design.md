@@ -235,7 +235,9 @@ rubrics; review, shortlist, and evaluate; update decisions; see committee
 analytics; export authorized committee data; revoke helper grants.
 
 May not: change global settings; see another committee's applications, answers,
-or reviews; appoint directors for any committee, including their own.
+or reviews; appoint directors for any committee, including their own. One
+exception: they see the names of other committees that accepted their own
+applicants ([ADR 0010](adr/0010-directors-see-which-committees-accepted-their-applicants.md)).
 
 ### 4.4 Question editor
 

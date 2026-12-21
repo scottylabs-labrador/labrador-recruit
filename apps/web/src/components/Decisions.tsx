@@ -26,6 +26,27 @@ function Badge({ outcome }: { outcome: keyof typeof labels }) {
     </span>
   );
 }
+
+/** Shared by the decisions list and the rankings, so both read the same live answer. */
+export function useCommitteeDecisions(cycleId: string, teamId: string) {
+  return $api.useQuery(
+    "get",
+    "/cycles/{cycleId}/teams/{teamId}/decisions",
+    { params: { path: { cycleId, teamId } } },
+    { gcTime: 0 },
+  );
+}
+
+/** Names the other committees that accepted this applicant. The server sends nothing more. */
+export function AcceptedElsewhere({ committees }: { committees: readonly string[] }) {
+  if (committees.length === 0) return null;
+  return (
+    <span className="inline-block rounded-full bg-accent px-2 py-1 text-xs font-medium text-accent-foreground">
+      Accepted by {committees.join(", ")}
+    </span>
+  );
+}
+
 export function CommitteeDecisions(props: Scope) {
   const [open, setOpen] = useState(false);
   return (
@@ -41,12 +62,7 @@ export function CommitteeDecisions(props: Scope) {
 
 function DecisionRows({ cycleId, teamId }: Scope) {
   const [search, setSearch] = useState("");
-  const board = $api.useQuery(
-    "get",
-    "/cycles/{cycleId}/teams/{teamId}/decisions",
-    { params: { path: { cycleId, teamId } } },
-    { gcTime: 0 },
-  );
+  const board = useCommitteeDecisions(cycleId, teamId);
   const save = $api.useMutation(
     "patch",
     "/cycles/{cycleId}/teams/{teamId}/decisions/{applicationId}",
@@ -99,14 +115,10 @@ function DecisionRows({ cycleId, teamId }: Scope) {
             key={row.applicationId}
             className="flex flex-wrap items-center justify-between gap-3 py-3"
           >
-            <div>
-              <strong className="mr-2">{row.name}</strong>
+            <div className="flex flex-wrap items-center gap-2">
+              <strong>{row.name}</strong>
               <Badge outcome={row.outcome} />
-              {row.otherOffers.length > 0 && (
-                <p className="mt-1 text-xs text-muted-foreground">
-                  Also offered by {row.otherOffers.join(", ")}
-                </p>
-              )}
+              <AcceptedElsewhere committees={row.otherOffers} />
             </div>
             {editable && (
               <div

@@ -156,6 +156,14 @@ the platform's standing with the committees that agreed to use it.
   conveys nothing about its parent.
 - Revoking a grant takes effect on the next request. Permissions are not cached.
 
+### The one exception
+
+A director may see the **names** of other committees that have accepted an applicant to
+their own committee, in the same cycle. Nothing else crosses: no other outcome, no
+answers, no scores, no reviews, and not whether the student applied elsewhere. Reviewers
+and question editors never see it, and it is never stored in a ranking snapshot or an
+export. See [ADR 0010](adr/0010-directors-see-which-committees-accepted-their-applicants.md).
+
 ### Forbidden
 
 - Hand-written ownership checks. A rule expressed twice is a rule that will drift, and

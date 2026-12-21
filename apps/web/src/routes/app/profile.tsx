@@ -115,8 +115,9 @@ function ProfilePage() {
             every subjective score comes from a named human reviewer.
           </li>
           <li>
-            Your answers are visible to reviewers on the committees you applied to, and to
-            ScottyLabs administrators. A committee cannot see an application you did not send it.
+            Reviewers on the committees you applied to can read your answers, and so can ScottyLabs
+            administrators. A committee can’t read an application you didn’t send it. If one accepts
+            you, the directors of the others you applied to can see that it did.
           </li>
           <li>Drafts are not visible to any committee until you submit.</li>
         </ul>

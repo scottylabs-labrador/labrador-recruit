@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { toast } from "react-toastify";
 
+import { AcceptedElsewhere, useCommitteeDecisions } from "@/components/Decisions";
 import { Button } from "@/components/ui/button";
 import { Input, Label, Select } from "@/components/ui/field";
 import {
@@ -113,6 +114,7 @@ function Score({ row }: { row: RankRow }) {
 export function CommitteeRankings({ cycleId, teamId, filters }: Props) {
   const params = { path: { cycleId, teamId } };
   const query = useRankings(cycleId, teamId);
+  const decisions = useCommitteeDecisions(cycleId, teamId);
   const [draft, setDraft] = useState<string | null>(null);
   const [selected, setSelected] = useState("");
   const update = $api.useMutation("patch", ENDPOINT, {
@@ -146,6 +148,10 @@ export function CommitteeRankings({ cycleId, teamId, filters }: Props) {
   const board = query.data;
   const snapshot = board.snapshots.find((item) => item.id === selected);
   const view = snapshot ?? board;
+  // Live only. A saved view is a record of scores, and an acceptance can still be undone.
+  const acceptedElsewhere = new Map(
+    snapshot ? [] : decisions.data?.rows.map((row) => [row.applicationId, row.otherOffers]),
+  );
   const busy = save.isPending || update.isPending;
   const dirty = draft !== null && draft !== String(board.requiredReads);
   const complete = board.rows.length - board.remainingApplications;
@@ -168,7 +174,7 @@ export function CommitteeRankings({ cycleId, teamId, filters }: Props) {
               type="button"
               variant="outline"
               disabled={query.isFetching || busy}
-              onClick={() => void query.refetch()}
+              onClick={() => void Promise.all([query.refetch(), decisions.refetch()])}
             >
               {query.isFetching ? "Refreshing…" : "Refresh totals"}
             </Button>
@@ -267,6 +273,12 @@ export function CommitteeRankings({ cycleId, teamId, filters }: Props) {
           committee preference. Remaining ties share a rank. Rankings include applications still
           waiting for reads.
         </p>
+        {!snapshot && decisions.isError ? (
+          <p role="alert" className="text-sm text-danger">
+            Could not check whether other committees accepted these applicants. Refresh totals to
+            try again.
+          </p>
+        ) : null}
         {view.rows.length === 0 ? (
           <p className="text-sm font-medium">No submitted applications yet.</p>
         ) : (
@@ -293,7 +305,10 @@ export function CommitteeRankings({ cycleId, teamId, filters }: Props) {
                         className="font-medium underline underline-offset-4"
                       >
                         {row.name}
-                      </Link>
+                      </Link>{" "}
+                      <AcceptedElsewhere
+                        committees={acceptedElsewhere.get(row.applicationId) ?? []}
+                      />
                     </TableCell>
                     <TableCell>
                       <Score row={row} />
