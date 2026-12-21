@@ -61,9 +61,8 @@ function ProfilePage() {
           </div>
         </dl>
         <p className="mt-4 max-w-[62ch] text-sm leading-6 text-muted-foreground">
-          This comes from CMU when you sign in and is refreshed every time, so it cannot be changed
-          here. If something is wrong, it needs correcting at CMU — or tell ScottyLabs and they will
-          work around it.
+          This comes from CMU each time you sign in, so you can’t change it here. If something is
+          wrong, ask CMU to correct it, or let us know and we’ll work around it.
         </p>
       </section>
 
@@ -73,7 +72,7 @@ function ProfilePage() {
         </h2>
         {profile.data === undefined ? (
           <p className="mt-3 text-sm leading-6 text-muted-foreground">
-            There is no recruitment cycle running at the moment.
+            We’re not recruiting right now.
           </p>
         ) : (
           <>
@@ -97,7 +96,7 @@ function ProfilePage() {
                   <Link to="/app/apply/common" className="font-medium underline">
                     shared answers
                   </Link>{" "}
-                  are used for every committee.
+                  go to every committee you apply to.
                 </>
               )}
             </p>
@@ -107,18 +106,18 @@ function ProfilePage() {
 
       <section aria-labelledby="data-use" className="mt-10 border-t border-border pt-8">
         <h2 id="data-use" className="text-base font-semibold">
-          What happens to what you wrote
+          What happens to your answers
         </h2>
         <ul className="mt-3 max-w-[62ch] space-y-2 text-sm leading-6 text-muted-foreground">
           <li>
-            Applicants are not evaluated by any model. No score is inferred from anything you wrote;
-            every subjective score comes from a named human reviewer.
+            Applicants are not evaluated by any model. Every score comes from a named person who
+            read what you wrote.
           </li>
           <li>
             Your answers are visible to reviewers on the committees you applied to, and to
             ScottyLabs administrators. A committee cannot see an application you did not send it.
           </li>
-          <li>Drafts are not visible to any committee until you submit.</li>
+          <li>No committee can see a draft until you submit it.</li>
         </ul>
       </section>
     </div>

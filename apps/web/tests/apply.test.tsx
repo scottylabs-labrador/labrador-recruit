@@ -306,7 +306,7 @@ describe("a committee application", () => {
 
     // Reached by typing a URL or following an old link. Better to say what is
     // missing and where to fix it than to render an empty form that cannot save.
-    expect(await screen.findByText(/have not applied to this committee/i)).toBeDefined();
+    expect(await screen.findByText(/haven’t applied to this committee/i)).toBeDefined();
     expect(await screen.findByRole("link", { name: /browse committees/i })).toBeDefined();
   });
 
@@ -338,7 +338,7 @@ describe("a committee application", () => {
 
     // A real state: a director opened the committee before publishing its
     // questions. An empty page would read as a broken application.
-    expect(await screen.findByText(/questions are not ready yet/i)).toBeDefined();
+    expect(await screen.findByText(/questions aren’t ready yet/i)).toBeDefined();
   });
 
   it("links on to the shared questions and the review page", async () => {

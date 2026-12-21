@@ -99,7 +99,7 @@ describe("application history", () => {
 
     await renderApp("/app/submissions");
 
-    expect(await screen.findByText(/have not applied to anything yet/i)).toBeDefined();
+    expect(await screen.findByText(/haven’t applied to anything yet/i)).toBeDefined();
     expect(await screen.findByRole("link", { name: /browse committees/i })).toBeDefined();
   });
 });
@@ -152,7 +152,7 @@ describe("one submission in detail", () => {
      * exactly as it does for one that never existed. The page must not
      * distinguish them either, or it becomes the oracle the API refused to be.
      */
-    expect(await screen.findByText(/could not find that application/i)).toBeDefined();
+    expect(await screen.findByText(/couldn’t find that application/i)).toBeDefined();
     expect(screen.queryByText(/permission/i)).toBeNull();
     expect(screen.queryByText(/belongs to/i)).toBeNull();
   });

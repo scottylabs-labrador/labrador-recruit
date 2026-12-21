@@ -43,7 +43,7 @@ function DashboardPage() {
   const withdraw = $api.useMutation("post", "/me/applications/{applicationId}/withdraw", {
     onSuccess: () => {
       void applications.refetch();
-      toast.success("Your application has been withdrawn.");
+      toast.success("You’ve withdrawn that application.");
     },
     onError: () => {
       /*
@@ -75,10 +75,10 @@ function DashboardPage() {
     return (
       <div className="mx-auto grid max-w-6xl items-center gap-10 px-6 py-12 md:grid-cols-2">
         <div>
-          <h1 className="text-5xl tracking-tight">Applications are not open</h1>
+          <h1 className="text-5xl tracking-tight">Applications aren’t open</h1>
           <p className="mt-3 text-[0.95rem] leading-7 text-muted-foreground">
-            There is no recruitment cycle running at the moment. ScottyLabs recruits once a
-            semester, so check back at the start of term.
+            We’re not recruiting right now. ScottyLabs recruits once a semester, so check back at
+            the start of the next one.
           </p>
           <Link to="/recruit" className="mt-6 recruit-action">
             See what ScottyLabs does
@@ -124,15 +124,15 @@ function DashboardPage() {
         )}
         {active.length === 0 ? (
           <p className="mt-2 max-w-[62ch] text-[0.95rem] leading-7 text-muted-foreground">
-            You have not started an application yet. Answer the shared questions once, choose your
-            committees, then complete each section before submitting everything together.
+            You haven’t started an application yet. Answer the shared questions, pick your
+            committees, then send everything together.
           </p>
         ) : (
           <p className="mt-2 text-[0.95rem] leading-7 text-muted-foreground">
             {submitted} of {active.length} application{active.length === 1 ? "" : "s"} submitted.
             {submitted === active.length
-              ? " Nothing is left to send."
-              : " Unsubmitted drafts are not seen by any committee."}
+              ? " You’re all done."
+              : " Committees can’t see a draft until you submit it."}
           </p>
         )}
       </section>
@@ -175,7 +175,7 @@ function DashboardPage() {
           <div className="mt-8">
             {atLimit ? (
               <p className="text-sm text-muted-foreground">
-                You have reached the limit of {limit} committee
+                You’ve reached the limit of {limit} committee
                 {limit === 1 ? "" : "s"} for this cycle.
               </p>
             ) : (

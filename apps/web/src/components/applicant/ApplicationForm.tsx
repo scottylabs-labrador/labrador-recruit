@@ -226,9 +226,8 @@ export function ApplicationForm(props: ApplicationFormProps) {
         >
           <p className="text-sm font-medium">{conflict}</p>
           <p className="mt-1 text-sm leading-6 text-muted-foreground">
-            Nothing you typed here has been lost — it is still on this page, and it has not been
-            saved. Open this form again in one place only, then copy anything you want to keep into
-            it.
+            What you typed is still on this page, but it hasn’t been saved. Copy anything you want
+            to keep, reload, and paste it back in. Keep this form open in just one tab.
           </p>
           <Button className="mt-3" variant="outline" size="sm" onClick={() => location.reload()}>
             Reload this form
@@ -286,7 +285,7 @@ export function ApplicationForm(props: ApplicationFormProps) {
             {isSaving
               ? "Saving your draft…"
               : dirtyCount > 0
-                ? "Not saved yet — this saves on its own in a moment."
+                ? "Not saved yet. This will save on its own in a moment."
                 : lastSavedAt === null
                   ? "Your answers save as you type."
                   : `Saved ${formatTimestamp(lastSavedAt)}.`}

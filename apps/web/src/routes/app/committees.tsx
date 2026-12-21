@@ -4,6 +4,7 @@ import { toast } from "react-toastify";
 
 import type { RankableApplication } from "@/components/applicant/PreferenceRanking.tsx";
 import { PreferenceRanking } from "@/components/applicant/PreferenceRanking.tsx";
+import { BrochureLink } from "@/components/recruit/BrochureLink.tsx";
 import { RecruitArt } from "@/components/recruit/RecruitArt.tsx";
 import { Badge } from "@/components/ui/badge.tsx";
 import { Button } from "@/components/ui/button.tsx";
@@ -61,7 +62,7 @@ function CommitteesPage() {
     onSuccess: () => {
       void applications.refetch();
       setIsDirty(false);
-      toast.success("Your order of preference has been saved.");
+      toast.success("Your order is saved.");
     },
   });
 
@@ -147,27 +148,30 @@ function CommitteesPage() {
       <header className="chapter teams max-w-[62ch]">
         <h1 className="text-3xl tracking-tight">Committees</h1>
         <p className="mt-2 text-[0.95rem] leading-7 text-muted-foreground">
-          Choose committees for one application. Your{" "}
+          Pick the committees you’d like to join. They all get your{" "}
           <Link to="/app/apply/common" className="underline">
             shared answers
-          </Link>{" "}
-          go to each committee. Complete their individual questions next, then submit everything
-          together.
+          </Link>
+          , and each one has a few questions of its own. You’ll send everything together at the end.
+        </p>
+        <p className="mt-3 text-[0.95rem] leading-7 text-muted-foreground">
+          Not sure what a committee does?{" "}
+          <BrochureLink>Our brochure introduces each one</BrochureLink>.
         </p>
         {limit === null ? null : (
           <p className="mt-3 text-sm leading-6">
             {atLimit ? (
               <span>
-                You have reached the limit of {limit} committee{limit === 1 ? "" : "s"} for this
-                cycle. Withdraw one from your{" "}
+                You’ve reached the limit of {limit} committee{limit === 1 ? "" : "s"} for this
+                cycle. To apply somewhere else, withdraw one from your{" "}
                 <Link to="/app/dashboard" className="font-medium underline">
                   dashboard
-                </Link>{" "}
-                if you want to apply somewhere else.
+                </Link>
+                .
               </span>
             ) : (
               <span className="text-muted-foreground">
-                You may apply to up to {limit} committees this cycle. You have started{" "}
+                You can apply to up to {limit} committees this cycle. You’ve started{" "}
                 {started.length}.
               </span>
             )}
@@ -178,7 +182,7 @@ function CommitteesPage() {
       {list.length === 0 ? (
         <div className="committee-scene mt-8 border-t py-6">
           <p className="max-w-[62ch] text-[0.95rem] leading-7 text-muted-foreground">
-            No committees are recruiting at the moment. When one opens, it will appear here with its
+            No committees are recruiting right now. When one opens, you’ll find it here with its
             deadline.
           </p>
           <div className="makers-art">
@@ -229,7 +233,7 @@ function CommitteesPage() {
                   </p>
                 ) : atLimit ? (
                   <p className="text-sm text-muted-foreground">
-                    Not available — you have reached this cycle&rsquo;s limit.
+                    You’ve reached this cycle’s limit.
                   </p>
                 ) : (
                   <Button
@@ -262,7 +266,7 @@ function CommitteesPage() {
       {first && (
         <div className="mt-8">
           {isDirty ? (
-            <p>Save your preference order before continuing.</p>
+            <p>Save your order before you continue.</p>
           ) : (
             <Link
               className="recruit-action"

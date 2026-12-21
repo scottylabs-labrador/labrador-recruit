@@ -162,7 +162,7 @@ describe("the student dashboard", () => {
 
     await renderApp("/app/dashboard");
 
-    expect(await screen.findByText(/have not started an application/i)).toBeDefined();
+    expect(await screen.findByText(/haven’t started an application/i)).toBeDefined();
     expect(await screen.findByRole("link", { name: /start with shared questions/i })).toBeDefined();
   });
 
@@ -208,7 +208,7 @@ describe("the student dashboard", () => {
      */
     expect(withdrawCalls).toEqual([]);
     expect(within(card).getByText(/withdraw your application to labrador\?/i)).toBeDefined();
-    expect(within(card).getByText(/cannot undo this/i)).toBeDefined();
+    expect(within(card).getByText(/can’t undo this/i)).toBeDefined();
   });
 
   it("withdraws once the applicant confirms", async () => {
@@ -275,6 +275,6 @@ describe("the student dashboard", () => {
 
     await renderApp("/app/dashboard");
 
-    expect(await screen.findByText(/applications are not open/i)).toBeDefined();
+    expect(await screen.findByText(/applications aren’t open/i)).toBeDefined();
   });
 });

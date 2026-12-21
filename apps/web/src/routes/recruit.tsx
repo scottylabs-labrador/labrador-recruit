@@ -1,7 +1,9 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowUpRight } from "lucide-react";
 
+import { BrochureLink } from "@/components/recruit/BrochureLink.tsx";
 import { CommitteeCard } from "@/components/recruit/CommitteeCard.tsx";
+import { HeadlineVerb } from "@/components/recruit/HeadlineVerb.tsx";
 import { RecruitArt } from "@/components/recruit/RecruitArt.tsx";
 import { Skeleton } from "@/components/ui/skeleton.tsx";
 import { useIdentityProvider } from "@/hooks/useIdentityProvider";
@@ -58,22 +60,22 @@ function RecruitPage() {
             ScottyLabs / Carnegie Mellon University
           </p>
           <div className="join-title">
-            Build with <span>ScottyLabs</span>
+            <HeadlineVerb /> with <span className="brand">ScottyLabs</span>
           </div>
           <h1 className="font-serif text-[clamp(2.6rem,5vw,4.6rem)] leading-[1.02] font-medium tracking-[-0.045em] text-balance wrap-anywhere">
-            {current === undefined ? "Applications are not open right now" : current.name}
+            {current === undefined ? "Applications aren’t open right now" : current.name}
           </h1>
 
           {current === undefined ? (
             <p className="mt-3 text-[0.95rem] leading-7 text-muted-foreground">
-              Check back at the start of the semester. In the meantime, explore what CMU students
-              build together at ScottyLabs.
+              Check back at the start of the semester. Until then, have a look at what people here
+              are building.
             </p>
           ) : (
             <>
               <p className="mt-3 text-[0.95rem] leading-7 text-muted-foreground">
                 {current.description ??
-                  "Apply to ScottyLabs. Start with the shared questions, then choose your committees and tell each one what interests you."}
+                  "Answer a few shared questions, pick the committees you like, and tell each one why."}
               </p>
               <p className="mt-4 text-[0.95rem] leading-7 text-muted-foreground">
                 <span className="font-medium">Applications close</span>{" "}
@@ -81,7 +83,7 @@ function RecruitPage() {
               </p>
               {current.maxCommitteesPerApplicant === null ? null : (
                 <p className="mt-1 text-sm leading-6 text-muted-foreground">
-                  You may apply to up to {current.maxCommitteesPerApplicant} committees this cycle.
+                  You can apply to up to {current.maxCommitteesPerApplicant} committees this cycle.
                 </p>
               )}
             </>
@@ -102,9 +104,7 @@ function RecruitPage() {
                     : "text-sm underline underline-offset-4"
                 }
               >
-                {configured || passwordSignInEnabled
-                  ? "Sign in to apply"
-                  : "Why is sign-in unavailable?"}
+                {configured || passwordSignInEnabled ? "Sign in to apply" : "Why can’t I sign in?"}
               </Link>
             )}
             {current === undefined ? (
@@ -123,21 +123,28 @@ function RecruitPage() {
             <h2 id="committees" className="mb-5 font-serif text-4xl tracking-tight">
               Committees
             </h2>
+            {list.length === 0 ? null : (
+              <p className="mb-6 max-w-[62ch] leading-7 text-muted-foreground">
+                Not sure what a committee does?{" "}
+                <BrochureLink>Our brochure introduces each one</BrochureLink>.
+              </p>
+            )}
             {list.length === 0 ? (
               <div className="grid gap-3">
                 <p className="leading-7">
-                  No committees are recruiting at the moment. Openings and deadlines will appear
-                  here.
+                  No committees are recruiting right now. When one opens, you’ll find it here with
+                  its deadline.
                 </p>
                 <p className="text-sm leading-6 text-muted-foreground">
-                  Our committees build tools for campus life, from planning your semester with{" "}
+                  You might already use what we make. Plan your semester with{" "}
                   <a
                     className="font-semibold text-primary-strong underline underline-offset-4"
                     href="https://www.cmucourses.com/"
                   >
                     CMU Courses
-                  </a>{" "}
-                  to finding lunch with CMU Eats and getting around with CMU Maps.
+                  </a>
+                  , find lunch with CMU Eats, or get around with CMU Maps. To see who’s behind it
+                  all, <BrochureLink>read the committee brochure</BrochureLink>.
                 </p>
               </div>
             ) : (
@@ -170,22 +177,22 @@ function RecruitPage() {
           </h2>
           <ol className="apply-steps">
             <li>
-              <strong>01 / Sign in</strong>Sign in with your CMU Andrew ID.
+              <strong>01 / Sign in</strong>All you need is your Andrew ID.
             </li>
             <li>
-              <strong>02 / Shared questions</strong>Answer once for all your committees. Your draft
-              saves as you type.
+              <strong>02 / Shared questions</strong>You answer these once, and every committee you
+              pick gets them. Your draft saves as you type.
             </li>
             <li>
               <strong>03 / Choose committees</strong>
-              Pick the committees you want to join and answer their questions.
+              Pick the ones you’re curious about and answer the questions they ask.
             </li>
             <li>
-              <strong>04 / Submit</strong>Review your answers and submit each application.
+              <strong>04 / Submit</strong>Read it all over, then send everything together.
             </li>
           </ol>
           <p className="mt-6 text-sm leading-6 text-muted-foreground">
-            ScottyLabs members review your application. Applicants are not evaluated by any model.
+            People at ScottyLabs read your application. Applicants are not evaluated by any model.
           </p>
         </section>
 
@@ -198,23 +205,30 @@ function RecruitPage() {
           </div>
           <div className="answers">
             <details>
+              <summary>What does each committee do?</summary>
+              <p className="mt-1 text-[0.95rem] leading-7 text-muted-foreground">
+                <BrochureLink>Our brochure</BrochureLink> introduces all of them and what they’ve
+                been working on.
+              </p>
+            </details>
+            <details>
               <summary>Can I apply to more than one committee?</summary>
               <p className="mt-1 text-[0.95rem] leading-7 text-muted-foreground">
                 {current == null
-                  ? "Check the cycle details for any limit on the number of committees."
+                  ? "It depends on the cycle. If there’s a limit, you’ll see it here once applications open."
                   : current.maxCommitteesPerApplicant === null
-                    ? "Yes. Apply to as many as you like."
+                    ? "Yes, apply to as many as you like."
                     : current.maxCommitteesPerApplicant === 1
-                      ? "This cycle allows one committee per applicant."
-                      : `This cycle allows up to ${current.maxCommitteesPerApplicant}.`}{" "}
-                The shared questions are answered once and reused.
+                      ? "Not this time. You can apply to one committee."
+                      : `Yes, up to ${current.maxCommitteesPerApplicant}.`}{" "}
+                You only answer the shared questions once.
               </p>
             </details>
             <details>
               <summary>Can I edit my application after submitting?</summary>
               <p className="mt-1 text-[0.95rem] leading-7 text-muted-foreground">
-                Yes. Open your dashboard to edit a submitted application before its deadline. You
-                can also withdraw it.
+                Yes. Open your dashboard and edit it any time before its deadline. You can withdraw
+                it there too.
               </p>
             </details>
             <details>
@@ -228,8 +242,12 @@ function RecruitPage() {
             <details>
               <summary>What if I miss the deadline?</summary>
               <p className="mt-1 text-[0.95rem] leading-7 text-muted-foreground">
-                Unsubmitted drafts stay private after the deadline. Contact ScottyLabs if something
-                went wrong.
+                A draft you didn’t submit stays private, and nobody will review it. If something
+                went wrong, email{" "}
+                <a href="mailto:hello@scottylabs.org" className="underline">
+                  hello@scottylabs.org
+                </a>{" "}
+                and tell us what happened.
               </p>
             </details>
           </div>

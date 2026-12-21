@@ -42,11 +42,10 @@ function CommonFormPage() {
   if (response.data === undefined || published.data === undefined) {
     return (
       <div className="mx-auto w-full max-w-[820px] px-6 py-16">
-        <h1 className="text-xl font-semibold">The shared questions are not ready yet</h1>
+        <h1 className="text-xl font-semibold">The shared questions aren’t ready yet</h1>
         <p className="mt-3 text-[0.95rem] leading-7 text-muted-foreground">
-          ScottyLabs has not published the shared questions for this cycle. Nothing is wrong with
-          your account — check back shortly, or ask a ScottyLabs administrator if the deadline is
-          close.
+          We haven’t posted them for this cycle. Your account is fine. Check back soon, or email
+          hello@scottylabs.org if the deadline is close.
         </p>
       </div>
     );
@@ -99,7 +98,7 @@ function CommonFormPage() {
       readOnlyReason={
         locked
           ? response.data.mayAmend
-            ? "Changes to shared answers will reach every committee you applied to."
+            ? "If you change a shared answer, every committee you applied to will see the new one."
             : "These submitted answers can no longer be changed. Ask a ScottyLabs administrator if you need help."
           : null
       }

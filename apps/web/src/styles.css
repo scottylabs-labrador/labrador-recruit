@@ -585,7 +585,48 @@ code {
   line-height: 1.02;
   letter-spacing: -0.065em;
 }
-.join-title span {
+.headline-verb {
+  display: inline-block;
+  position: relative;
+  white-space: nowrap;
+  /* A window the letters roll through, with room below for the g. */
+  clip-path: inset(-0.06em -0.1em -0.16em);
+}
+.headline-verb span span {
+  display: inline-block;
+}
+.headline-verb .verb-out {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+.headline-verb .verb-out span {
+  opacity: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .headline-verb .verb-in span {
+    animation: verb-in 0.75s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  }
+  .headline-verb .verb-out span {
+    animation: verb-out 0.75s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  }
+}
+@keyframes verb-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.8em);
+  }
+}
+@keyframes verb-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-0.8em);
+  }
+}
+.join-title .brand {
   display: block;
   background: var(--brand-gradient);
   background-clip: text;

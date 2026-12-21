@@ -44,7 +44,7 @@ function SignInPage() {
         </p>
         <h1 className="mt-2 font-serif text-5xl tracking-tight">Sign in</h1>
         <p className="mt-3 text-[0.95rem] leading-7 text-muted-foreground">
-          Use your CMU Andrew ID to access your applications or staff workspace.
+          Use your Andrew ID to get to your applications or the staff workspace.
         </p>
 
         {identityProvider.passwordSignInEnabled ? <SignInForm /> : null}
@@ -57,16 +57,16 @@ function SignInPage() {
               Sign in with your Andrew ID
             </Button>
             <p className="mt-3 text-sm leading-6 text-muted-foreground">
-              After you sign in with CMU, you will be returned to the page you requested in Recruit.
+              CMU will send you back to the page you were opening once you’re signed in.
             </p>
           </div>
         ) : (
           <div className="mt-8 rounded-md border border-border bg-card p-5">
-            <h2 className="text-sm font-semibold">Single sign-on is not available yet</h2>
+            <h2 className="text-sm font-semibold">CMU sign-in isn’t set up here yet</h2>
             <p className="mt-2 text-sm leading-6 text-muted-foreground">
               {identityProvider.passwordSignInEnabled
                 ? "Use the local sign-in form above for testing."
-                : "CMU sign-in is unavailable on this site. You can still browse the committees. Please check back later or contact ScottyLabs for help."}
+                : "You can still look through the committees. Check back later, or email us if you’re stuck."}
             </p>
           </div>
         )}
@@ -77,30 +77,30 @@ function SignInPage() {
           </h2>
           <ul className="mt-3 space-y-2 text-sm leading-6 text-muted-foreground">
             <li>
-              ScottyLabs members score applications. Applicants are not evaluated by any model.
+              People at ScottyLabs score applications. Applicants are not evaluated by any model.
             </li>
             <li>
-              Your selected committees' directors and assigned reviewers can read submissions. Some
-              reviewers have permission to read applications across committees.
+              The directors of the committees you choose, and the reviewers they assign, can read
+              what you submit. Some reviewers read for more than one committee.
             </li>
-            <li>CMU provides your name and Andrew ID. You can edit your other profile details.</li>
-            <li>Your drafts save automatically and stay private until you submit.</li>
+            <li>CMU gives us your name and Andrew ID.</li>
+            <li>Drafts save on their own and stay private until you submit.</li>
           </ul>
         </section>
 
         <section aria-labelledby="trouble" className="mt-6">
           <h2 id="trouble" className="text-base font-semibold">
-            If sign-in does not work
+            Trouble signing in?
           </h2>
           <p className="mt-3 text-sm leading-6 text-muted-foreground">
-            If a permissions issue is blocking your access, a ScottyLabs administrator can fix it.
-            Tell us which page you were trying to open and what happened. Never send your password.
+            If you can’t open a page you need, a ScottyLabs administrator can fix it. Tell us which
+            page it was and what happened. Never send us your password.
           </p>
           <a
             href="mailto:hello@scottylabs.org"
             className="mt-3 inline-block text-sm font-medium underline"
           >
-            Contact ScottyLabs
+            Email hello@scottylabs.org
           </a>
         </section>
 

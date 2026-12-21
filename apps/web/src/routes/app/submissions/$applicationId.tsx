@@ -63,9 +63,9 @@ function SubmissionDetailPage() {
      */
     return (
       <div className="mx-auto w-full max-w-[820px] px-6 py-16">
-        <h1 className="text-xl font-semibold">We could not find that application</h1>
+        <h1 className="text-xl font-semibold">We couldn’t find that application</h1>
         <p className="mt-3 text-[0.95rem] leading-7 text-muted-foreground">
-          The link may be out of date. Your own applications are all listed in your history.
+          The link may be out of date. You’ll find all your applications in your history.
         </p>
         <Link to="/app/submissions" className="mt-6 inline-block text-sm font-medium underline">
           Back to your applications

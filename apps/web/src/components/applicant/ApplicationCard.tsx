@@ -137,8 +137,8 @@ export function ApplicationCard(props: ApplicationCardProps) {
           </p>
           <p className="mt-1 text-sm leading-6 text-muted-foreground">
             {isDraft
-              ? "Your draft stays readable, but the committee will not consider it. You cannot undo this."
-              : "The committee will stop considering your application. You cannot undo this."}
+              ? "You can still read your draft, but the committee won’t consider it. You can’t undo this."
+              : "The committee will stop considering your application. You can’t undo this."}
           </p>
           <div className="mt-3 flex gap-2">
             <Button

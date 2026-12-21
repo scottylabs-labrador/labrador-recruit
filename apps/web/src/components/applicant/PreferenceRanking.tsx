@@ -47,9 +47,8 @@ export function PreferenceRanking(props: PreferenceRankingProps) {
         Your order of preference
       </h2>
       <p className="mt-2 text-sm leading-6 text-muted-foreground">
-        This cycle asks you to rank the committees you applied to. Put the one you most want first.
-        Every committee you applied to is included, because leaving one out would read as putting it
-        last.
+        Put the committee you want most at the top. They’re all listed, because leaving one out
+        would look like you’d ranked it last.
       </p>
 
       <ul aria-label="Your order of preference" className="mt-4 space-y-2">

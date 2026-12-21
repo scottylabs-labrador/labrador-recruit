@@ -147,8 +147,8 @@ function ReviewPage() {
       <div className="mx-auto w-full max-w-[820px] px-6 py-16">
         <h1 className="text-xl font-semibold">Nothing to submit yet</h1>
         <p className="mt-3 text-[0.95rem] leading-7 text-muted-foreground">
-          You have not started an application. Pick the committees you are interested in, answer
-          their questions, and this page will show you everything before you send it.
+          You haven’t started an application. Pick the committees you like and answer their
+          questions, and you can read it all over here before you send it.
         </p>
         <Link
           to="/app/committees"
@@ -277,7 +277,8 @@ function ReviewPage() {
       <header>
         <h1 className="text-xl font-semibold">Review and submit</h1>
         <p className="mt-2 text-[0.95rem] leading-7 text-muted-foreground">
-          Everything below is what each committee will receive. Applications close {deadline}.
+          Here’s everything you’re about to send. Each committee gets your shared answers and its
+          own section. Applications close {deadline}.
         </p>
       </header>
 
@@ -285,8 +286,8 @@ function ReviewPage() {
         <div role="status" className="mt-8 rounded-[10px] border border-border bg-muted/40 p-5">
           <h2 className="text-base font-semibold">Your application has been submitted</h2>
           <p className="mt-2 text-sm leading-6 text-muted-foreground">
-            Sent {formatDeadline(submittedAt, cycle.data?.timeZone ?? "America/New_York")}. You will
-            hear from ScottyLabs by email. You can read everything you sent from your{" "}
+            Sent {formatDeadline(submittedAt, cycle.data?.timeZone ?? "America/New_York")}. We’ll
+            email you when there’s news. You can read everything you sent in your{" "}
             <Link to="/app/submissions" className="font-medium underline">
               application history
             </Link>
@@ -300,10 +301,10 @@ function ReviewPage() {
           role="alert"
           className="mt-8 rounded-[10px] border border-destructive/40 bg-destructive/5 p-5"
         >
-          <h2 className="text-base font-semibold">This could not be submitted yet</h2>
+          <h2 className="text-base font-semibold">We couldn’t submit this yet</h2>
           <p className="mt-2 text-sm leading-6 text-muted-foreground">
-            The server checked its own copy of your answers and found something missing. The most
-            likely cause is a draft that did not finish saving.
+            Something is missing from the answers we have saved. Usually that means a draft didn’t
+            finish saving.
           </p>
           {problems.map((problem) => (
             <div key={problem.applicationId} className="mt-4">
@@ -346,7 +347,7 @@ function ReviewPage() {
           className="mt-8 rounded-[10px] border border-border bg-muted/40 p-5"
         >
           <h2 id="unfinished" className="text-base font-semibold">
-            Finish these before submitting
+            Finish these before you submit
           </h2>
           {blocking.map((section) => (
             <div key={section.key} className="mt-4">
@@ -407,18 +408,18 @@ function ReviewPage() {
       <div className="mt-12 border-t border-border pt-8">
         {unsubmitted.length === 0 ? (
           <p className="text-sm text-muted-foreground">
-            You have already submitted your application.{" "}
+            You’ve already submitted your application.{" "}
             <Link to="/app/submissions" className="underline">
               View submissions
             </Link>{" "}
-            to check whether edits are still open.
+            to see if you can still edit it.
           </p>
         ) : (
           <>
             <p className="max-w-[62ch] text-sm leading-6 text-muted-foreground">
-              This sends one application to {unsubmitted.length} committee
-              {unsubmitted.length === 1 ? "" : "s"}. You can edit submitted answers in History until
-              the deadline or until review begins.
+              You’re sending one application to {unsubmitted.length} committee
+              {unsubmitted.length === 1 ? "" : "s"}. You can still edit it from History until the
+              deadline, or until review begins.
             </p>
             {closed && (
               <p role="alert" className="mt-4 font-medium">
@@ -427,7 +428,7 @@ function ReviewPage() {
             )}
             {incomplete && (
               <p role="alert">
-                Some committee questions are unavailable. Check back before submitting.
+                Some committee questions aren’t ready yet. Check back before you submit.
               </p>
             )}
             {canSubmit ? (
@@ -444,7 +445,7 @@ function ReviewPage() {
               </Button>
             ) : (
               <p className="mt-4 text-sm text-muted-foreground">
-                Finish the questions listed above, and this is where you will submit.
+                Finish the questions above and the submit button will appear here.
               </p>
             )}
           </>

@@ -43,7 +43,7 @@ test("a guest reads what is recruiting and is sent to sign in", async ({ page })
   await expect(page.getByText("02 / Shared questions")).toBeVisible();
   await reviewFrame(page, "01-public/01-open");
   for (const item of await page.locator(".answers summary").all()) await item.click();
-  await expect(page.getByText(/edit a submitted application/i)).toBeVisible();
+  await expect(page.getByText(/edit it any time before its deadline/i)).toBeVisible();
   await reviewFrame(page, "01-public/04-expanded-faq");
   await page.getByRole("link", { name: "Sign in to apply" }).click();
   await expect(page).toHaveURL(/\/signin/);
@@ -60,16 +60,16 @@ test("applicant pages skip application requests between cycles", async ({ page, 
   });
   await page.goto("/app/dashboard");
   await expect(
-    page.getByRole("heading", { name: "Applications are not open", exact: true }),
+    page.getByRole("heading", { name: "Applications aren’t open", exact: true }),
   ).toBeVisible();
   await reviewFrame(page, "02-applicant/01-between-cycles");
   await expect(page.getByRole("alert")).toHaveCount(0);
   await page.goto("/app/committees");
-  await expect(page.getByText(/No committees are recruiting at the moment/i)).toBeVisible();
+  await expect(page.getByText(/No committees are recruiting right now/i)).toBeVisible();
   await expect(page.getByRole("alert")).toHaveCount(0);
   await page.goto("/app/submissions");
   await expect(
-    page.getByRole("heading", { name: "You have not applied to anything yet" }),
+    page.getByRole("heading", { name: "You haven’t applied to anything yet" }),
   ).toBeVisible();
   expect(requests).toEqual([]);
   await expect(page.getByRole("alert")).toHaveCount(0);
@@ -81,7 +81,7 @@ test("the landing page says nothing is recruiting when nothing is", async ({ pag
   await page.goto("/recruit");
 
   await expect(
-    page.getByRole("heading", { name: /applications are not open right now/i }),
+    page.getByRole("heading", { name: /applications aren’t open right now/i }),
   ).toBeVisible();
   await expect(page.getByText(/no committees are recruiting/i)).toBeVisible();
   await reviewFrame(page, "01-public/03-closed");
@@ -98,7 +98,7 @@ test("an unauthenticated visitor to the applicant surface keeps their destinatio
   // endpoints refuse on their own - but losing the destination here would
   // silently break every link into the applicant surface.
   await expect(page).toHaveURL(/\/signin\?redirect=%2Fapp%2Fdashboard$/);
-  await expect(page.getByText(/you will be returned to the page you requested/i)).toBeVisible();
+  await expect(page.getByText(/send you back to the page you were opening/i)).toBeVisible();
 });
 
 test("the API reports liveness", async ({ request }) => {
@@ -131,7 +131,7 @@ test("a signed-in applicant sees their dashboard against the real stack", async 
    */
   await expect(page.getByRole("heading", { name: /hello, alice/i })).toBeVisible();
   await expect(page.getByText(/end to end recruitment/i).first()).toBeVisible();
-  await expect(page.getByText(/have not started an application/i)).toBeVisible();
+  await expect(page.getByText(/haven’t started an application/i)).toBeVisible();
   await expect(page.getByText(/end to end recruitment/i)).toHaveCount(1);
   expect(await horizontalOverflow(page)).toBeLessThanOrEqual(1);
   await reviewFrame(page, "02-applicant/02-dashboard");
@@ -445,8 +445,8 @@ test("unconfigured sign-in never suggests a missing password form", async ({ pag
     }),
   );
   await page.goto("/recruit");
-  await page.getByRole("link", { name: "Why is sign-in unavailable?" }).click();
-  await expect(page.getByText(/CMU sign-in is unavailable on this site/)).toBeVisible();
+  await page.getByRole("link", { name: "Why can’t I sign in?" }).click();
+  await expect(page.getByText(/CMU sign-in isn’t set up here yet/)).toBeVisible();
   await expect(page.getByText(/password above/i)).toHaveCount(0);
   await expect(page.locator('input[type="password"]')).toHaveCount(0);
 });

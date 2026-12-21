@@ -52,10 +52,9 @@ function SubmissionsPage() {
     return (
       <div className="workspace-intro mx-auto w-full max-w-[1000px] px-6 py-16">
         <div>
-          <h1 className="text-4xl tracking-tight">You have not applied to anything yet</h1>
+          <h1 className="text-4xl tracking-tight">You haven’t applied to anything yet</h1>
           <p className="mt-3 max-w-[62ch] text-[0.95rem] leading-7 text-muted-foreground">
-            Once you start an application it will appear here, with its status and the time you sent
-            it.
+            Once you start an application, you’ll find it here with its status and when you sent it.
           </p>
           <Link
             to="/app/committees"
@@ -73,8 +72,7 @@ function SubmissionsPage() {
     <div className="mx-auto w-full max-w-[1000px] px-6 py-10">
       <h1 className="text-xl font-semibold">Your applications</h1>
       <p className="mt-2 max-w-[62ch] text-[0.95rem] leading-7 text-muted-foreground">
-        ScottyLabs will email you when there is something to tell you. Nothing on this page changes
-        until then.
+        We’ll email you when there’s news, so you don’t need to keep checking this page.
       </p>
 
       <div className="mt-8">

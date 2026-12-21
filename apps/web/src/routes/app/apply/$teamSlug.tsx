@@ -59,10 +59,9 @@ function CommitteeFormPage() {
   if (summary === undefined || detail.data === undefined) {
     return (
       <div className="mx-auto w-full max-w-[820px] px-6 py-16">
-        <h1 className="text-xl font-semibold">You have not applied to this committee</h1>
+        <h1 className="text-xl font-semibold">You haven’t applied to this committee</h1>
         <p className="mt-3 text-[0.95rem] leading-7 text-muted-foreground">
-          There is no application to open here yet. Start one from the committee list, and this page
-          will hold its questions.
+          Start an application from the committee list and its questions will show up here.
         </p>
         <Link
           to="/app/committees"
@@ -93,11 +92,11 @@ function CommitteeFormPage() {
     return (
       <div className="mx-auto w-full max-w-[820px] px-6 py-16">
         <h1 className="text-xl font-semibold">
-          {summary.committeeName}&rsquo;s questions are not ready yet
+          {summary.committeeName}’s questions aren’t ready yet
         </h1>
         <p className="mt-3 text-[0.95rem] leading-7 text-muted-foreground">
-          Your application to {summary.committeeName} has been started, but the committee has not
-          published its questions. Nothing is wrong with your application — check back shortly.
+          You’ve started an application to {summary.committeeName}, but the committee hasn’t posted
+          its questions. Nothing is wrong on your end, so check back soon.
         </p>
         <Link to="/app/dashboard" className="mt-6 inline-block text-sm font-medium underline">
           Back to your dashboard
@@ -161,11 +160,11 @@ function CommitteeFormPage() {
       amendTarget={detail.data.mayAmend ? applicationId : undefined}
       readOnlyReason={
         withdrawn
-          ? `You withdrew this application, so ${summary.committeeName} is no longer considering it. Your answers stay here for your own reference.`
+          ? `You withdrew this application, so ${summary.committeeName} is no longer considering it. We’ve kept your answers here for you.`
           : submitted
             ? detail.data.mayAmend
-              ? "You can edit these submitted answers while this committee is accepting changes."
-              : `You submitted this application, so it can no longer be changed. It stays here so you can read back exactly what ${summary.committeeName} received.`
+              ? "You can keep editing these answers while this committee is accepting changes."
+              : `You submitted this application, so it can no longer be changed. This is exactly what ${summary.committeeName} received.`
             : null
       }
       save={save}

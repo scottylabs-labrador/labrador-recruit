@@ -38,13 +38,13 @@ describe("the sign-in page", () => {
     // refused by *authorization*, and the page they are stuck on has to tell
     // them that a human can fix it.
     expect(await screen.findByText(/a scottylabs administrator can fix it/i)).toBeDefined();
-    expect(await screen.findByRole("link", { name: /contact/i })).toBeDefined();
+    expect(await screen.findByRole("link", { name: /email hello@scottylabs\.org/i })).toBeDefined();
   });
 
   it("tells the person where they will be sent back to", async () => {
     await renderApp("/signin?redirect=%2Fapp%2Fapply%2Flabrador");
 
-    expect(await screen.findByText(/you will be returned to/i)).toBeDefined();
+    expect(await screen.findByText(/send you back to the page you were opening/i)).toBeDefined();
   });
 });
 

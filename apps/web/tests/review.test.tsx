@@ -100,7 +100,7 @@ describe("reviewing before submitting", () => {
      * again further down where the answers are read back.
      */
     const unfinished = await screen.findByRole("region", {
-      name: /finish these before submitting/i,
+      name: /finish these before you submit/i,
     });
     expect(within(unfinished).getByText(/your major/i)).toBeDefined();
     expect(within(unfinished).getByText(/why labrador/i)).toBeDefined();
@@ -119,7 +119,7 @@ describe("reviewing before submitting", () => {
 
     await renderApp("/app/review");
 
-    await screen.findByRole("region", { name: /finish these before submitting/i });
+    await screen.findByRole("region", { name: /finish these before you submit/i });
     // The server refuses it anyway. Offering the button regardless would turn
     // a fixable omission into a failure the applicant has to decode.
     expect(screen.queryByRole("button", { name: /submit/i })).toBeNull();
@@ -152,7 +152,7 @@ describe("reviewing before submitting", () => {
     await renderApp("/app/review");
 
     await screen.findByRole("button", { name: /submit/i });
-    expect(screen.getByText(/edit submitted answers/i)).toBeDefined();
+    expect(screen.getByText(/still edit it from history/i)).toBeDefined();
   });
 
   it("says there is nothing to submit rather than rendering an empty page", async () => {

@@ -76,9 +76,7 @@ describe("the recruitment landing page", () => {
 
     await renderApp("/recruit");
 
-    expect(
-      await screen.findByRole("heading", { name: /applications are not open/i }),
-    ).toBeDefined();
+    expect(await screen.findByRole("heading", { name: /applications aren’t open/i })).toBeDefined();
     // The page is still the page. A 404 from the cycle endpoint is a state to
     // explain, not an error boundary to fall into, so everything a prospective
     // applicant came to read is still here.
@@ -90,7 +88,7 @@ describe("the recruitment landing page", () => {
     setOpenings([]);
 
     await renderApp("/recruit");
-    await screen.findByRole("heading", { name: /applications are not open/i });
+    await screen.findByRole("heading", { name: /applications aren’t open/i });
 
     /*
      * A 404 here means "there is no cycle", which is what is true between
@@ -145,6 +143,13 @@ describe("the recruitment landing page", () => {
 
     expect(await screen.findByText(/apply to as many as you like/i)).toBeDefined();
     expect(screen.queryByText(/up to \d+ committees/i)).toBeNull();
+  });
+
+  it("links the brochure for somebody who does not know the committees", async () => {
+    await renderApp("/recruit");
+
+    const link = await screen.findByRole("link", { name: /brochure introduces each one/i });
+    expect(link.getAttribute("href")).toBe("https://brochure.scottylabs.org/");
   });
 
   it("offers a way to sign in", async () => {
