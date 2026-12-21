@@ -590,6 +590,31 @@ describe("validation", () => {
     expect(JSON.stringify(res.body)).toContain("interest");
   });
 
+  it("enforces a word limit at submission, whatever the browser allowed", async () => {
+    const applicant = await seedApplicant("aquinn");
+    const id = await readyApplication(applicant.headers);
+    await testDb
+      .update(question)
+      .set({ configJson: { maxLength: 5, lengthUnit: "words" } })
+      .where(eq(question.questionKey, "ai-project"));
+    const submit = (idempotencyKey: string) =>
+      request(app)
+        .post("/v1/me/submissions")
+        .set(applicant.headers)
+        .send({ idempotencyKey, applicationIds: [id] });
+
+    // "A classifier for a course project." is six words.
+    const refused = await submit("key-a");
+    expect(refused.status).toBe(422);
+    expect(JSON.stringify(refused.body)).toContain("5 words or fewer");
+
+    await testDb
+      .update(question)
+      .set({ configJson: { maxLength: 6, lengthUnit: "words" } })
+      .where(eq(question.questionKey, "ai-project"));
+    expect((await submit("key-b")).status).toBeLessThan(300);
+  });
+
   it("does not require a question the rules hide", async () => {
     const applicant = await seedApplicant("aquinn");
     // `Design` hides `ai-project`, which is required but invisible.

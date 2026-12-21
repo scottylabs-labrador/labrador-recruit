@@ -114,8 +114,9 @@ function ProfilePage() {
             read what you wrote.
           </li>
           <li>
-            Your answers are visible to reviewers on the committees you applied to, and to
-            ScottyLabs administrators. A committee cannot see an application you did not send it.
+            Reviewers on the committees you applied to can read your answers, and so can ScottyLabs
+            administrators. A committee can’t read an application you didn’t send it. If one accepts
+            you, the directors of the others you applied to can see that it did.
           </li>
           <li>No committee can see a draft until you submit it.</li>
         </ul>

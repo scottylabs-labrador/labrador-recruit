@@ -1,10 +1,11 @@
 export { validateFormRules } from "./formRules.ts";
 export { evaluateVisibility } from "./visibility.ts";
-export { validateAnswer, validateResponse } from "./validate.ts";
+export { answerLength, validateAnswer, validateResponse } from "./validate.ts";
 export { CONTENT_ONLY_TYPES } from "./types.ts";
 export type {
   AnswerMap,
   AnswerValue,
+  LengthUnit,
   QuestionConfig,
   QuestionDefinition,
   QuestionType,

@@ -32,8 +32,9 @@ async function scope(
   committeeService.validateCycleId(cycleId);
   if (teamId !== undefined) committeeService.validateCycleId(teamId);
   const id = await actor(req);
-  assertCan(await getAbilityFor(req, cycleId), action, "Decision", teamId ? { teamId } : {});
-  return id;
+  const ability = await getAbilityFor(req, cycleId);
+  assertCan(ability, action, "Decision", teamId ? { teamId } : {});
+  return { id, ability };
 }
 
 @Route("cycles/{cycleId}/teams/{teamId}/decisions")
@@ -47,7 +48,8 @@ export class DecisionController extends Controller {
     @Path() teamId: string,
   ): Promise<CommitteeBoard> {
     this.setHeader("Cache-Control", "private, no-store");
-    return committeeBoard(cycleId, teamId, await scope(req, cycleId, "read", teamId));
+    const { id, ability } = await scope(req, cycleId, "read", teamId);
+    return committeeBoard(ability, cycleId, teamId, id);
   }
   @Patch("{applicationId}")
   @Security(OIDC_AUTH)
@@ -60,14 +62,8 @@ export class DecisionController extends Controller {
     @Body() body: { outcome: Outcome; expected: Outcome },
   ): Promise<{ ok: boolean }> {
     committeeService.validateCycleId(applicationId);
-    return saveDecision(
-      cycleId,
-      teamId,
-      await scope(req, cycleId, "update", teamId),
-      applicationId,
-      body.outcome,
-      body.expected,
-    );
+    const { id } = await scope(req, cycleId, "update", teamId);
+    return saveDecision(cycleId, teamId, id, applicationId, body.outcome, body.expected);
   }
 }
 @Route("cycles/{cycleId}/decisions")
@@ -90,7 +86,8 @@ export class ReleaseController extends Controller {
     @Request() req: ExpressRequest,
     @Path() cycleId: string,
   ): Promise<{ ok: boolean }> {
-    return releaseAll(cycleId, await scope(req, cycleId, "release"));
+    const { id } = await scope(req, cycleId, "release");
+    return releaseAll(cycleId, id);
   }
 }
 @Route("me/decisions")

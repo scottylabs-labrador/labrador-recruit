@@ -8,7 +8,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { QuestionDefinition, QuestionType } from "../src/forms/types.ts";
-import { validateAnswer, validateResponse } from "../src/forms/validate.ts";
+import { answerLength, validateAnswer, validateResponse } from "../src/forms/validate.ts";
 
 function q(
   questionKey: string,
@@ -26,6 +26,23 @@ function q(
     ...overrides,
   };
 }
+
+describe("answerLength", () => {
+  it.each([
+    ["", 0],
+    ["   \n ", 0],
+    ["one", 1],
+    ["  one   two\n\nthree\t", 3],
+    ["well-known, isn't it?", 3],
+    ["non\u00a0breaking space", 3],
+  ])("counts the words in %j", (text, words) => {
+    expect(answerLength(text, "words")).toBe(words);
+  });
+
+  it("ignores surrounding space when counting characters", () => {
+    expect(answerLength("  two words  ")).toBe(9);
+  });
+});
 
 describe("validateAnswer", () => {
   it("accepts text within its length bounds", () => {
@@ -48,6 +65,30 @@ describe("validateAnswer", () => {
     const question = q("why", "long_text", { config: { minLength: 10 } });
 
     expect(validateAnswer(question, "short     ").ok).toBe(false);
+  });
+
+  it("counts characters unless the question asks for words", () => {
+    const answer = "four words right here";
+
+    expect(validateAnswer(q("why", "long_text", { config: { maxLength: 4 } }), answer).ok).toBe(
+      false,
+    );
+    expect(
+      validateAnswer(
+        q("why", "long_text", { config: { maxLength: 4, lengthUnit: "words" } }),
+        answer,
+      ).ok,
+    ).toBe(true);
+  });
+
+  it("enforces both ends of a word limit and names the unit", () => {
+    const question = q("why", "long_text", {
+      config: { minLength: 2, maxLength: 3, lengthUnit: "words" },
+    });
+
+    expect(validateAnswer(question, "one").message).toMatch(/at least 2 words/i);
+    expect(validateAnswer(question, "one two three").ok).toBe(true);
+    expect(validateAnswer(question, "one two three four").message).toMatch(/3 words or fewer/i);
   });
 
   it("rejects a number outside its range", () => {

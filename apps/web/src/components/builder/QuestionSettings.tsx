@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 
 import { ConditionalRuleEditor } from "@/components/builder/ConditionalRuleEditor.tsx";
 import { Button } from "@/components/ui/button.tsx";
-import { Checkbox, FieldHint, Input, Label, Textarea } from "@/components/ui/field";
+import { Checkbox, FieldHint, Input, Label, Select, Textarea } from "@/components/ui/field";
 
 /** The types whose answers come from a list the director writes. */
 const CHOICE_TYPES: readonly QuestionDefinition["type"][] = [
@@ -112,33 +112,57 @@ export function QuestionSettings(props: QuestionSettingsProps) {
       )}
 
       {draft.type === "long_text" || draft.type === "short_text" ? (
-        <div className="flex gap-3">
-          <div className="flex-1 space-y-1">
-            <Label htmlFor="setting-min">Shortest allowed</Label>
-            <Input
-              id="setting-min"
-              type="number"
-              value={draft.config?.minLength ?? ""}
-              onChange={(event) =>
-                patchConfig({
-                  minLength: event.target.value === "" ? undefined : Number(event.target.value),
-                })
-              }
-            />
+        <div className="space-y-1">
+          <div className="flex flex-wrap gap-3">
+            <div className="min-w-28 flex-1 space-y-1">
+              <Label htmlFor="setting-min">Shortest allowed</Label>
+              <Input
+                id="setting-min"
+                type="number"
+                min={0}
+                value={draft.config?.minLength ?? ""}
+                onChange={(event) =>
+                  patchConfig({
+                    minLength: event.target.value === "" ? undefined : Number(event.target.value),
+                  })
+                }
+              />
+            </div>
+            <div className="min-w-28 flex-1 space-y-1">
+              <Label htmlFor="setting-max">Longest allowed</Label>
+              <Input
+                id="setting-max"
+                type="number"
+                min={0}
+                value={draft.config?.maxLength ?? ""}
+                onChange={(event) =>
+                  patchConfig({
+                    maxLength: event.target.value === "" ? undefined : Number(event.target.value),
+                  })
+                }
+              />
+            </div>
+            <div className="min-w-28 flex-1 space-y-1">
+              <Label htmlFor="setting-unit">Count in</Label>
+              <Select
+                id="setting-unit"
+                aria-describedby="setting-unit-hint"
+                value={draft.config?.lengthUnit ?? "characters"}
+                onChange={(event) =>
+                  patchConfig({
+                    lengthUnit: event.target.value === "words" ? "words" : undefined,
+                  })
+                }
+              >
+                <option value="characters">Characters</option>
+                <option value="words">Words</option>
+              </Select>
+            </div>
           </div>
-          <div className="flex-1 space-y-1">
-            <Label htmlFor="setting-max">Longest allowed</Label>
-            <Input
-              id="setting-max"
-              type="number"
-              value={draft.config?.maxLength ?? ""}
-              onChange={(event) =>
-                patchConfig({
-                  maxLength: event.target.value === "" ? undefined : Number(event.target.value),
-                })
-              }
-            />
-          </div>
+          <FieldHint id="setting-unit-hint">
+            Applicants see a running count as they type, like 120 / 250{" "}
+            {draft.config?.lengthUnit ?? "characters"}.
+          </FieldHint>
         </div>
       ) : null}
 
