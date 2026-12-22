@@ -3,6 +3,7 @@ import { toast } from "react-toastify";
 
 import { Button } from "@/components/ui/button";
 import { $api } from "@/lib/apiClient";
+import { refusalMessage } from "@/lib/queryClient";
 
 const labels = {
   offered: "Accepted",
@@ -54,8 +55,13 @@ function DecisionRows({ cycleId, teamId }: Scope) {
       onSuccess: () => {
         toast.success("Decision updated.");
       },
-      onError: () => {
-        toast.error("Could not update this decision. Check the latest status and try again.");
+      onError: (error) => {
+        toast.error(
+          refusalMessage(
+            error,
+            "Could not update this decision. Check the latest status and try again.",
+          ),
+        );
       },
       onSettled: async () => {
         await board.refetch();
@@ -161,8 +167,10 @@ function Overview({ cycleId, name }: { cycleId: string; name: string }) {
     onSuccess: () => {
       toast.success("Results are now visible to applicants.");
     },
-    onError: () => {
-      toast.error("Release failed. Refresh and check all committees have finished.");
+    onError: (error) => {
+      toast.error(
+        refusalMessage(error, "Release failed. Refresh and check all committees have finished."),
+      );
     },
     onSettled: async () => {
       await board.refetch();

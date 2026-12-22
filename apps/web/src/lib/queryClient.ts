@@ -49,9 +49,38 @@ export function getQueryClient() {
     }),
     // https://tanstack.com/query/v4/docs/reference/MutationCache#global-callbacks
     mutationCache: new MutationCache({
-      onError: (err) => handleError(err),
+      onError: (err, _variables, _result, mutation) => {
+        /*
+         * A mutation with its own onError reports the failure itself. Adding
+         * this toast on top showed two messages for one failure, which reads
+         * as two failures, and the page's generic one often contradicted the
+         * server's specific one ("check your access" under "slug already
+         * exists"). Such a page passes the server's reason through
+         * `refusalMessage` instead.
+         */
+        if (mutation.options.onError !== undefined) {
+          console.error(err);
+          return;
+        }
+        handleError(err);
+      },
     }),
   });
+}
+
+/**
+ * What to tell somebody whose change was refused.
+ *
+ * A conflict or a failed validation comes with a reason the server wrote for a
+ * person, and it knows what the page does not, such as a slug another cycle
+ * already took. Anything else, from a network failure to a server error, gets
+ * the page's own wording, which says what to try next.
+ */
+export function refusalMessage(error: unknown, fallback: string) {
+  if (typeof error !== "object" || error === null) return fallback;
+  const { name, message } = error as { name?: unknown; message?: unknown };
+  const explained = name === "Conflict" || name === "ValidationFailed";
+  return explained && typeof message === "string" && message !== "" ? message : fallback;
 }
 
 export type { Query };

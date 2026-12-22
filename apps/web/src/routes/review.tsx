@@ -6,6 +6,7 @@ import { z } from "zod";
 import { RecruitArt } from "@/components/recruit/RecruitArt.tsx";
 import { Skeleton } from "@/components/ui/skeleton.tsx";
 import { $api } from "@/lib/apiClient";
+import { absenceIsNormal } from "@/lib/queryClient";
 
 export const Route = createFileRoute("/review")({
   validateSearch: z.object({ cycleId: z.string().optional() }),
@@ -27,8 +28,15 @@ function ReviewQueuePage() {
     "get",
     "/cycles/{cycleId}/review/assignments",
     { params: { path: { cycleId: activeCycle?.id ?? "" } } },
-    { enabled: activeCycle !== undefined },
+    /*
+     * Not found here means "you review nothing in this cycle". The cycle came
+     * from /me, so it exists, and the server answers 404 to somebody with no
+     * reviewer rights in it rather than say who has them. A director or an
+     * administrator who reviews nothing sees an empty queue, not a failure.
+     */
+    { ...absenceIsNormal, enabled: activeCycle !== undefined },
   );
+  const reviewsNothing = isNotFound(assignments.error);
 
   const board = surfaces.data?.boardReviewer === true;
   if (surfaces.isPending) {
@@ -133,7 +141,7 @@ function ReviewQueuePage() {
           <Skeleton className="h-24 w-full" />
           <Skeleton className="h-24 w-full" />
         </div>
-      ) : assignments.isError ? (
+      ) : assignments.isError && !reviewsNothing ? (
         <p
           role="alert"
           className="mt-6 rounded-xl border border-danger-border bg-danger-subtle p-4 text-sm text-danger"
@@ -215,6 +223,12 @@ function ReviewQueuePage() {
         </>
       )}
     </main>
+  );
+}
+
+function isNotFound(error: unknown) {
+  return (
+    typeof error === "object" && error !== null && "name" in error && error.name === "NotFound"
   );
 }
 

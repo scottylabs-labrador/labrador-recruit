@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge.tsx";
 import { Button, buttonVariants } from "@/components/ui/button.tsx";
 import { Skeleton } from "@/components/ui/skeleton.tsx";
 import { $api } from "@/lib/apiClient";
-import { absenceIsNormal } from "@/lib/queryClient";
+import { absenceIsNormal, refusalMessage } from "@/lib/queryClient";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/admin/cycles/$cycleId/forms")({
@@ -31,8 +31,13 @@ function CycleFormsPage() {
       toast.success("Form created as a draft.");
       void navigate({ to: "/admin/forms/$formId", params: { formId: created.formId } });
     },
-    onError: () =>
-      toast.error("Could not create the form. Check your committee access and try again."),
+    onError: (error) =>
+      toast.error(
+        refusalMessage(
+          error,
+          "Could not create the form. Check your committee access and try again.",
+        ),
+      ),
   });
 
   if (forms.isPending) {

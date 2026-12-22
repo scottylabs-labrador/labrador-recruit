@@ -19,6 +19,7 @@
  */
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { http, HttpResponse } from "msw";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import type { QuestionDefinitionFixture } from "./msw/handlers.ts";
@@ -29,6 +30,7 @@ import {
   setNextPublish,
   setSession,
 } from "./msw/handlers.ts";
+import { server } from "./msw/server.ts";
 import { renderApp } from "./render.tsx";
 
 const DIRECTOR = {
@@ -81,6 +83,23 @@ describe("the three panels", () => {
     ]) {
       expect(within(toolbox).getByRole("button", { name: label })).toBeDefined();
     }
+  });
+
+  it("says why a form it can open cannot be edited, rather than that it is missing", async () => {
+    server.use(
+      http.get("*/v1/forms/:formId/draft", () =>
+        HttpResponse.json(
+          { name: "Conflict", message: "Shared questions are locked after recruitment opens." },
+          { status: 409 },
+        ),
+      ),
+    );
+
+    await renderApp(BUILDER);
+
+    expect(await screen.findByRole("heading", { name: /can’t be edited now/i })).toBeDefined();
+    expect(screen.getByText("Shared questions are locked after recruitment opens.")).toBeDefined();
+    expect(screen.queryByText(/could not find that form/i)).toBeNull();
   });
 
   it("shows the form's title and the empty canvas", async () => {
