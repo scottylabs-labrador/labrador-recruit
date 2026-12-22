@@ -65,6 +65,10 @@ record.
 | [0008](0008-cycle-scope-compiles-from-a-denormalized-column.md)                     | Cycle scope compiles from a denormalized column, the same way team scope does       | Proposed |
 | [0009](0009-answer-limits-count-characters-or-words.md)                             | An answer limit counts characters or words, chosen per question                     | Accepted |
 | [0010](0010-directors-see-which-committees-accepted-their-applicants.md)            | A director sees which other committees accepted their own applicants                | Accepted |
+| [0011](0011-a-cycle-may-open-on-a-date-already-past.md)                             | A cycle may open on a date already past                                             | Proposed |
+| [0012](0012-directors-choose-how-reviews-are-matched.md)                            | Directors choose how reviews are matched                                            | Proposed |
+| [0013](0013-five-roles-and-a-time-limited-developer-role.md)                        | Five roles, and a developer role that expires                                       | Proposed |
+| [0014](0014-developers-view-as-any-role-in-a-sandbox-cycle.md)                      | Developers view as any role in a sandbox cycle                                      | Proposed |
 
 Decisions each workstream still owes an ADR for, from
 [`workstreams.md`](../workstreams.md):
