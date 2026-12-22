@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button.tsx";
 import { Skeleton } from "@/components/ui/skeleton.tsx";
 import { $api } from "@/lib/apiClient";
 import { formatDeadlineDate } from "@/lib/formatDate.ts";
-import { absenceIsNormal } from "@/lib/queryClient";
+import { absenceIsNormal, refusalMessage } from "@/lib/queryClient";
 
 export const Route = createFileRoute("/app/committees")({
   component: CommitteesPage,
@@ -40,18 +40,16 @@ function CommitteesPage() {
     onSuccess: () => {
       void applications.refetch();
     },
-    onError: (error: unknown) => {
+    onError: (error) => {
       /*
-       * The server's own message, not a generic one.
+       * The server's own reason, not a generic one, when it gives one.
        *
        * It knows things this page does not — another tab may have used the
        * last slot a second ago — and its wording is written for the applicant.
        */
-      const message =
-        typeof error === "object" && error !== null && "message" in error
-          ? String((error as { message: unknown }).message)
-          : "Could not start that application. Reload the page and try again.";
-      toast.error(message);
+      toast.error(
+        refusalMessage(error, "Could not start that application. Reload the page and try again."),
+      );
     },
   });
 

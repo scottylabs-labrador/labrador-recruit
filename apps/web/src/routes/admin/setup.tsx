@@ -18,6 +18,7 @@ import { FieldHint, Input, Label, Select, Textarea } from "@/components/ui/field
 import { Skeleton } from "@/components/ui/skeleton.tsx";
 import { $api } from "@/lib/apiClient";
 import { useSession } from "@/lib/authClient";
+import { refusalMessage } from "@/lib/queryClient";
 
 function field(data: FormData, key: string) {
   const value = data.get(key);
@@ -55,8 +56,13 @@ function RecruitmentSetupPage() {
         "Organization access enabled. Open the staff workspace to manage shared forms.",
       );
     },
-    onError: () =>
-      toast.error("Could not initialize access. An organization administrator may already exist."),
+    onError: (error) =>
+      toast.error(
+        refusalMessage(
+          error,
+          "Could not initialize access. An organization administrator may already exist.",
+        ),
+      ),
   });
   const browserTimeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
   const cycles = $api.useQuery("get", "/admin/cycles", {});
@@ -73,8 +79,13 @@ function RecruitmentSetupPage() {
       await office.refetch();
       toast.success("Director access updated.");
     },
-    onError: () =>
-      toast.error("Could not change director access. Refresh and check the Exec roster."),
+    onError: (error) =>
+      toast.error(
+        refusalMessage(
+          error,
+          "Could not change director access. Refresh and check the Exec roster.",
+        ),
+      ),
   });
   const leaders = $api.useQuery(
     "get",
@@ -88,7 +99,7 @@ function RecruitmentSetupPage() {
       await leaders.refetch();
       toast.success("Roster entry removed.");
     },
-    onError: () => toast.error("Unable to remove roster entry."),
+    onError: (error) => toast.error(refusalMessage(error, "Unable to remove roster entry.")),
   });
   const saveLeaders = $api.useMutation("post", "/admin/leadership", {
     onSuccess: async (result) => {
@@ -96,9 +107,12 @@ function RecruitmentSetupPage() {
       await leaders.refetch();
       toast.success(result.count + " roster entries saved.");
     },
-    onError: () =>
+    onError: (error) =>
       toast.error(
-        "Check names, titles, sections and Andrew IDs. Each ID can appear once per section.",
+        refusalMessage(
+          error,
+          "Check names, titles, sections and Andrew IDs. Each ID can appear once per section.",
+        ),
       ),
   });
   const defaults = $api.useQuery(
@@ -119,7 +133,8 @@ function RecruitmentSetupPage() {
       await defaults.refetch();
       toast.success("Director preference saved.");
     },
-    onError: () => toast.error("Could not save. Check the Andrew ID and try again."),
+    onError: (error) =>
+      toast.error(refusalMessage(error, "Could not save. Check the Andrew ID and try again.")),
   });
   const teams = $api.useQuery("get", "/admin/teams", {});
   const [selectedCycleId, setSelectedCycleId] = useState("");
@@ -140,14 +155,20 @@ function RecruitmentSetupPage() {
       setSelectedCycleId(data.id);
       toast.success("Recruitment cycle created as a draft.");
     },
-    onError: () => toast.error("Could not create this cycle. Check your access and try again."),
+    onError: (error) =>
+      toast.error(
+        refusalMessage(error, "Could not create this cycle. Check your access and try again."),
+      ),
   });
   const createTeam = $api.useMutation("post", "/admin/teams", {
     onSuccess: () => {
       void teams.refetch();
       toast.success("Committee added.");
     },
-    onError: () => toast.error("Could not add this committee. Check your access and try again."),
+    onError: (error) =>
+      toast.error(
+        refusalMessage(error, "Could not add this committee. Check your access and try again."),
+      ),
   });
   const [addingOpenings, setAddingOpenings] = useState(false);
   const createOpening = $api.useMutation("post", "/admin/cycles/{cycleId}/openings");
@@ -158,9 +179,12 @@ function RecruitmentSetupPage() {
       void openings.refetch();
       toast.success("Cycle status updated.");
     },
-    onError: () =>
+    onError: (error) =>
       toast.error(
-        "The cycle could not move to that status. Check the dates, published forms and committee rubrics.",
+        refusalMessage(
+          error,
+          "The cycle could not move to that status. Check the dates, published forms and committee rubrics.",
+        ),
       ),
   });
   const transitionOpening = $api.useMutation(
@@ -172,9 +196,12 @@ function RecruitmentSetupPage() {
         void openings.refetch();
         toast.success("Committee opening status updated.");
       },
-      onError: () =>
+      onError: (error) =>
         toast.error(
-          "The opening could not move to that status. Check the dates, published form and rubric.",
+          refusalMessage(
+            error,
+            "The opening could not move to that status. Check the dates, published form and rubric.",
+          ),
         ),
     },
   );

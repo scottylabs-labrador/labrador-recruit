@@ -25,6 +25,13 @@ interface RuleProblem {
 }
 
 /** A key nothing else in the draft is using. */
+/** The server's reason a form the caller may open cannot be edited, or null. */
+function lockedReason(error: unknown): string | null {
+  if (typeof error !== "object" || error === null) return null;
+  const { name, message } = error as { name?: unknown; message?: unknown };
+  return name === "Conflict" && typeof message === "string" && message !== "" ? message : null;
+}
+
 function freeKey(existing: readonly QuestionDefinition[], base: string): string {
   if (!existing.some((row) => row.questionKey === base)) {
     return base;
@@ -79,6 +86,22 @@ function FormBuilderPage() {
       <div className="mx-auto w-full max-w-[1400px] px-6 py-10">
         <Skeleton className="h-8 w-72" />
         <Skeleton className="mt-6 h-64 w-full" />
+      </div>
+    );
+  }
+
+  const refusal = lockedReason(draft.error);
+  if (draft.data === undefined && refusal !== null) {
+    /*
+     * The form exists and is the caller's, but it cannot change now: shared
+     * questions once recruitment opens, or anything in an archived cycle. The
+     * server checks access before it says so, so this reveals nothing to
+     * somebody who could not open the form anyway.
+     */
+    return (
+      <div className="mx-auto w-full max-w-[820px] px-6 py-16">
+        <h1 className="text-xl font-semibold">This form can’t be edited now</h1>
+        <p className="mt-3 text-[0.95rem] leading-7 text-muted-foreground">{refusal}</p>
       </div>
     );
   }

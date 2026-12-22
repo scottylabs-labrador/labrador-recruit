@@ -8,7 +8,7 @@ import { Skeleton } from "@/components/ui/skeleton.tsx";
 import { $api } from "@/lib/apiClient";
 import { useSession } from "@/lib/authClient";
 import { formatDeadline } from "@/lib/formatDate.ts";
-import { absenceIsNormal } from "@/lib/queryClient";
+import { absenceIsNormal, refusalMessage } from "@/lib/queryClient";
 
 export const Route = createFileRoute("/app/dashboard")({
   component: DashboardPage,
@@ -45,14 +45,19 @@ function DashboardPage() {
       void applications.refetch();
       toast.success("You’ve withdrawn that application.");
     },
-    onError: () => {
+    onError: (error) => {
       /*
        * The server's refusal is the authority, and it is phrased for the
        * applicant. Reporting a generic failure here would hide, for instance,
        * that a decision has already been released - which is the one case
        * where this button should not have been offered at all.
        */
-      toast.error("Could not withdraw that application. Reload the page and try again.");
+      toast.error(
+        refusalMessage(
+          error,
+          "Could not withdraw that application. Reload the page and try again.",
+        ),
+      );
     },
   });
 

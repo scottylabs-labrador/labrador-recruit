@@ -1,5 +1,6 @@
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { http, HttpResponse } from "msw";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import {
@@ -12,6 +13,7 @@ import {
   setReviewDetail,
   setSession,
 } from "./msw/handlers.ts";
+import { server } from "./msw/server.ts";
 import { renderApp } from "./render.tsx";
 
 const STAFF = {
@@ -37,6 +39,20 @@ describe("reviewer workspace", () => {
 
     expect(await screen.findByRole("heading", { name: "Your reviews" })).toBeDefined();
     expect(await screen.findByRole("link", { name: /labrador application/i })).toBeDefined();
+  });
+
+  it("shows an empty queue, not an error, to staff who review nothing in the cycle", async () => {
+    // The server's answer to somebody with no reviewer rights in a cycle.
+    server.use(
+      http.get("*/v1/cycles/:cycleId/review/assignments", () =>
+        HttpResponse.json({ name: "NotFound", message: "Not found" }, { status: 404 }),
+      ),
+    );
+
+    await renderApp("/review");
+
+    expect(await screen.findByRole("heading", { name: "Nothing to review yet" })).toBeDefined();
+    expect(screen.queryByText(/could not load assignments/i)).toBeNull();
   });
 
   it("shows applicant answers as read only and saves rubric edits as a draft", async () => {
