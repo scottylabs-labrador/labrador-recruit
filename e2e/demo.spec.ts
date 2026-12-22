@@ -45,6 +45,14 @@ test("the isolated role demo follows one submission and never calls Recruit APIs
   await reviewFrame(page, "06-mobile/03-reviewer");
   await click("Submit review");
   await expect(page.getByText(/Your score: 4[.]25/)).toBeVisible();
+  await click("Switch to Miriam Okafor");
+  const rankings = page.getByRole("list", { name: "Overall rankings" });
+  await expect(rankings.getByRole("listitem").nth(1)).toContainText("Alex Quinn");
+  await expect(rankings.getByText(/Score 4[.]25/)).toBeVisible();
+  await page.getByLabel("Decision for Alex Quinn").selectOption({ label: "Accept" });
+  await reviewFrame(page, "06-mobile/04-rankings");
+  await click("Save decisions");
+  await expect(page.getByText(/Decisions saved/)).toBeVisible();
   await click("Student Alex Quinn");
   await expect(page.getByText("Submitted to Labrador")).toBeVisible();
   await expect(page.getByText("Your rankings")).toHaveCount(0);

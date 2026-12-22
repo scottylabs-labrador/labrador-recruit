@@ -48,9 +48,24 @@ const stages = [
   "Submit an application",
   "Assign a reviewer",
   "Score the application",
-  "Review complete",
+  "Rank and decide",
+  "Decisions recorded",
 ];
-const order: Role[] = ["admin", "lead", "student", "lead", "reviewer", "reviewer"];
+const order: Role[] = ["admin", "lead", "student", "lead", "reviewer", "lead", "lead"];
+/** Fictional applicants reviewed alongside Alex, so the ranking has something to order. */
+const otherApplicants = [
+  { name: "Riley Chen", score: 4.6, reads: 2 },
+  { name: "Jordan Park", score: 3.8, reads: 2 },
+  { name: "Casey Wu", score: 3.1, reads: 1 },
+];
+/** The same outcomes, in the same words, as the live decisions list. */
+const outcomes = {
+  pending: "Undecided",
+  offered: "Accept",
+  waitlisted: "Waitlist",
+  rejected: "Reject",
+} as const;
+type Outcome = keyof typeof outcomes;
 const panel = "space-y-4 rounded-2xl border bg-card p-5 sm:p-7";
 const title = "font-serif text-2xl tracking-tight";
 const field = "grid gap-2 text-sm font-medium";
@@ -96,13 +111,78 @@ function Tour({ reset }: { reset: () => void }) {
   const [recommendation, setRec] = useState("yes");
   const [confidence, setConfidence] = useState<"high" | "medium" | "low">("high");
   const [notes, setNotes] = useState("Clear campus use case and a practical first version.");
+  const [decisions, setDecisions] = useState<Record<string, Outcome>>({});
   const [label, name, heading, description, art] = people[role];
-  const done = step === 5;
+  const reviewed = step >= 5;
+  const done = step === 6;
   const score = Number(
     (
       rubric.reduce((sum, row, i) => sum + row.weight * Number(i === 0 ? fit : ideas), 0) /
       rubric.reduce((sum, row) => sum + row.weight, 0)
     ).toFixed(3),
+  );
+  /** The sample rubric for one committee: two criteria, each with a weight. */
+  const rubricEditor = (teamName: string) => (
+    <details>
+      <summary className="font-semibold">{teamName} rubric</summary>
+      <p className="my-3 text-sm">
+        Two sample criteria, each scored from 1 to 5. Higher weights count more.
+      </p>
+      <form
+        className="space-y-3"
+        onSubmit={(event) => {
+          event.preventDefault();
+          const form = new FormData(event.currentTarget);
+          const rows = [0, 1].map((i) => {
+            const value = form.get("name" + i);
+            return {
+              name: typeof value === "string" ? value.trim() : "",
+              weight: Number(form.get("weight" + i)),
+            };
+          });
+          if (rows.every((row) => row.name) && rows[0]?.name !== rows[1]?.name)
+            setRubrics({ ...rubrics, [teamName]: rows });
+        }}
+      >
+        {(rubrics[teamName] ?? defaultRows).map((row, i) => (
+          <div className="grid grid-cols-[1fr_6rem] gap-3" key={i}>
+            <label className={field}>
+              Criterion {i + 1}
+              <Input
+                required
+                name={"name" + i}
+                defaultValue={row.name}
+                disabled={step >= 4 && teamName === team}
+              />
+            </label>
+            <label className={field}>
+              Weight {i + 1}
+              <Input
+                required
+                type="number"
+                min="1"
+                max="100"
+                name={"weight" + i}
+                defaultValue={row.weight}
+                disabled={step >= 4 && teamName === team}
+              />
+            </label>
+          </div>
+        ))}
+        <Button type="submit" disabled={step >= 4 && teamName === team}>
+          Apply rubric
+        </Button>
+        {rubrics[teamName] && (
+          <p role="status">
+            Applied to {teamName}: {rubrics[teamName]?.map((c) => c.name).join(", ")}
+          </p>
+        )}
+      </form>
+    </details>
+  );
+  const ranked = [{ name: "Alex Quinn", score, reads: 1 }, ...otherApplicants].sort(
+    // As on the live rankings: the higher average first, then the applicant with more reviews.
+    (a, b) => b.score - a.score || b.reads - a.reads,
   );
   const next = waiting ? "admin" : (order[step] ?? "admin");
   const go = (to: Role) => {
@@ -173,7 +253,7 @@ function Tour({ reset }: { reset: () => void }) {
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-accent px-5 py-4">
           <div role="status">
             <span className="mr-3 font-mono text-xs text-primary">
-              {done ? "Done" : step + 1 + " / 5"}
+              {done ? "Done" : step + 1 + " / 6"}
             </span>
             <strong>{waiting ? "Assign a committee director" : stages[step]}</strong>
           </div>
@@ -260,11 +340,14 @@ function Tour({ reset }: { reset: () => void }) {
                   >
                     Assign director
                   </Button>
-                  <ul aria-label="Committee directors" aria-live="polite" className="divide-y">
+                  <ul aria-label="Committee directors" aria-live="polite" className="space-y-3">
                     {directors.map((d) => (
-                      <li key={d.team} className="flex flex-wrap justify-between gap-2 py-3">
-                        <strong>{d.team}</strong>
-                        <span>{d.person}</span>
+                      <li key={d.team} className="space-y-3 rounded-xl border p-4">
+                        <div className="flex flex-wrap items-baseline justify-between gap-2">
+                          <strong>{d.team}</strong>
+                          <span className="text-sm">Director: {d.person}</span>
+                        </div>
+                        {rubricEditor(d.team)}
                       </li>
                     ))}
                   </ul>
@@ -286,6 +369,10 @@ function Tour({ reset }: { reset: () => void }) {
                         onChange={(e) => setQuestion(e.target.value)}
                       />
                     </label>
+                    <p className="text-sm text-muted-foreground">
+                      The demo has one question. The live question editor adds as many as you need,
+                      in ten types such as long answer, multiple choice, checkboxes and file upload.
+                    </p>
                     {step === 1 ? (
                       <Button disabled={!question.trim()} onClick={advance}>
                         Publish this version
@@ -306,9 +393,62 @@ function Tour({ reset }: { reset: () => void }) {
                             <Button onClick={advance}>Assign reviewer</Button>
                           </>
                         ) : (
-                          <p>Layla Haddad &middot; {done ? "Review submitted" : "Assigned"}</p>
+                          <p>Layla Haddad &middot; {reviewed ? "Review submitted" : "Assigned"}</p>
                         )}
                       </>
+                    )}
+                    {reviewed && (
+                      <section aria-labelledby="demo-rankings" className="space-y-3 border-t pt-5">
+                        <h3 id="demo-rankings" className="font-semibold">
+                          Overall rankings
+                        </h3>
+                        <p className="text-sm text-muted-foreground">
+                          Ordered by average review score, then by number of reviews. You decide
+                          each outcome; a score never decides for you.
+                        </p>
+                        <ol aria-label="Overall rankings" className="divide-y">
+                          {ranked.map((row, i) => (
+                            <li
+                              key={row.name}
+                              className="flex flex-wrap items-center justify-between gap-3 py-3"
+                            >
+                              <span>
+                                <span className="mr-2 font-mono text-xs text-primary">{i + 1}</span>
+                                <strong>{row.name}</strong>
+                                <span className="block text-sm text-muted-foreground">
+                                  Score {row.score.toFixed(2)} &middot; {row.reads}{" "}
+                                  {row.reads === 1 ? "review" : "reviews"}
+                                </span>
+                              </span>
+                              <Select
+                                aria-label={"Decision for " + row.name}
+                                className="w-auto"
+                                value={decisions[row.name] ?? "pending"}
+                                disabled={done}
+                                onChange={(e) =>
+                                  setDecisions({
+                                    ...decisions,
+                                    [row.name]: e.target.value as Outcome,
+                                  })
+                                }
+                              >
+                                {(Object.keys(outcomes) as Outcome[]).map((o) => (
+                                  <option key={o} value={o}>
+                                    {outcomes[o]}
+                                  </option>
+                                ))}
+                              </Select>
+                            </li>
+                          ))}
+                        </ol>
+                        {done ? (
+                          <p role="status">
+                            Decisions saved. Applicants see them only when results are released.
+                          </p>
+                        ) : (
+                          <Button onClick={advance}>Save decisions</Button>
+                        )}
+                      </section>
                     )}
                   </>
                 )}
@@ -350,7 +490,7 @@ function Tour({ reset }: { reset: () => void }) {
                 ) : (
                   <>
                     <h3 className="font-semibold">
-                      Review 01 &middot; {done ? "Submitted" : "Assigned"}
+                      Review 01 &middot; {reviewed ? "Submitted" : "Assigned"}
                     </h3>
                     {responses}
                     <div className="grid gap-4 sm:grid-cols-2">
@@ -363,7 +503,7 @@ function Tour({ reset }: { reset: () => void }) {
                             id={"demo-score-" + i}
                             label={"Score " + row.name}
                             value={Number(i === 0 ? fit : ideas)}
-                            disabled={done}
+                            disabled={reviewed}
                             onPick={(n) => (i === 0 ? setFit : setIdeas)(String(n))}
                           />
                         </div>
@@ -371,7 +511,7 @@ function Tour({ reset }: { reset: () => void }) {
                       <ReviewDecision
                         recommendation={recommendation}
                         confidence={confidence}
-                        disabled={done}
+                        disabled={reviewed}
                         onRecommend={setRec}
                         onConfidence={setConfidence}
                       />
@@ -379,18 +519,22 @@ function Tour({ reset }: { reset: () => void }) {
                     <label className={field}>
                       Reviewer comments
                       <Textarea
-                        disabled={done}
+                        disabled={reviewed}
                         value={notes}
                         onChange={(e) => setNotes(e.target.value)}
                       />
                     </label>
-                    {done ? (
+                    {reviewed ? (
                       <>
                         <h3 className={title}>Review submitted</h3>
                         <p>
                           {team} &middot; Your score: {score} / 5
                         </p>
-                        <Button onClick={() => setStep(step - 1)}>Edit review</Button>
+                        {done ? (
+                          <p>The director has recorded a decision, so this review is final.</p>
+                        ) : (
+                          <Button onClick={() => setStep(4)}>Edit review</Button>
+                        )}
                       </>
                     ) : (
                       <Button onClick={advance}>Submit review</Button>
@@ -400,67 +544,9 @@ function Tour({ reset }: { reset: () => void }) {
               </>
             )}
 
-            {(role === "admin" || role === "lead") &&
-              directors
-                .filter((_, i) => role === "admin" || i === 0)
-                .map((d) => (
-                  <details key={d.team} className="border-t pt-4">
-                    <summary className="font-semibold">{d.team} rubric</summary>
-                    <p className="my-3 text-sm">
-                      Two sample criteria, each scored from 1 to 5. Higher weights count more.
-                    </p>
-                    <form
-                      className="space-y-3"
-                      onSubmit={(event) => {
-                        event.preventDefault();
-                        const form = new FormData(event.currentTarget);
-                        const rows = [0, 1].map((i) => {
-                          const value = form.get("name" + i);
-                          return {
-                            name: typeof value === "string" ? value.trim() : "",
-                            weight: Number(form.get("weight" + i)),
-                          };
-                        });
-                        if (rows.every((row) => row.name) && rows[0]?.name !== rows[1]?.name)
-                          setRubrics({ ...rubrics, [d.team]: rows });
-                      }}
-                    >
-                      {(rubrics[d.team] ?? defaultRows).map((row, i) => (
-                        <div className="grid grid-cols-[1fr_6rem] gap-3" key={i}>
-                          <label className={field}>
-                            Criterion {i + 1}
-                            <Input
-                              required
-                              name={"name" + i}
-                              defaultValue={row.name}
-                              disabled={step >= 4 && d.team === team}
-                            />
-                          </label>
-                          <label className={field}>
-                            Weight {i + 1}
-                            <Input
-                              required
-                              type="number"
-                              min="1"
-                              max="100"
-                              name={"weight" + i}
-                              defaultValue={row.weight}
-                              disabled={step >= 4 && d.team === team}
-                            />
-                          </label>
-                        </div>
-                      ))}
-                      <Button type="submit" disabled={step >= 4 && d.team === team}>
-                        Apply rubric
-                      </Button>
-                      {rubrics[d.team] && (
-                        <p role="status">
-                          Applied to {d.team}: {rubrics[d.team]?.map((c) => c.name).join(", ")}
-                        </p>
-                      )}
-                    </form>
-                  </details>
-                ))}
+            {role === "lead" && directors[0] !== undefined && (
+              <div className="border-t pt-4">{rubricEditor(directors[0].team)}</div>
+            )}
           </section>
           <aside className={panel}>
             <h2 className={title}>On the live site</h2>
@@ -469,7 +555,7 @@ function Tour({ reset }: { reset: () => void }) {
                 {
                   admin:
                     "Admin setup creates a draft cycle with dates, committees and openings. Find directors by full name or Andrew ID. Publish shared questions from Staff workspace. This demo combines those steps.",
-                  lead: "Open your cycle in Staff workspace. Publish the committee form and check that the cycle and opening are open. Use Applicants to assign each submission to a reviewer.",
+                  lead: "Open your cycle in Staff workspace. Publish the committee form and check that the cycle and opening are open. Use Applicants to assign reviewers, then rank applicants and record each decision.",
                   student:
                     "Sign in with your Andrew ID. Choose committees, save drafts and review each submission. History shows your application status. Reviewer notes and scores are private.",
                   reviewer:
