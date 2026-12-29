@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { toast } from "react-toastify";
 
@@ -616,6 +616,16 @@ function RecruitmentSetupPage() {
                 isArchived ? (
                   <p className="self-end rounded-xl border border-warning-border bg-warning-subtle p-3 text-sm leading-6 text-warning">
                     This cycle is archived. Its setup is read-only.
+                  </p>
+                ) : selectedCycle.isSandbox ? (
+                  <p className="self-end rounded-xl border border-border bg-accent p-3 text-sm leading-6">
+                    This is the test cycle, where everybody is made up.{" "}
+                    <Link
+                      to="/admin/test-cycle"
+                      className="font-medium text-primary underline underline-offset-4"
+                    >
+                      Change its date, try a role or start over
+                    </Link>
                   </p>
                 ) : (
                   <form

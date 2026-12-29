@@ -3,6 +3,8 @@ import { notificationOutbox } from "@recruit/db/schema";
 import type { Transaction } from "../lib/db.ts";
 
 export interface NotificationRequest {
+  /** The cycle it is about. Nothing is sent about the test cycle. */
+  cycle: { isSandbox: boolean };
   template: string;
   recipientEmail: string;
   /**
@@ -35,6 +37,7 @@ export async function enqueueNotification(
   tx: Transaction,
   request: NotificationRequest,
 ): Promise<void> {
+  if (request.cycle.isSandbox) return;
   const now = new Date();
   await tx.insert(notificationOutbox).values({
     template: request.template,

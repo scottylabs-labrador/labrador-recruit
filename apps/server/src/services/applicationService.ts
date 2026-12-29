@@ -16,8 +16,9 @@ import {
 } from "@recruit/db/schema";
 import { and, asc, desc, eq, inArray, isNull, isNotNull, ne } from "drizzle-orm";
 
-import { currentCycleOrder, hasOpened, visibleCycleWhere } from "../lib/cycleVisibility.ts";
+import { hasOpened } from "../lib/cycleVisibility.ts";
 import { db } from "../lib/db.ts";
+import { applicantCycle, cycleNow } from "../lib/sandbox.ts";
 import {
   ConflictError,
   NotFoundError,
@@ -202,34 +203,27 @@ const WITHDRAWABLE_AFTER_RELEASE = [
  */
 async function ensureProfile(userId: string) {
   const now = new Date();
-  const [cycle] = await db
-    .select()
-    .from(recruitmentCycle)
-    /*
-     * Only cycles an applicant may see, and only ones that have opened.
-     *
-     * Without the filter, a draft cycle somebody is setting up for next season
-     * became "the current cycle" — disclosing its name and dates, and detaching
-     * every applicant from the cycle they were actually applying to.
-     */
-    .where(visibleCycleWhere(now))
-    // The current cycle is the most recently opened one. There is deliberately
-    // no "is current" flag: two rows could both claim it, and the question
-    // "which cycle am I applying to" would have two answers.
-    .orderBy(currentCycleOrder)
-    .limit(1);
-
-  if (!cycle) {
+  /*
+   * Only a cycle an applicant may see, and only one that has opened.
+   *
+   * Without that, a draft cycle somebody is setting up for next season became
+   * "the current cycle" — disclosing its name and dates, and detaching every
+   * applicant from the cycle they were actually applying to.
+   */
+  const current = await applicantCycle(userId, now);
+  if (!current) {
     // Deliberately says nothing about a cycle that exists but is hidden.
     throw new NotFoundError("There is no recruitment cycle at the moment.");
   }
+  // `at` is what the cycle's dates are judged by. It is the real time in every real cycle.
+  const { cycle, at } = current;
 
   const [existing] = await db
     .select()
     .from(candidateProfile)
     .where(and(eq(candidateProfile.userId, userId), eq(candidateProfile.cycleId, cycle.id)));
   if (existing) {
-    return { profile: existing, cycle };
+    return { profile: existing, cycle, at };
   }
 
   const [created] = await db
@@ -240,14 +234,14 @@ async function ensureProfile(userId: string) {
     .onConflictDoNothing()
     .returning();
   if (created) {
-    return { profile: created, cycle };
+    return { profile: created, cycle, at };
   }
 
   const [raced] = await db
     .select()
     .from(candidateProfile)
     .where(and(eq(candidateProfile.userId, userId), eq(candidateProfile.cycleId, cycle.id)));
-  return { profile: raced!, cycle };
+  return { profile: raced!, cycle, at };
 }
 
 /** The published version of a form, and its questions, or null. */
@@ -422,7 +416,7 @@ function canAmendRecipients(rows: Awaited<ReturnType<typeof recipients>>, now: D
 
 export const applicationService = {
   getProfile: async (userId: string) => {
-    const { profile, cycle } = await ensureProfile(userId);
+    const { profile, cycle, at } = await ensureProfile(userId);
     return {
       cycleSlug: cycle.slug,
       cycleName: cycle.name,
@@ -431,7 +425,7 @@ export const applicationService = {
       accepting:
         cycle.status === "open" &&
         cycle.decisionsReleasedAt === null &&
-        isWritableWindow(cycle, new Date()),
+        isWritableWindow(cycle, at),
     };
   },
 
@@ -479,8 +473,8 @@ export const applicationService = {
     openingId: string,
   ): Promise<{ created: boolean; summary: ApplicationSummary }> => {
     const now = new Date();
-    const { profile, cycle } = await ensureProfile(userId);
-    assertWritable(cycle, now);
+    const { profile, cycle, at } = await ensureProfile(userId);
+    assertWritable(cycle, at);
 
     const [opening] = await db
       .select({
@@ -505,9 +499,9 @@ export const applicationService = {
     if (opening.status !== "open") {
       throw new ConflictError("This committee is not accepting applications.");
     }
-    if (!isWritableWindow(opening, now)) {
+    if (!isWritableWindow(opening, at)) {
       throw new ConflictError(
-        hasOpened(opening.opensAt, now)
+        hasOpened(opening.opensAt, at)
           ? "The deadline for this committee has passed."
           : "This committee has not opened yet.",
       );
@@ -610,7 +604,7 @@ export const applicationService = {
   },
 
   getApplication: async (userId: string, applicationId: string): Promise<ApplicationDetail> => {
-    const { profile, cycle } = await ensureProfile(userId);
+    const { profile, cycle, at } = await ensureProfile(userId);
     const row = await ownedApplication(profile.id, applicationId);
 
     const [committeeForm] = await db
@@ -637,12 +631,9 @@ export const applicationService = {
         row.withdrawnAt === null &&
         cycle.status === "open" &&
         cycle.decisionsReleasedAt === null &&
-        isWritableWindow(cycle, new Date()) &&
+        isWritableWindow(cycle, at) &&
         row.openingStatus === "open" &&
-        isWritableWindow(
-          { opensAt: row.openingOpensAt, closesAt: row.openingClosesAt },
-          new Date(),
-        ),
+        isWritableWindow({ opensAt: row.openingOpensAt, closesAt: row.openingClosesAt }, at),
       revision: response?.revision ?? 0,
       answers: response ? await readAnswers(response.id) : {},
     };
@@ -680,9 +671,10 @@ export const applicationService = {
         .for("share");
       const active = await recipients(tx, profile.id, own?.id).for("update");
       const now = new Date();
-      if (!current || current.decisionsReleasedAt !== null || !canAmendRecipients(active, now))
+      const today = current && cycleNow(current, now);
+      if (!today || current.decisionsReleasedAt !== null || !canAmendRecipients(active, today))
         throw new ConflictError("Editing has closed for this application.");
-      assertWritable(current, now);
+      assertWritable(current, today);
       if (refs.ids.length) {
         const usable = await tx
           .select({ id: file.id })
@@ -739,9 +731,9 @@ export const applicationService = {
     answers: { questionKey: string; value: AnswerValue }[],
   ): Promise<DraftSaved> => {
     const now = new Date();
-    const { profile, cycle } = await ensureProfile(userId);
+    const { profile, cycle, at } = await ensureProfile(userId);
     const row = await ownedApplication(profile.id, applicationId);
-    assertWritable(cycle, now);
+    assertWritable(cycle, at);
 
     // Withdrawing means "do not consider me". Editing afterwards would put work
     // in front of a committee for an application the applicant had retracted.
@@ -760,7 +752,7 @@ export const applicationService = {
     // would let somebody keep editing after their committee had stopped.
     if (
       row.openingStatus !== "open" ||
-      !isWritableWindow({ opensAt: row.openingOpensAt, closesAt: row.openingClosesAt }, now)
+      !isWritableWindow({ opensAt: row.openingOpensAt, closesAt: row.openingClosesAt }, at)
     ) {
       throw new ConflictError("This committee is no longer accepting changes.");
     }
@@ -815,7 +807,7 @@ export const applicationService = {
    * returns an empty answer set at revision 0 rather than a 404.
    */
   getCommonResponse: async (userId: string): Promise<CommonResponseView> => {
-    const { profile, cycle } = await ensureProfile(userId);
+    const { profile, cycle, at } = await ensureProfile(userId);
 
     const [commonForm] = await db
       .select({ id: form.id, title: form.title, description: form.description })
@@ -851,8 +843,8 @@ export const applicationService = {
         profile.commonLockedAt !== null &&
         cycle.status === "open" &&
         cycle.decisionsReleasedAt === null &&
-        isWritableWindow(cycle, new Date()) &&
-        canAmendRecipients(await recipients(db, profile.id), new Date()),
+        isWritableWindow(cycle, at) &&
+        canAmendRecipients(await recipients(db, profile.id), at),
     };
   },
 
@@ -862,8 +854,8 @@ export const applicationService = {
     answers: { questionKey: string; value: AnswerValue }[],
   ): Promise<DraftSaved> => {
     const now = new Date();
-    const { profile, cycle } = await ensureProfile(userId);
-    assertWritable(cycle, now);
+    const { profile, cycle, at } = await ensureProfile(userId);
+    assertWritable(cycle, at);
 
     if (profile.commonLockedAt !== null) {
       // Editing these after a submission would retroactively change an
@@ -942,8 +934,8 @@ export const applicationService = {
    */
   setPreferences: async (userId: string, applicationIds: string[]): Promise<void> => {
     const now = new Date();
-    const { profile, cycle } = await ensureProfile(userId);
-    assertWritable(cycle, now);
+    const { profile, cycle, at } = await ensureProfile(userId);
+    assertWritable(cycle, at);
 
     /*
      * Duplicates refused before anything is read.

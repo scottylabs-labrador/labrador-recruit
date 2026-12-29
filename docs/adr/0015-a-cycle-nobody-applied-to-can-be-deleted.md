@@ -15,8 +15,10 @@ cycle for that semester has to be called something else.
 
 Every table that belongs to a cycle already cascades from it: openings, forms,
 rubrics, invitations, grants, candidate profiles, and through those the
-applications, answers, reviews, scores, notes and decisions. One `DELETE` would
-therefore remove every record of a real recruitment season.
+applications, answers and reviews. Two keys refuse instead: a review keeps its
+rubric and an answer its form version. So one `DELETE` is stopped in a cycle with
+reviews or answers, by accident of order rather than by a rule anybody wrote, and
+goes through in one with unanswered applications.
 
 `audit_event` does not cascade. Its scope columns are plain ids with no foreign
 key, so that the history survives the thing it describes.

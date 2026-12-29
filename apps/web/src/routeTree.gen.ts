@@ -11,24 +11,25 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AdminRouteImport } from './routes/admin'
-import { Route as AdminSetupRouteImport } from './routes/admin/setup'
-import { Route as AdminCyclesCycleIdFormsRouteImport } from './routes/admin/cycles/$cycleId/forms'
 import { Route as AppRouteImport } from './routes/app'
 import { Route as RecruitRouteImport } from './routes/recruit'
-import { Route as SigninRouteImport } from './routes/signin'
 import { Route as ReviewRouteImport } from './routes/review'
-import { Route as ReviewAssignmentRouteImport } from './routes/review.$assignmentId'
+import { Route as SigninRouteImport } from './routes/signin'
+import { Route as AdminSetupRouteImport } from './routes/admin/setup'
+import { Route as AdminTestCycleRouteImport } from './routes/admin/test-cycle'
 import { Route as AppCommitteesRouteImport } from './routes/app/committees'
 import { Route as AppDashboardRouteImport } from './routes/app/dashboard'
 import { Route as AppProfileRouteImport } from './routes/app/profile'
 import { Route as AppReviewRouteImport } from './routes/app/review'
+import { Route as ReviewAssignmentIdRouteImport } from './routes/review.$assignmentId'
 import { Route as AdminApplicationsApplicationIdRouteImport } from './routes/admin/applications/$applicationId'
 import { Route as AdminFormsFormIdRouteImport } from './routes/admin/forms/$formId'
-import { Route as AdminCyclesCycleIdTeamsTeamIdApplicantsRouteImport } from './routes/admin/cycles/$cycleId/teams/$teamId/applicants'
 import { Route as AppApplyTeamSlugRouteImport } from './routes/app/apply/$teamSlug'
 import { Route as AppApplyCommonRouteImport } from './routes/app/apply/common'
 import { Route as AppSubmissionsIndexRouteImport } from './routes/app/submissions/index'
 import { Route as AppSubmissionsApplicationIdRouteImport } from './routes/app/submissions/$applicationId'
+import { Route as AdminCyclesCycleIdFormsRouteImport } from './routes/admin/cycles/$cycleId/forms'
+import { Route as AdminCyclesCycleIdTeamsTeamIdApplicantsRouteImport } from './routes/admin/cycles/$cycleId/teams/$teamId/applicants'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -40,16 +41,6 @@ const AdminRoute = AdminRouteImport.update({
   path: '/admin',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AdminSetupRoute = AdminSetupRouteImport.update({
-  id: '/setup',
-  path: '/setup',
-  getParentRoute: () => AdminRoute,
-} as any)
-const AdminCyclesCycleIdFormsRoute = AdminCyclesCycleIdFormsRouteImport.update({
-  id: '/cycles/$cycleId/forms',
-  path: '/cycles/$cycleId/forms',
-  getParentRoute: () => AdminRoute,
-} as any)
 const AppRoute = AppRouteImport.update({
   id: '/app',
   path: '/app',
@@ -60,20 +51,25 @@ const RecruitRoute = RecruitRouteImport.update({
   path: '/recruit',
   getParentRoute: () => rootRouteImport,
 } as any)
-const SigninRoute = SigninRouteImport.update({
-  id: '/signin',
-  path: '/signin',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const ReviewRoute = ReviewRouteImport.update({
   id: '/review',
   path: '/review',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ReviewAssignmentRoute = ReviewAssignmentRouteImport.update({
-  id: '/$assignmentId',
-  path: '/$assignmentId',
-  getParentRoute: () => ReviewRoute,
+const SigninRoute = SigninRouteImport.update({
+  id: '/signin',
+  path: '/signin',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminSetupRoute = AdminSetupRouteImport.update({
+  id: '/setup',
+  path: '/setup',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminTestCycleRoute = AdminTestCycleRouteImport.update({
+  id: '/test-cycle',
+  path: '/test-cycle',
+  getParentRoute: () => AdminRoute,
 } as any)
 const AppCommitteesRoute = AppCommitteesRouteImport.update({
   id: '/committees',
@@ -95,19 +91,20 @@ const AppReviewRoute = AppReviewRouteImport.update({
   path: '/review',
   getParentRoute: () => AppRoute,
 } as any)
+const ReviewAssignmentIdRoute = ReviewAssignmentIdRouteImport.update({
+  id: '/$assignmentId',
+  path: '/$assignmentId',
+  getParentRoute: () => ReviewRoute,
+} as any)
+const AdminApplicationsApplicationIdRoute =
+  AdminApplicationsApplicationIdRouteImport.update({
+    id: '/applications/$applicationId',
+    path: '/applications/$applicationId',
+    getParentRoute: () => AdminRoute,
+  } as any)
 const AdminFormsFormIdRoute = AdminFormsFormIdRouteImport.update({
   id: '/forms/$formId',
   path: '/forms/$formId',
-  getParentRoute: () => AdminRoute,
-} as any)
-const AdminApplicationsApplicationIdRoute = AdminApplicationsApplicationIdRouteImport.update({
-  id: '/applications/$applicationId',
-  path: '/applications/$applicationId',
-  getParentRoute: () => AdminRoute,
-} as any)
-const AdminCyclesCycleIdTeamsTeamIdApplicantsRoute = AdminCyclesCycleIdTeamsTeamIdApplicantsRouteImport.update({
-  id: '/cycles/$cycleId/teams/$teamId/applicants',
-  path: '/cycles/$cycleId/teams/$teamId/applicants',
   getParentRoute: () => AdminRoute,
 } as any)
 const AppApplyTeamSlugRoute = AppApplyTeamSlugRouteImport.update({
@@ -131,50 +128,63 @@ const AppSubmissionsApplicationIdRoute =
     path: '/submissions/$applicationId',
     getParentRoute: () => AppRoute,
   } as any)
+const AdminCyclesCycleIdFormsRoute = AdminCyclesCycleIdFormsRouteImport.update({
+  id: '/cycles/$cycleId/forms',
+  path: '/cycles/$cycleId/forms',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminCyclesCycleIdTeamsTeamIdApplicantsRoute =
+  AdminCyclesCycleIdTeamsTeamIdApplicantsRouteImport.update({
+    id: '/cycles/$cycleId/teams/$teamId/applicants',
+    path: '/cycles/$cycleId/teams/$teamId/applicants',
+    getParentRoute: () => AdminRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/admin': typeof AdminRouteWithChildren
   '/app': typeof AppRouteWithChildren
   '/recruit': typeof RecruitRoute
-  '/signin': typeof SigninRoute
   '/review': typeof ReviewRouteWithChildren
-  '/review/$assignmentId': typeof ReviewAssignmentRoute
+  '/signin': typeof SigninRoute
+  '/admin/setup': typeof AdminSetupRoute
+  '/admin/test-cycle': typeof AdminTestCycleRoute
   '/app/committees': typeof AppCommitteesRoute
   '/app/dashboard': typeof AppDashboardRoute
   '/app/profile': typeof AppProfileRoute
   '/app/review': typeof AppReviewRoute
-  '/admin/forms/$formId': typeof AdminFormsFormIdRoute
-  '/admin/setup': typeof AdminSetupRoute
-  '/admin/cycles/$cycleId/forms': typeof AdminCyclesCycleIdFormsRoute
+  '/review/$assignmentId': typeof ReviewAssignmentIdRoute
   '/admin/applications/$applicationId': typeof AdminApplicationsApplicationIdRoute
-  '/admin/cycles/$cycleId/teams/$teamId/applicants': typeof AdminCyclesCycleIdTeamsTeamIdApplicantsRoute
+  '/admin/forms/$formId': typeof AdminFormsFormIdRoute
   '/app/apply/$teamSlug': typeof AppApplyTeamSlugRoute
   '/app/apply/common': typeof AppApplyCommonRoute
   '/app/submissions/$applicationId': typeof AppSubmissionsApplicationIdRoute
   '/app/submissions/': typeof AppSubmissionsIndexRoute
+  '/admin/cycles/$cycleId/forms': typeof AdminCyclesCycleIdFormsRoute
+  '/admin/cycles/$cycleId/teams/$teamId/applicants': typeof AdminCyclesCycleIdTeamsTeamIdApplicantsRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/admin': typeof AdminRouteWithChildren
   '/app': typeof AppRouteWithChildren
   '/recruit': typeof RecruitRoute
-  '/signin': typeof SigninRoute
   '/review': typeof ReviewRouteWithChildren
-  '/review/$assignmentId': typeof ReviewAssignmentRoute
+  '/signin': typeof SigninRoute
+  '/admin/setup': typeof AdminSetupRoute
+  '/admin/test-cycle': typeof AdminTestCycleRoute
   '/app/committees': typeof AppCommitteesRoute
   '/app/dashboard': typeof AppDashboardRoute
   '/app/profile': typeof AppProfileRoute
   '/app/review': typeof AppReviewRoute
-  '/admin/forms/$formId': typeof AdminFormsFormIdRoute
-  '/admin/setup': typeof AdminSetupRoute
-  '/admin/cycles/$cycleId/forms': typeof AdminCyclesCycleIdFormsRoute
+  '/review/$assignmentId': typeof ReviewAssignmentIdRoute
   '/admin/applications/$applicationId': typeof AdminApplicationsApplicationIdRoute
-  '/admin/cycles/$cycleId/teams/$teamId/applicants': typeof AdminCyclesCycleIdTeamsTeamIdApplicantsRoute
+  '/admin/forms/$formId': typeof AdminFormsFormIdRoute
   '/app/apply/$teamSlug': typeof AppApplyTeamSlugRoute
   '/app/apply/common': typeof AppApplyCommonRoute
   '/app/submissions/$applicationId': typeof AppSubmissionsApplicationIdRoute
   '/app/submissions': typeof AppSubmissionsIndexRoute
+  '/admin/cycles/$cycleId/forms': typeof AdminCyclesCycleIdFormsRoute
+  '/admin/cycles/$cycleId/teams/$teamId/applicants': typeof AdminCyclesCycleIdTeamsTeamIdApplicantsRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -182,22 +192,23 @@ export interface FileRoutesById {
   '/admin': typeof AdminRouteWithChildren
   '/app': typeof AppRouteWithChildren
   '/recruit': typeof RecruitRoute
-  '/signin': typeof SigninRoute
   '/review': typeof ReviewRouteWithChildren
-  '/review/$assignmentId': typeof ReviewAssignmentRoute
+  '/signin': typeof SigninRoute
+  '/admin/setup': typeof AdminSetupRoute
+  '/admin/test-cycle': typeof AdminTestCycleRoute
   '/app/committees': typeof AppCommitteesRoute
   '/app/dashboard': typeof AppDashboardRoute
   '/app/profile': typeof AppProfileRoute
   '/app/review': typeof AppReviewRoute
-  '/admin/forms/$formId': typeof AdminFormsFormIdRoute
-  '/admin/setup': typeof AdminSetupRoute
-  '/admin/cycles/$cycleId/forms': typeof AdminCyclesCycleIdFormsRoute
+  '/review/$assignmentId': typeof ReviewAssignmentIdRoute
   '/admin/applications/$applicationId': typeof AdminApplicationsApplicationIdRoute
-  '/admin/cycles/$cycleId/teams/$teamId/applicants': typeof AdminCyclesCycleIdTeamsTeamIdApplicantsRoute
+  '/admin/forms/$formId': typeof AdminFormsFormIdRoute
   '/app/apply/$teamSlug': typeof AppApplyTeamSlugRoute
   '/app/apply/common': typeof AppApplyCommonRoute
   '/app/submissions/$applicationId': typeof AppSubmissionsApplicationIdRoute
   '/app/submissions/': typeof AppSubmissionsIndexRoute
+  '/admin/cycles/$cycleId/forms': typeof AdminCyclesCycleIdFormsRoute
+  '/admin/cycles/$cycleId/teams/$teamId/applicants': typeof AdminCyclesCycleIdTeamsTeamIdApplicantsRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -206,66 +217,69 @@ export interface FileRouteTypes {
     | '/admin'
     | '/app'
     | '/recruit'
-    | '/signin'
     | '/review'
-    | '/review/$assignmentId'
+    | '/signin'
+    | '/admin/setup'
+    | '/admin/test-cycle'
     | '/app/committees'
     | '/app/dashboard'
     | '/app/profile'
     | '/app/review'
-    | '/admin/forms/$formId'
-    | '/admin/setup'
-    | '/admin/cycles/$cycleId/forms'
+    | '/review/$assignmentId'
     | '/admin/applications/$applicationId'
-    | '/admin/cycles/$cycleId/teams/$teamId/applicants'
+    | '/admin/forms/$formId'
     | '/app/apply/$teamSlug'
     | '/app/apply/common'
     | '/app/submissions/$applicationId'
     | '/app/submissions/'
+    | '/admin/cycles/$cycleId/forms'
+    | '/admin/cycles/$cycleId/teams/$teamId/applicants'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/admin'
     | '/app'
     | '/recruit'
-    | '/signin'
     | '/review'
-    | '/review/$assignmentId'
+    | '/signin'
+    | '/admin/setup'
+    | '/admin/test-cycle'
     | '/app/committees'
     | '/app/dashboard'
     | '/app/profile'
     | '/app/review'
-    | '/admin/forms/$formId'
-    | '/admin/setup'
-    | '/admin/cycles/$cycleId/forms'
+    | '/review/$assignmentId'
     | '/admin/applications/$applicationId'
-    | '/admin/cycles/$cycleId/teams/$teamId/applicants'
+    | '/admin/forms/$formId'
     | '/app/apply/$teamSlug'
     | '/app/apply/common'
     | '/app/submissions/$applicationId'
     | '/app/submissions'
+    | '/admin/cycles/$cycleId/forms'
+    | '/admin/cycles/$cycleId/teams/$teamId/applicants'
   id:
     | '__root__'
     | '/'
     | '/admin'
     | '/app'
     | '/recruit'
-    | '/signin'
     | '/review'
-    | '/review/$assignmentId'
+    | '/signin'
+    | '/admin/setup'
+    | '/admin/test-cycle'
     | '/app/committees'
     | '/app/dashboard'
     | '/app/profile'
     | '/app/review'
-    | '/admin/forms/$formId'
-    | '/admin/setup'
-    | '/admin/cycles/$cycleId/forms'
+    | '/review/$assignmentId'
     | '/admin/applications/$applicationId'
-    | '/admin/cycles/$cycleId/teams/$teamId/applicants'
+    | '/admin/forms/$formId'
     | '/app/apply/$teamSlug'
     | '/app/apply/common'
     | '/app/submissions/$applicationId'
     | '/app/submissions/'
+    | '/admin/cycles/$cycleId/forms'
+    | '/admin/cycles/$cycleId/teams/$teamId/applicants'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -273,8 +287,8 @@ export interface RootRouteChildren {
   AdminRoute: typeof AdminRouteWithChildren
   AppRoute: typeof AppRouteWithChildren
   RecruitRoute: typeof RecruitRoute
-  SigninRoute: typeof SigninRoute
   ReviewRoute: typeof ReviewRouteWithChildren
+  SigninRoute: typeof SigninRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -307,13 +321,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof RecruitRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/signin': {
-      id: '/signin'
-      path: '/signin'
-      fullPath: '/signin'
-      preLoaderRoute: typeof SigninRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/review': {
       id: '/review'
       path: '/review'
@@ -321,12 +328,26 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ReviewRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/review/$assignmentId': {
-      id: '/$assignmentId'
-      path: '/$assignmentId'
-      fullPath: '/review/$assignmentId'
-      preLoaderRoute: typeof ReviewAssignmentRouteImport
-      parentRoute: typeof ReviewRoute
+    '/signin': {
+      id: '/signin'
+      path: '/signin'
+      fullPath: '/signin'
+      preLoaderRoute: typeof SigninRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin/setup': {
+      id: '/admin/setup'
+      path: '/setup'
+      fullPath: '/admin/setup'
+      preLoaderRoute: typeof AdminSetupRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/test-cycle': {
+      id: '/admin/test-cycle'
+      path: '/test-cycle'
+      fullPath: '/admin/test-cycle'
+      preLoaderRoute: typeof AdminTestCycleRouteImport
+      parentRoute: typeof AdminRoute
     }
     '/app/committees': {
       id: '/app/committees'
@@ -356,39 +377,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppReviewRouteImport
       parentRoute: typeof AppRoute
     }
-    '/admin/forms/$formId': {
-      id: '/admin/forms/$formId'
-      path: '/forms/$formId'
-      fullPath: '/admin/forms/$formId'
-      preLoaderRoute: typeof AdminFormsFormIdRouteImport
-      parentRoute: typeof AdminRoute
-    }
-    '/admin/setup': {
-      id: '/setup'
-      path: '/setup'
-      fullPath: '/admin/setup'
-      preLoaderRoute: typeof AdminSetupRouteImport
-      parentRoute: typeof AdminRoute
-    }
-    '/admin/cycles/$cycleId/forms': {
-      id: '/cycles/$cycleId/forms'
-      path: '/cycles/$cycleId/forms'
-      fullPath: '/admin/cycles/$cycleId/forms'
-      preLoaderRoute: typeof AdminCyclesCycleIdFormsRouteImport
-      parentRoute: typeof AdminRoute
+    '/review/$assignmentId': {
+      id: '/review/$assignmentId'
+      path: '/$assignmentId'
+      fullPath: '/review/$assignmentId'
+      preLoaderRoute: typeof ReviewAssignmentIdRouteImport
+      parentRoute: typeof ReviewRoute
     }
     '/admin/applications/$applicationId': {
-      id: '/applications/$applicationId'
+      id: '/admin/applications/$applicationId'
       path: '/applications/$applicationId'
       fullPath: '/admin/applications/$applicationId'
       preLoaderRoute: typeof AdminApplicationsApplicationIdRouteImport
       parentRoute: typeof AdminRoute
     }
-    '/admin/cycles/$cycleId/teams/$teamId/applicants': {
-      id: '/cycles/$cycleId/teams/$teamId/applicants'
-      path: '/cycles/$cycleId/teams/$teamId/applicants'
-      fullPath: '/admin/cycles/$cycleId/teams/$teamId/applicants'
-      preLoaderRoute: typeof AdminCyclesCycleIdTeamsTeamIdApplicantsRouteImport
+    '/admin/forms/$formId': {
+      id: '/admin/forms/$formId'
+      path: '/forms/$formId'
+      fullPath: '/admin/forms/$formId'
+      preLoaderRoute: typeof AdminFormsFormIdRouteImport
       parentRoute: typeof AdminRoute
     }
     '/app/apply/$teamSlug': {
@@ -419,23 +426,40 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSubmissionsApplicationIdRouteImport
       parentRoute: typeof AppRoute
     }
+    '/admin/cycles/$cycleId/forms': {
+      id: '/admin/cycles/$cycleId/forms'
+      path: '/cycles/$cycleId/forms'
+      fullPath: '/admin/cycles/$cycleId/forms'
+      preLoaderRoute: typeof AdminCyclesCycleIdFormsRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/cycles/$cycleId/teams/$teamId/applicants': {
+      id: '/admin/cycles/$cycleId/teams/$teamId/applicants'
+      path: '/cycles/$cycleId/teams/$teamId/applicants'
+      fullPath: '/admin/cycles/$cycleId/teams/$teamId/applicants'
+      preLoaderRoute: typeof AdminCyclesCycleIdTeamsTeamIdApplicantsRouteImport
+      parentRoute: typeof AdminRoute
+    }
   }
 }
 
 interface AdminRouteChildren {
   AdminSetupRoute: typeof AdminSetupRoute
-  AdminCyclesCycleIdFormsRoute: typeof AdminCyclesCycleIdFormsRoute
+  AdminTestCycleRoute: typeof AdminTestCycleRoute
   AdminApplicationsApplicationIdRoute: typeof AdminApplicationsApplicationIdRoute
-  AdminCyclesCycleIdTeamsTeamIdApplicantsRoute: typeof AdminCyclesCycleIdTeamsTeamIdApplicantsRoute
   AdminFormsFormIdRoute: typeof AdminFormsFormIdRoute
+  AdminCyclesCycleIdFormsRoute: typeof AdminCyclesCycleIdFormsRoute
+  AdminCyclesCycleIdTeamsTeamIdApplicantsRoute: typeof AdminCyclesCycleIdTeamsTeamIdApplicantsRoute
 }
 
 const AdminRouteChildren: AdminRouteChildren = {
   AdminSetupRoute: AdminSetupRoute,
-  AdminCyclesCycleIdFormsRoute: AdminCyclesCycleIdFormsRoute,
+  AdminTestCycleRoute: AdminTestCycleRoute,
   AdminApplicationsApplicationIdRoute: AdminApplicationsApplicationIdRoute,
-  AdminCyclesCycleIdTeamsTeamIdApplicantsRoute: AdminCyclesCycleIdTeamsTeamIdApplicantsRoute,
   AdminFormsFormIdRoute: AdminFormsFormIdRoute,
+  AdminCyclesCycleIdFormsRoute: AdminCyclesCycleIdFormsRoute,
+  AdminCyclesCycleIdTeamsTeamIdApplicantsRoute:
+    AdminCyclesCycleIdTeamsTeamIdApplicantsRoute,
 }
 
 const AdminRouteWithChildren = AdminRoute._addFileChildren(AdminRouteChildren)
@@ -465,22 +489,23 @@ const AppRouteChildren: AppRouteChildren = {
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
 
 interface ReviewRouteChildren {
-  ReviewAssignmentRoute: typeof ReviewAssignmentRoute
+  ReviewAssignmentIdRoute: typeof ReviewAssignmentIdRoute
 }
 
 const ReviewRouteChildren: ReviewRouteChildren = {
-  ReviewAssignmentRoute,
+  ReviewAssignmentIdRoute: ReviewAssignmentIdRoute,
 }
 
-const ReviewRouteWithChildren = ReviewRoute._addFileChildren(ReviewRouteChildren)
+const ReviewRouteWithChildren =
+  ReviewRoute._addFileChildren(ReviewRouteChildren)
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AdminRoute: AdminRouteWithChildren,
   AppRoute: AppRouteWithChildren,
   RecruitRoute: RecruitRoute,
-  SigninRoute: SigninRoute,
   ReviewRoute: ReviewRouteWithChildren,
+  SigninRoute: SigninRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

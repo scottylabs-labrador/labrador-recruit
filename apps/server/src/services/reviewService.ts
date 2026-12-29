@@ -29,6 +29,7 @@ import type { PgTableWithColumns, TableConfig } from "drizzle-orm/pg-core";
 
 import { assertCan } from "../lib/authorize.ts";
 import { db } from "../lib/db.ts";
+import { cycleNow } from "../lib/sandbox.ts";
 import {
   ConflictError,
   NotFoundError,
@@ -68,6 +69,8 @@ export interface ReviewQuestionResponse {
 }
 
 export interface ReviewAssignmentDetail {
+  /** The time in this cycle, which the test cycle can change. Compare its deadlines with this. */
+  now: string;
   assignmentId: string;
   teamName: string;
   submittedAt: string | null;
@@ -143,6 +146,7 @@ async function assignmentRow(
       cycleStatus: recruitmentCycle.status,
       reviewOpensAt: recruitmentCycle.reviewOpensAt,
       reviewClosesAt: recruitmentCycle.reviewClosesAt,
+      clockOffsetSeconds: recruitmentCycle.clockOffsetSeconds,
       cycleId: recruitmentOpening.cycleId,
       teamName: team.name,
     })
@@ -572,7 +576,7 @@ export const reviewService = {
       },
     );
     const criteria = rubricRow ? await loadCriteria(ability, rubricRow.id) : [];
-    const now = new Date();
+    const now = cycleNow(assigned);
     const peers = ability.can("readPeerReview", "Review")
       ? await db
           .select()
@@ -597,6 +601,7 @@ export const reviewService = {
     );
     return {
       assignmentId: assigned.id,
+      now: now.toISOString(),
       teamName: assigned.teamName,
       submittedAt: applicationRow.submittedAt?.toISOString() ?? null,
       responses: await responsesFor(ability, applicationRow),
@@ -649,12 +654,13 @@ export const reviewService = {
         status: recruitmentCycle.status,
         reviewOpensAt: recruitmentCycle.reviewOpensAt,
         reviewClosesAt: recruitmentCycle.reviewClosesAt,
+        clockOffsetSeconds: recruitmentCycle.clockOffsetSeconds,
       })
       .from(recruitmentCycle)
       .where(eq(recruitmentCycle.id, assigned.cycleId));
     if (!cycle) throw new NotFoundError();
     const now = new Date();
-    assertReviewWindow(cycle, now);
+    assertReviewWindow(cycle, cycleNow(cycle, now));
 
     const updateAccess = predicate(ability, "update", "Review", review);
     const assignmentUpdateAccess = predicate(

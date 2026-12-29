@@ -22,6 +22,7 @@ import { assertCan } from "../lib/authorize.ts";
 import { assertCycleWritable } from "../lib/cycleWrites.ts";
 import { db } from "../lib/db.ts";
 import { directorOffice } from "../lib/leadershipAccess.ts";
+import { cycleNow } from "../lib/sandbox.ts";
 import {
   ConflictError,
   InternalServerError,
@@ -178,7 +179,7 @@ export const cycleAdminService = {
   },
 
   async createCycle(ability: AppAbility, createdBy: string, input: CreateCycleInput) {
-    assertCan(ability, "create", "RecruitmentCycle", {});
+    assertCan(ability, "create", "RecruitmentCycle", { isSandbox: false });
     const slug = input.slug.trim().toLowerCase();
     const name = input.name.trim();
     if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || name === "") {
@@ -440,7 +441,7 @@ export const cycleAdminService = {
   },
 
   async createTeam(ability: AppAbility, input: CreateTeamInput) {
-    assertCan(ability, "create", "Team", {});
+    assertCan(ability, "create", "Team", { isSandbox: false });
     const slug = input.slug.trim().toLowerCase();
     const name = input.name.trim();
     if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || name === "") {
@@ -450,7 +451,10 @@ export const cycleAdminService = {
     }
     const parentTeamId = input.parentTeamId ?? null;
     if (parentTeamId !== null) {
-      const [parent] = await db.select({ id: team.id }).from(team).where(eq(team.id, parentTeamId));
+      const [parent] = await db
+        .select({ id: team.id })
+        .from(team)
+        .where(and(eq(team.id, parentTeamId), eq(team.isSandbox, false)));
       if (!parent) throw new NotFoundError();
     }
     const [existing] = await db.select({ name: team.name }).from(team).where(eq(team.slug, slug));
@@ -516,17 +520,22 @@ export const cycleAdminService = {
   async createOpening(ability: AppAbility, cycleId: string, input: CreateOpeningInput) {
     validateId(cycleId);
     const [cycle] = await db
-      .select({ id: recruitmentCycle.id, status: recruitmentCycle.status })
+      .select({
+        id: recruitmentCycle.id,
+        status: recruitmentCycle.status,
+        isSandbox: recruitmentCycle.isSandbox,
+      })
       .from(recruitmentCycle)
       .where(eq(recruitmentCycle.id, cycleId));
     if (!cycle) throw new NotFoundError();
-    assertCan(ability, "read", "RecruitmentCycle", { id: cycleId });
-    assertCan(ability, "create", "RecruitmentOpening", { teamId: input.teamId });
+    const { isSandbox } = cycle;
+    assertCan(ability, "read", "RecruitmentCycle", { id: cycleId, isSandbox });
+    assertCan(ability, "create", "RecruitmentOpening", { teamId: input.teamId, isSandbox });
     assertCycleWritable(cycle);
     const [selectedTeam] = await db
       .select({ id: team.id })
       .from(team)
-      .where(and(eq(team.id, input.teamId), eq(team.active, true)));
+      .where(and(eq(team.id, input.teamId), eq(team.active, true), eq(team.isSandbox, isSandbox)));
     if (!selectedTeam) throw new NotFoundError();
     const opensAt = parseInstant(input.opensAt, "opensAt");
     const closesAt = parseInstant(input.closesAt, "closesAt");
@@ -576,13 +585,17 @@ export const cycleAdminService = {
       .from(recruitmentCycle)
       .where(eq(recruitmentCycle.id, cycleId));
     if (!cycle) throw new NotFoundError();
-    assertCan(ability, "update", "RecruitmentCycle", { id: cycle.id });
+    assertCan(ability, "update", "RecruitmentCycle", {
+      id: cycle.id,
+      isSandbox: cycle.isSandbox,
+    });
     assertCycleWritable(cycle);
     if (!isLegalCycleTransition(cycle.status, nextStatus)) {
       throw new ConflictError("That cycle transition is not legal from its current status.");
     }
 
     const now = new Date();
+    const today = cycleNow(cycle, now);
     if (cycle.status === "draft") {
       // A past opening date is fine (ADR 0011): nothing opens until somebody
       // presses the button. A past closing date is not, because the cycle
@@ -592,7 +605,7 @@ export const cycleAdminService = {
           "Set an application opening date before scheduling this cycle.",
         );
       }
-      if (cycle.closesAt !== null && cycle.closesAt <= now) {
+      if (cycle.closesAt !== null && cycle.closesAt <= today) {
         throw new ValidationFailedError(
           "This cycle's closing date has already passed, so it can't be scheduled.",
         );
@@ -612,10 +625,10 @@ export const cycleAdminService = {
         );
     }
     if (cycle.status === "scheduled") {
-      if (cycle.opensAt !== null && cycle.opensAt > now) {
+      if (cycle.opensAt !== null && cycle.opensAt > today) {
         throw new ValidationFailedError("The cycle opening time has not arrived yet.");
       }
-      if (cycle.closesAt !== null && cycle.closesAt <= now) {
+      if (cycle.closesAt !== null && cycle.closesAt <= today) {
         throw new ValidationFailedError("The cycle closing time has already passed.");
       }
       const [openOpening] = await db
@@ -673,6 +686,7 @@ export const cycleAdminService = {
         cycleStatus: recruitmentCycle.status,
         cycleOpensAt: recruitmentCycle.opensAt,
         cycleClosesAt: recruitmentCycle.closesAt,
+        clockOffsetSeconds: recruitmentCycle.clockOffsetSeconds,
       })
       .from(recruitmentOpening)
       .innerJoin(recruitmentCycle, eq(recruitmentCycle.id, recruitmentOpening.cycleId))
@@ -681,6 +695,7 @@ export const cycleAdminService = {
     assertCan(ability, "update", "RecruitmentOpening", {
       teamId: row.opening.teamId,
       cycleId: row.opening.cycleId,
+      isSandbox: row.opening.isSandbox,
     });
     assertCycleWritable({ status: row.cycleStatus });
     if (
@@ -693,19 +708,20 @@ export const cycleAdminService = {
     }
 
     const now = new Date();
+    const today = cycleNow(row, now);
     if (nextStatus === "open") {
       if (row.cycleStatus !== "scheduled" && row.cycleStatus !== "open") {
         throw new ValidationFailedError("Schedule the cycle before opening a team.");
       }
       if (
-        (row.cycleOpensAt !== null && row.cycleOpensAt > now) ||
-        (row.opening.opensAt !== null && row.opening.opensAt > now)
+        (row.cycleOpensAt !== null && row.cycleOpensAt > today) ||
+        (row.opening.opensAt !== null && row.opening.opensAt > today)
       ) {
         throw new ValidationFailedError("The application opening time has not arrived yet.");
       }
       if (
-        (row.cycleClosesAt !== null && row.cycleClosesAt <= now) ||
-        (row.opening.closesAt !== null && row.opening.closesAt <= now)
+        (row.cycleClosesAt !== null && row.cycleClosesAt <= today) ||
+        (row.opening.closesAt !== null && row.opening.closesAt <= today)
       ) {
         throw new ValidationFailedError("The application closing time has already passed.");
       }

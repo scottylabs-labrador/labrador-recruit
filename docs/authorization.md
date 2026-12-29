@@ -272,6 +272,23 @@ cycle concerned. It ends by itself, and `grant.created` records who, which
 committee, and until when. A helper grant issued during that time does not end with
 it, so check the committee's helpers afterwards.
 
+### Seeing the test cycle as a role
+
+A developer runs everything in the test cycle, where everybody is made up, and may see
+it as an applicant, reviewer, question editor or committee director
+([ADR 0014](adr/0014-developers-view-as-any-role-in-a-sandbox-cycle.md)).
+
+- The choice is a row on the server, never something the browser sends, and
+  `resolveScopedUser` reads it on every request.
+- It **replaces** the developer's grants. In the test cycle they hold that one role. In
+  every other cycle they hold nothing until they stop.
+- It can only name a test committee, and the database keeps those out of real cycles. So
+  no view can reach a real applicant.
+- It stops counting the moment the developer grant ends.
+
+Every rule on a cycle, committee or opening says `isSandbox: false` unless it is a
+developer's. A rule without it would put the test cycle in a real list.
+
 ### Subteams are explicit
 
 `team.parent_team_id` models committees with subteams. A grant on a parent team

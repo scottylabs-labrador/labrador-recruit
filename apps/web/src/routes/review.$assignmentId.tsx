@@ -30,6 +30,7 @@ type AssignmentDetail = {
   assignmentId: string;
   teamName: string;
   editDeadline?: string | null;
+  now?: string;
   submittedAt: string | null;
   responses: Array<{
     title: string;
@@ -86,19 +87,25 @@ function AssignmentEditor({ cycleId, assignmentId }: { cycleId: string; assignme
   const submitted = detail?.review?.status === "submitted";
 
   const deadline = detail?.editDeadline;
-  const canEdit = submitted && !!deadline && !expired && Date.parse(deadline) > Date.now();
+  const serverNow = detail?.now;
+  /*
+   * How far the server's clock is from this one. In the test cycle that can be
+   * weeks (ADR 0014), and a deadline is only ever judged on the server's.
+   */
+  const ahead = serverNow ? Date.parse(serverNow) - assignment.dataUpdatedAt : 0;
+  const canEdit = submitted && !!deadline && !expired && Date.parse(deadline) > Date.now() + ahead;
   useEffect(() => {
     setExpired(false);
     if (!deadline) return;
     let timer: number;
     function check(endsAt: number) {
-      const remaining = endsAt - Date.now();
+      const remaining = endsAt - Date.now() - ahead;
       if (!Number.isFinite(remaining) || remaining <= 0) setExpired(true);
       else timer = window.setTimeout(() => check(endsAt), Math.min(remaining, 2147483647));
     }
     check(Date.parse(deadline));
     return () => window.clearTimeout(timer);
-  }, [deadline]);
+  }, [deadline, ahead]);
 
   useEffect(() => {
     if (!detail || draft !== null) return;

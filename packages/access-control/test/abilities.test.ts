@@ -235,7 +235,9 @@ describe("a developer", () => {
     for (const action of ["read", "create", "update"] as const) {
       expect(ability.can(action, "RecruitmentCycle")).toBe(true);
       expect(ability.can(action, "Team")).toBe(true);
-      expect(ability.can(action, on("RecruitmentOpening", { teamId: DESIGN }))).toBe(true);
+      expect(
+        ability.can(action, on("RecruitmentOpening", { teamId: DESIGN, isSandbox: false })),
+      ).toBe(true);
       expect(ability.can(action, on("Rubric", { teamId: DESIGN }))).toBe(true);
     }
     expect(ability.can("update", on("Form", { teamId: DESIGN }))).toBe(true);
@@ -719,5 +721,61 @@ describe("a guest", () => {
       expect(ability.can("read", subject)).toBe(false);
       expect(ability.can("update", subject)).toBe(false);
     }
+  });
+});
+
+describe("the test cycle", () => {
+  const cycle = (isSandbox: boolean) => on("RecruitmentCycle", { id: CYCLE, isSandbox });
+  const everybody = {
+    "the Keycloak admin group": scoped({ role: "admin" }),
+    "an organization admin": scoped({ grants: [grant("org_admin", null)] }),
+    "the Director of ScottyLabs": scoped({
+      grants: [grant("org_admin", null)],
+      directorOffice: "holder",
+    }),
+  };
+
+  it.each(Object.entries(everybody))("is hidden from %s, who runs the real ones", (_, user) => {
+    const ability = defineAbilityFor(user);
+    for (const action of ["read", "create", "update"] as const) {
+      expect(ability.can(action, cycle(false))).toBe(true);
+      expect(ability.can(action, cycle(true))).toBe(false);
+      for (const type of ["Team", "RecruitmentOpening"] as const)
+        expect(ability.can(action, on(type, { teamId: DESIGN, isSandbox: true }))).toBe(false);
+    }
+    expect(ability.can("read", "Sandbox")).toBe(false);
+  });
+
+  it("is listed for a developer, whose settings role changes nothing in it", () => {
+    const ability = defineAbilityFor(
+      scoped({ grants: [grant("developer", null)], isDeveloper: true }),
+    );
+    expect(ability.can("read", cycle(true))).toBe(true);
+    expect(ability.can("update", cycle(true))).toBe(false);
+    expect(ability.can("update", "Sandbox")).toBe(true);
+  });
+
+  it("is run by a developer, who gains nothing over a real cycle or team", () => {
+    const ability = defineAbilityFor(
+      scoped({ grants: [grant("committee_director")], isDeveloper: true, runsSandbox: true }),
+    );
+    expect(ability.can("update", cycle(true))).toBe(true);
+    expect(ability.can("release", "Decision")).toBe(true);
+    expect(ability.can("publish", on("Form", { teamId: null }))).toBe(true);
+    expect(ability.can("read", on("Application", { teamId: LABRADOR }))).toBe(true);
+
+    expect(ability.can("read", cycle(false))).toBe(false);
+    expect(ability.can("read", on("Application", { teamId: DESIGN }))).toBe(false);
+    expect(ability.can("delete", cycle(true))).toBe(false);
+    expect(ability.can("grant", on("PermissionGrant", { teamId: null, role: "developer" }))).toBe(
+      false,
+    );
+  });
+
+  it("gives a developer viewing as a reviewer the reviewer's rules and the way out", () => {
+    const viewing = defineAbilityFor(scoped({ grants: [grant("reviewer")], isDeveloper: true }));
+    const reviewer = defineAbilityFor(scoped({ grants: [grant("reviewer")] }));
+    expect(viewing.rules.filter((rule) => rule.subject !== "Sandbox")).toEqual(reviewer.rules);
+    expect(viewing.can("delete", "Sandbox")).toBe(true);
   });
 });

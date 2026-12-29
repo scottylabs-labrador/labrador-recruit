@@ -11,6 +11,7 @@ import { and, desc, eq, ne } from "drizzle-orm";
 import { assertCan } from "../lib/authorize.ts";
 import { assertCycleWritable } from "../lib/cycleWrites.ts";
 import { db } from "../lib/db.ts";
+import { cycleNow } from "../lib/sandbox.ts";
 import {
   ConflictError,
   NotFoundError,
@@ -27,10 +28,10 @@ export interface TeamRubric {
   version: number;
   criteria: TeamCriterion[];
 }
-function rubricLocked(cycle: { status: string; opensAt: Date | null }) {
+function rubricLocked(cycle: { status: string; opensAt: Date | null; clockOffsetSeconds: number }) {
   return (
     cycle.status !== "draft" &&
-    (cycle.status !== "scheduled" || !cycle.opensAt || cycle.opensAt <= new Date())
+    (cycle.status !== "scheduled" || !cycle.opensAt || cycle.opensAt <= cycleNow(cycle))
   );
 }
 
@@ -45,6 +46,7 @@ export async function readTeamRubric(
       id: recruitmentOpening.id,
       status: recruitmentCycle.status,
       opensAt: recruitmentCycle.opensAt,
+      clockOffsetSeconds: recruitmentCycle.clockOffsetSeconds,
     })
     .from(recruitmentOpening)
     .innerJoin(recruitmentCycle, eq(recruitmentCycle.id, recruitmentOpening.cycleId))
@@ -118,6 +120,7 @@ export async function publishTeamRubric(
         id: recruitmentOpening.id,
         status: recruitmentCycle.status,
         opensAt: recruitmentCycle.opensAt,
+        clockOffsetSeconds: recruitmentCycle.clockOffsetSeconds,
       })
       .from(recruitmentOpening)
       .innerJoin(recruitmentCycle, eq(recruitmentCycle.id, recruitmentOpening.cycleId))

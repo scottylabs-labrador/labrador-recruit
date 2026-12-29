@@ -7,6 +7,7 @@ import {
   pgTable,
   text,
   timestamp,
+  unique,
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
@@ -46,6 +47,9 @@ export const team = pgTable(
 
     /** Soft retirement. Never delete a team that has recruitment history. */
     active: boolean("active").notNull().default(true),
+
+    /** Belongs to the test cycle. Never changes: a trigger refuses it. ADR 0014. */
+    isSandbox: boolean("is_sandbox").notNull().default(false),
     displayOrder: integer("display_order").notNull().default(0),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
     updatedAt: timestamp("updated_at", { withTimezone: true })
@@ -54,6 +58,8 @@ export const team = pgTable(
   },
   (table) => [
     uniqueIndex("team_slug_key").on(table.slug),
+    // The parent key that ties an opening's flag to its team's.
+    unique("team_id_sandbox_key").on(table.id, table.isSandbox),
     index("team_parentTeamId_idx").on(table.parentTeamId),
   ],
 );

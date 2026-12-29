@@ -118,11 +118,17 @@ function ReviewPage() {
    */
   const idempotencyKey = useRef<string>(crypto.randomUUID());
 
-  const [now, setNow] = useState(() => Date.now());
+  const [realNow, setNow] = useState(() => Date.now());
   useEffect(() => {
     const clock = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(clock);
   }, []);
+  // Somebody applying in the test cycle is on its date, not today's (ADR 0014).
+  const surfaces = $api.useQuery("get", "/me", {});
+  const testCycle = surfaces.data?.testCycle;
+  const now = testCycle?.view
+    ? realNow + Date.parse(testCycle.now) - surfaces.dataUpdatedAt
+    : realNow;
   const loading =
     profile.isPending ||
     applications.isPending ||

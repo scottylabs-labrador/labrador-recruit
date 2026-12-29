@@ -6,8 +6,10 @@ import { TanStackRouterDevtoolsPanel } from "@tanstack/react-router-devtools";
 
 import { NavBar } from "@/components/NavBar.tsx";
 import { PostHogIdentify } from "@/components/PostHogIdentify";
+import { ViewingBanner } from "@/components/TestCycle.tsx";
 import { MyToastContainer } from "@/components/ToastContainer";
 import { ChangePasswordGate } from "@/components/user/ChangePasswordGate";
+import { $api } from "@/lib/apiClient";
 import { useSession } from "@/lib/authClient";
 
 // https://tanstack.com/router/v1/docs/framework/react/guide/router-context#how-about-an-external-data-fetching-library
@@ -54,11 +56,15 @@ function NotFound() {
 function RootComponent() {
   const { data: auth } = useSession();
   const mustChangePassword = auth?.user.mustChangePassword === true;
+  // The same request the navigation makes, so it is sent once.
+  const surfaces = $api.useQuery("get", "/me", {}, { enabled: auth?.user !== undefined });
+  const testCycle = auth?.user ? surfaces.data?.testCycle : undefined;
 
   return (
     <div className="flex min-h-screen flex-col">
       <PostHogIdentify />
       <NavBar />
+      {testCycle ? <ViewingBanner testCycle={testCycle} /> : null}
       {/*
         The document scrolls, not this element.
         `overflow-auto` here made `main` the nearest scrolling ancestor, which

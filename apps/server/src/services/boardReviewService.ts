@@ -17,7 +17,14 @@ import {
   boardCycles,
   boardTeams,
 } from "../lib/leadershipAccess.ts";
+import { sandboxStanding } from "../lib/sandbox.ts";
 import { NotFoundError } from "../middlewares/errorHandler.ts";
+
+/** A board member who is viewing the test cycle as somebody else does no real work until they stop. */
+async function assertBoardMember(userId: string) {
+  if (!(await leadershipAccess(userId)).board || (await sandboxStanding(userId)).view)
+    throw new NotFoundError();
+}
 
 function available(
   client: Pick<typeof db, "select">,
@@ -43,6 +50,7 @@ function available(
         eq(candidateProfile.cycleId, cycleId),
         eq(recruitmentCycle.id, cycleId),
         eq(application.teamId, team.id),
+        eq(recruitmentCycle.isSandbox, false),
         inArray(team.slug, boardTeams),
         inArray(recruitmentCycle.status, [...boardCycles]),
         ne(candidateProfile.userId, userId),
@@ -68,7 +76,7 @@ function available(
 }
 
 export async function boardQueue(userId: string, cycleId: string) {
-  if (!(await leadershipAccess(userId)).board) throw new NotFoundError();
+  await assertBoardMember(userId);
   const rows = await available(db, userId, cycleId);
   return rows.map((r) => ({
     applicationId: r.applicationId,
@@ -78,7 +86,7 @@ export async function boardQueue(userId: string, cycleId: string) {
 }
 
 export async function startBoardReview(userId: string, cycleId: string, applicationId: string) {
-  if (!(await leadershipAccess(userId)).board) throw new NotFoundError();
+  await assertBoardMember(userId);
   return db.transaction(async (tx) => {
     const [member] = await tx
       .select()

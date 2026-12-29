@@ -1,5 +1,7 @@
-import { Get, Path, Route, Security, SuccessResponse } from "tsoa";
+import type { Request as ExpressRequest } from "express";
+import { Get, Path, Request, Route, Security, SuccessResponse } from "tsoa";
 
+import { getAcUserFromRequest } from "../lib/accessControl.ts";
 import { BEARER_AUTH, OIDC_AUTH } from "../lib/authentication.ts";
 import { NotFoundError } from "../middlewares/errorHandler.ts";
 import type { PublishedForm } from "../services/formService.ts";
@@ -25,8 +27,12 @@ export class FormsController {
   @Security(OIDC_AUTH)
   @Security(BEARER_AUTH)
   @SuccessResponse(200)
-  async getPublishedForm(@Path() formId: string): Promise<PublishedForm> {
-    const published = await formService.getPublishedForm(formId);
+  async getPublishedForm(
+    @Request() req: ExpressRequest,
+    @Path() formId: string,
+  ): Promise<PublishedForm> {
+    const { id } = await getAcUserFromRequest(req);
+    const published = await formService.getPublishedForm(formId, id);
     if (!published) {
       throw new NotFoundError();
     }

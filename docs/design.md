@@ -295,6 +295,10 @@ access; change the leadership list; publish a form; release decisions; export. I
 emergency the Director may make a developer a director of one committee for at most
 72 hours ([ADR 0013](adr/0013-five-roles-and-a-time-limited-developer-role.md)).
 
+In the test cycle, where everybody is made up, a developer may do anything, see it as any
+other role, and change its date to watch it open, close and come due
+([ADR 0014](adr/0014-developers-view-as-any-role-in-a-sandbox-cycle.md)). Nobody else sees it.
+
 ---
 
 ## 5. Authorization

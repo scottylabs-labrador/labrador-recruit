@@ -19,6 +19,7 @@ import { assertCycleWritable } from "../lib/cycleWrites.ts";
 import { db } from "../lib/db.ts";
 import type { Transaction } from "../lib/db.ts";
 import { leadershipAccess } from "../lib/leadershipAccess.ts";
+import { assertSandboxRecipients } from "../lib/sandbox.ts";
 import {
   ConflictError,
   NotFoundError,
@@ -228,11 +229,17 @@ export const invitationService = {
       if (!teamRow) throw new NotFoundError();
       {
         const [cycleRow] = await tx
-          .select({ id: recruitmentCycle.id, status: recruitmentCycle.status })
+          .select({
+            id: recruitmentCycle.id,
+            status: recruitmentCycle.status,
+            isSandbox: recruitmentCycle.isSandbox,
+          })
           .from(recruitmentCycle)
           .where(eq(recruitmentCycle.id, input.cycleId));
         if (!cycleRow) throw new NotFoundError();
         assertCycleWritable(cycleRow);
+        if (cycleRow.isSandbox)
+          throw new ConflictError("Invitations aren’t sent from the test cycle.");
       }
       await tx.insert(invitation).values({
         id,
@@ -291,11 +298,16 @@ export const invitationService = {
       if (!recipient || !teamRow) throw new NotFoundError();
       {
         const [cycleRow] = await tx
-          .select({ id: recruitmentCycle.id, status: recruitmentCycle.status })
+          .select({
+            id: recruitmentCycle.id,
+            status: recruitmentCycle.status,
+            isSandbox: recruitmentCycle.isSandbox,
+          })
           .from(recruitmentCycle)
           .where(eq(recruitmentCycle.id, input.cycleId));
         if (!cycleRow) throw new NotFoundError();
         assertCycleWritable(cycleRow);
+        await assertSandboxRecipients(tx, cycleRow, [input.userId], now);
       }
       const same = await tx
         .select({ id: permissionGrant.id, expiresAt: permissionGrant.expiresAt })

@@ -29,6 +29,8 @@ export interface SubjectAttributes {
   role?: GrantRole;
   /** A `Leadership` entry's part of the list, such as "Exec". */
   section?: string;
+  /** Whether a cycle, team or opening belongs to the test cycle. ADR 0014. */
+  isSandbox?: boolean;
 }
 
 /** The part of the leadership list the Director of ScottyLabs is appointed from. */
@@ -135,6 +137,13 @@ function teamsFor(user: ScopedUser, role: GrantRole): string[] {
     .map((grant) => grant.teamId as string);
 }
 
+/**
+ * What organization-wide authority reaches. The test cycle is not part of it, so
+ * no list of real cycles or teams has to remember to leave it out. ADR 0014.
+ */
+const REAL = { isSandbox: false };
+const SANDBOX = { isSandbox: true };
+
 function hasOrgRole(user: ScopedUser, role: GrantRole): boolean {
   return user.grants.some(
     (grant) =>
@@ -183,9 +192,9 @@ export function defineAbilityFor(user: ScopedUser): AppAbility {
    * tests, which assert that explicitly, and section 7.
    */
   if (user.role === "admin") {
-    can(["read", "create", "update"], "RecruitmentCycle");
-    can(["read", "create", "update"], "Team");
-    can(["read", "create", "update"], "RecruitmentOpening");
+    can(["read", "create", "update"], "RecruitmentCycle", REAL);
+    can(["read", "create", "update"], "Team", REAL);
+    can(["read", "create", "update"], "RecruitmentOpening", REAL);
     can("read", "PermissionGrant");
     can("grant", "PermissionGrant", { teamId: null, role: "org_admin" });
 
@@ -196,9 +205,9 @@ export function defineAbilityFor(user: ScopedUser): AppAbility {
   }
 
   if (hasOrgRole(user, "org_admin")) {
-    can(["read", "create", "update", "delete"], "RecruitmentCycle");
-    can(["read", "create", "update", "delete"], "Team");
-    can(["read", "create", "update", "delete"], "RecruitmentOpening");
+    can(["read", "create", "update", "delete"], "RecruitmentCycle", REAL);
+    can(["read", "create", "update", "delete"], "Team", REAL);
+    can(["read", "create", "update", "delete"], "RecruitmentOpening", REAL);
 
     /*
      * Only the organization owns publication of the common form.
@@ -233,7 +242,7 @@ export function defineAbilityFor(user: ScopedUser): AppAbility {
     can(["update", "delete"], "Leadership", { section: { $ne: EXEC_SECTION } });
     can(["read", "delete"], "Invitation");
     can("create", "Invitation", { teamId: { $ne: null }, role: "committee_director" });
-    can("export", "RecruitmentCycle");
+    can("export", "RecruitmentCycle", REAL);
   }
 
   /*
@@ -268,14 +277,36 @@ export function defineAbilityFor(user: ScopedUser): AppAbility {
    * published and it cannot be withdrawn.
    */
   if (hasOrgRole(user, "developer")) {
-    can(["read", "create", "update"], "RecruitmentCycle");
-    can(["read", "create", "update"], "Team");
-    can(["read", "create", "update"], "RecruitmentOpening");
+    can(["read", "create", "update"], "RecruitmentCycle", REAL);
+    // So that the test cycle is in their list of cycles, and in nobody else's.
+    can("read", "RecruitmentCycle", SANDBOX);
+    can(["read", "create", "update"], "Team", REAL);
+    can(["read", "create", "update"], "RecruitmentOpening", REAL);
     can(["read", "create", "update"], "Form", { teamId: null });
     can(["read", "create", "update"], "FormVersion", { teamId: null });
     can(["read", "update"], "Form", { teamId: { $ne: null } });
     can(["read", "update"], "FormVersion", { teamId: { $ne: null } });
     can(["read", "create", "update"], "Rubric");
+  }
+
+  /*
+   * The test cycle (ADR 0014).
+   *
+   * Its controls need the developer grant and nothing else, so they survive a
+   * view. Running it adds what belongs to the whole cycle; each test committee
+   * comes from a director grant the resolver makes, so it meets the same rules a
+   * real director does.
+   */
+  if (user.isDeveloper === true) {
+    can(["read", "update", "delete"], "Sandbox");
+  }
+  if (user.runsSandbox === true) {
+    can(["read", "update"], "RecruitmentCycle", SANDBOX);
+    can("read", "Team", SANDBOX);
+    can(["read", "update"], "RecruitmentOpening", SANDBOX);
+    can(["read", "create", "update", "publish"], "Form", { teamId: null });
+    can(["read", "create", "update", "publish"], "FormVersion", { teamId: null });
+    can("release", "Decision");
   }
 
   const directs = teamsFor(user, "committee_director");

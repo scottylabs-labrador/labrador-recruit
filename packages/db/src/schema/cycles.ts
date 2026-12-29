@@ -2,6 +2,7 @@ import { relations, sql } from "drizzle-orm";
 import {
   boolean,
   check,
+  foreignKey,
   index,
   integer,
   jsonb,
@@ -68,6 +69,20 @@ export const recruitmentCycle = pgTable(
      */
     decisionsReleasedAt: timestamp("decisions_released_at", { withTimezone: true }),
 
+    /**
+     * The test cycle, which holds fictional applicants only. See ADR 0014.
+     *
+     * Never changes: a trigger refuses it. A real cycle that became a test would
+     * turn its applicants into test data.
+     */
+    isSandbox: boolean("is_sandbox").notNull().default(false),
+
+    /**
+     * How far the test cycle's clock is from the real one. Always zero on a real
+     * cycle, which the check below enforces.
+     */
+    clockOffsetSeconds: integer("clock_offset_seconds").notNull().default(0),
+
     createdBy: text("created_by")
       .notNull()
       .references(() => user.id, { onDelete: "restrict" }),
@@ -78,6 +93,13 @@ export const recruitmentCycle = pgTable(
   },
   (table) => [
     uniqueIndex("recruitment_cycle_slug_key").on(table.slug),
+
+    // The parent key that ties an opening's flag to its cycle's.
+    unique("recruitment_cycle_id_sandbox_key").on(table.id, table.isSandbox),
+    uniqueIndex("recruitment_cycle_one_sandbox_key")
+      .on(table.isSandbox)
+      .where(sql`${table.isSandbox}`),
+    check("recruitment_cycle_clock_ck", sql`${table.isSandbox} OR ${table.clockOffsetSeconds} = 0`),
 
     // A window that closes before it opens is never what somebody meant, and
     // the symptom downstream is a cycle nobody can apply to for reasons that
@@ -145,6 +167,9 @@ export const recruitmentOpening = pgTable(
      */
     matchingPolicyJson: jsonb("matching_policy_json"),
 
+    /** A copy of both the cycle's flag and the team's, which the keys below hold equal. */
+    isSandbox: boolean("is_sandbox").notNull().default(false),
+
     createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
     updatedAt: timestamp("updated_at", { withTimezone: true })
       .$onUpdate(() => new Date())
@@ -167,6 +192,22 @@ export const recruitmentOpening = pgTable(
      * cost two rounds on `answer` and `review`.
      */
     unique("recruitment_opening_id_team_key").on(table.id, table.teamId),
+
+    /*
+     * The test cycle recruits for test teams only, and a real cycle for real
+     * ones. Everything an applicant writes reaches its team through an opening,
+     * so these two keys are what keeps real applications out of the test cycle.
+     */
+    foreignKey({
+      name: "recruitment_opening_cycle_sandbox_fk",
+      columns: [table.cycleId, table.isSandbox],
+      foreignColumns: [recruitmentCycle.id, recruitmentCycle.isSandbox],
+    }).onDelete("cascade"),
+    foreignKey({
+      name: "recruitment_opening_team_sandbox_fk",
+      columns: [table.teamId, table.isSandbox],
+      foreignColumns: [team.id, team.isSandbox],
+    }).onDelete("cascade"),
     index("recruitment_opening_cycleId_idx").on(table.cycleId),
     index("recruitment_opening_teamId_idx").on(table.teamId),
     check(

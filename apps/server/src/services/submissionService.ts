@@ -24,9 +24,10 @@ import {
 } from "@recruit/db/schema";
 import { and, asc, desc, eq, inArray } from "drizzle-orm";
 
-import { currentCycleOrder, hasOpened, visibleCycleWhere } from "../lib/cycleVisibility.ts";
+import { hasOpened } from "../lib/cycleVisibility.ts";
 import { db } from "../lib/db.ts";
 import type { Transaction } from "../lib/db.ts";
+import { applicantCycle } from "../lib/sandbox.ts";
 import {
   ConflictError,
   NotFoundError,
@@ -110,13 +111,15 @@ export const submissionService = {
      * it mattered. Resolved through the same current-cycle rule the other
      * applicant routes use, so the two cannot disagree.
      */
+    const current = await applicantCycle(userId, now);
+    if (!current) {
+      throw new NotFoundError();
+    }
+    const { cycle, at } = current;
     const [profile] = await db
       .select({ id: candidateProfile.id, commonLockedAt: candidateProfile.commonLockedAt })
       .from(candidateProfile)
-      .innerJoin(recruitmentCycle, eq(candidateProfile.cycleId, recruitmentCycle.id))
-      .where(and(eq(candidateProfile.userId, userId), visibleCycleWhere(now)))
-      .orderBy(currentCycleOrder)
-      .limit(1);
+      .where(and(eq(candidateProfile.userId, userId), eq(candidateProfile.cycleId, cycle.id)));
     if (!profile) {
       throw new NotFoundError();
     }
@@ -192,16 +195,16 @@ export const submissionService = {
       if (target.cycleStatus !== "open") {
         throw new ConflictError("This recruitment cycle is not accepting submissions.");
       }
-      if (!hasOpened(target.cycleOpensAt, now)) {
+      if (!hasOpened(target.cycleOpensAt, at)) {
         throw new ConflictError("This recruitment cycle has not opened yet.");
       }
-      if (target.cycleClosesAt !== null && target.cycleClosesAt <= now) {
+      if (target.cycleClosesAt !== null && target.cycleClosesAt <= at) {
         throw new ConflictError("The deadline for this recruitment cycle has passed.");
       }
-      if (target.openingStatus !== "open" || !hasOpened(target.openingOpensAt, now)) {
+      if (target.openingStatus !== "open" || !hasOpened(target.openingOpensAt, at)) {
         throw new ConflictError(`${target.committeeName} is not accepting submissions.`);
       }
-      if (target.openingClosesAt !== null && target.openingClosesAt <= now) {
+      if (target.openingClosesAt !== null && target.openingClosesAt <= at) {
         throw new ConflictError(`The deadline for ${target.committeeName} has passed.`);
       }
       if (target.withdrawnAt !== null) {
@@ -425,6 +428,7 @@ export const submissionService = {
 
       // One email for the act, not one per committee. Two would read as a bug.
       await enqueueNotification(tx, {
+        cycle,
         template: "submission-confirmation",
         recipientEmail: person!.email,
         payload: {

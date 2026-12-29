@@ -149,6 +149,24 @@ revocation changes are audited.
 `POST /v1/grants` takes an optional `expiresInHours` from 1 to 72, for emergency
 access that ends by itself ([ADR 0013](adr/0013-five-roles-and-a-time-limited-developer-role.md)).
 
+## 3c. The test cycle
+
+For people with live developer access. Everybody else gets 404
+([ADR 0014](adr/0014-developers-view-as-any-role-in-a-sandbox-cycle.md)).
+
+| Method | Route               | Function                                                              |
+| ------ | ------------------- | --------------------------------------------------------------------- |
+| GET    | `/v1/sandbox`       | the test cycle, its date, and the role the caller is seeing it as     |
+| POST   | `/v1/sandbox/reset` | make it, or start it over, at `before`, `open` or `reviewing`         |
+| DELETE | `/v1/sandbox`       | delete it                                                             |
+| PUT    | `/v1/sandbox/date`  | change the date in it; `null` goes back to the real one               |
+| PUT    | `/v1/sandbox/view`  | see it as an applicant, reviewer, question editor, committee director |
+| DELETE | `/v1/sandbox/view`  | stop                                                                  |
+
+While a role is on, it replaces the caller's own access everywhere, and
+`/v1/cycles/current`, `/v1/openings` and `/v1/me/...` answer with the test cycle.
+`GET /v1/me` carries `testCycle` so a page can say so.
+
 ---
 
 ## 4. Committee director and staff

@@ -14,6 +14,7 @@ import {
   hasOpened,
 } from "../lib/cycleVisibility.ts";
 import { db } from "../lib/db.ts";
+import { cycleNow, sandboxStanding } from "../lib/sandbox.ts";
 
 /** A published form, as an applicant receives it. */
 export interface PublishedForm {
@@ -43,7 +44,7 @@ export const formService = {
    * work in progress, and telling an applicant one exists leaks that a
    * committee is preparing to recruit.
    */
-  getPublishedForm: async (formId: string): Promise<PublishedForm | null> => {
+  getPublishedForm: async (formId: string, userId: string): Promise<PublishedForm | null> => {
     if (!UUID.test(formId)) {
       return null;
     }
@@ -58,6 +59,8 @@ export const formService = {
         cycleOpensAt: recruitmentCycle.opensAt,
         openingStatus: recruitmentOpening.status,
         openingOpensAt: recruitmentOpening.opensAt,
+        isSandbox: recruitmentCycle.isSandbox,
+        clockOffsetSeconds: recruitmentCycle.clockOffsetSeconds,
         versionId: formVersion.id,
         version: formVersion.version,
       })
@@ -81,7 +84,12 @@ export const formService = {
     }
     // One clock reading for every comparison, so a form cannot be judged open
     // by the cycle and shut by the opening within the same request.
-    const now = new Date();
+    const now = cycleNow(row);
+
+    // The test cycle's questions, for a developer looking at it. ADR 0014.
+    if (row.isSandbox && !(await sandboxStanding(userId)).isDeveloper) {
+      return null;
+    }
 
     const cycleReadable =
       APPLICANT_VISIBLE_CYCLE_STATUSES.includes(

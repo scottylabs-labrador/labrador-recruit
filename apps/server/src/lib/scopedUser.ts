@@ -11,6 +11,54 @@ import { and, eq, gt, inArray, isNull, ne, or, type SQL } from "drizzle-orm";
 
 import { db } from "./db.ts";
 import { boardOpenings, leadershipAccess, officeIsVacant } from "./leadershipAccess.ts";
+import { sandboxStanding, sandboxTeamIds, type SandboxStanding } from "./sandbox.ts";
+
+/** The grants a caller acts with, before anything is looked up through them. */
+type Standing = Pick<
+  ScopedUser,
+  "role" | "grants" | "directorOffice" | "isDeveloper" | "runsSandbox"
+> & {
+  /** Teams this caller reviews for as a Senior Advisory Board member. */
+  boardIds: readonly string[];
+};
+
+/**
+ * Standing in the test cycle, which replaces everything the caller holds
+ * elsewhere (ADR 0014).
+ *
+ * Nobody without developer access has any, whatever their grants or office say.
+ * The global role is dropped too, so the Keycloak admin group is nobody here.
+ * Every grant made here names a test team, and no real row carries one.
+ */
+async function standingInSandbox(
+  sandbox: SandboxStanding,
+  cycleId: string,
+  user: User,
+): Promise<Standing> {
+  const nobody: Standing = { role: "user", grants: [], boardIds: [] };
+  if (!sandbox.isDeveloper || user.role === "guest") return nobody;
+  const { view } = sandbox;
+  if (view) {
+    const viewed = { ...nobody, isDeveloper: true };
+    if (view.role === "applicant" || view.teamId === null) return viewed;
+    return {
+      ...viewed,
+      grants: [{ role: view.role, scope: "team", teamId: view.teamId, cycleId }],
+    };
+  }
+  const teamIds = await sandboxTeamIds();
+  return {
+    ...nobody,
+    isDeveloper: true,
+    runsSandbox: true,
+    grants: teamIds.map((teamId) => ({
+      role: "committee_director",
+      scope: "team",
+      teamId,
+      cycleId,
+    })),
+  };
+}
 
 /**
  * The caller's live grants and the sets no rule can express.
@@ -45,7 +93,24 @@ export async function resolveScopedUser(user: User, cycleId: string | null): Pro
   }
 
   const now = new Date();
+  const sandbox = await sandboxStanding(user.id, now);
+  let standing: Standing;
+  if (cycleId !== null && cycleId === sandbox.cycleId) {
+    standing = await standingInSandbox(sandbox, cycleId, user);
+  } else if (sandbox.view) {
+    // Viewing the test cycle as somebody. Real work waits until they stop.
+    standing = { role: "user", grants: [], boardIds: [], isDeveloper: true };
+  } else {
+    standing = {
+      ...(await realStanding(user, cycleId, now)),
+      ...(sandbox.isDeveloper ? { isDeveloper: true } : {}),
+    };
+  }
+  return await withApplications({ ...user, ...standing }, cycleId);
+}
 
+/** What the caller really holds, for one real cycle or for none. */
+async function realStanding(user: User, cycleId: string | null, now: Date): Promise<Standing> {
   /*
    * Live means not revoked and not expired, against the server clock.
    *
@@ -100,6 +165,20 @@ export async function resolveScopedUser(user: User, cycleId: string | null): Pro
       ? (await boardOpenings()).filter((o) => o.cycleId === cycleId).map((o) => o.teamId)
       : [];
   for (const teamId of boardIds) grants.push({ role: "reviewer", scope: "team", teamId, cycleId });
+  return {
+    role: user.role,
+    grants,
+    boardIds,
+    ...(directorOffice === undefined ? {} : { directorOffice }),
+  };
+}
+
+/** Adds the sets no rule can express: which applications, and so which people. */
+async function withApplications(
+  user: User & Standing,
+  cycleId: string | null,
+): Promise<ScopedUser> {
+  const { boardIds, ...caller } = user;
 
   /*
    * The applications assigned to this caller.
@@ -124,7 +203,7 @@ export async function resolveScopedUser(user: User, cycleId: string | null): Pro
               or(
                 eq(reviewAssignment.boardOnly, false),
                 and(
-                  inArray(reviewAssignment.teamId, boardIds),
+                  inArray(reviewAssignment.teamId, [...boardIds]),
                   ne(application.status, "withdrawn"),
                   ne(application.status, "draft"),
                   ne(candidateProfile.userId, user.id),
@@ -172,10 +251,8 @@ export async function resolveScopedUser(user: User, cycleId: string | null): Pro
           );
 
   const resolved: ScopedUser = {
-    ...user,
+    ...caller,
     cycleId,
-    grants,
-    ...(directorOffice === undefined ? {} : { directorOffice }),
     assignedApplicationIds: [...new Set(assignments.map((row) => row.applicationId))],
     unblindedApplicationIds: [...new Set(unblinded.map((row) => row.applicationId))],
     visibleCandidateProfileIds: [],

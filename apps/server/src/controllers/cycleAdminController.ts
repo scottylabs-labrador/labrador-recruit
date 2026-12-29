@@ -37,6 +37,8 @@ interface CycleDto {
   name: string;
   description: string | null;
   status: CycleStatus;
+  /** The test cycle, where everybody is made up. Only developers are ever sent it. */
+  isSandbox: boolean;
   timeZone: string;
   opensAt: Date | null;
   closesAt: Date | null;

@@ -1,13 +1,9 @@
-import { recruitmentCycle, recruitmentOpening, team } from "@recruit/db/schema";
+import { recruitmentOpening, team } from "@recruit/db/schema";
 import { and, asc, eq } from "drizzle-orm";
 
-import {
-  catalogueOpeningWhere,
-  currentCycleOrder,
-  hasOpened,
-  visibleCycleWhere,
-} from "../lib/cycleVisibility.ts";
+import { catalogueOpeningWhere, hasOpened } from "../lib/cycleVisibility.ts";
 import { db } from "../lib/db.ts";
+import { applicantCycle } from "../lib/sandbox.ts";
 import { NotFoundError } from "../middlewares/errorHandler.ts";
 
 /**
@@ -51,19 +47,16 @@ export const catalogueService = {
    *
    * 404 when there is none, saying nothing about a draft that exists. A draft
    * cycle is not announced, and its name and dates are not public.
+   *
+   * The caller is optional because this is public. Knowing them matters only to
+   * a developer viewing the test cycle.
    */
-  getCurrentCycle: async (): Promise<CurrentCycle> => {
-    const now = new Date();
-    const [cycle] = await db
-      .select()
-      .from(recruitmentCycle)
-      .where(visibleCycleWhere(now))
-      .orderBy(currentCycleOrder)
-      .limit(1);
-
-    if (!cycle) {
+  getCurrentCycle: async (userId: string | null): Promise<CurrentCycle> => {
+    const current = await applicantCycle(userId);
+    if (!current) {
       throw new NotFoundError("There is no recruitment cycle at the moment.");
     }
+    const { cycle } = current;
 
     return {
       slug: cycle.slug,
@@ -84,18 +77,12 @@ export const catalogueService = {
    * renders "nothing is recruiting" from this, and a 404 would make it render
    * an error for an entirely ordinary state.
    */
-  listOpenings: async (): Promise<PublicOpening[]> => {
-    const now = new Date();
-    const [cycle] = await db
-      .select({ id: recruitmentCycle.id })
-      .from(recruitmentCycle)
-      .where(visibleCycleWhere(now))
-      .orderBy(currentCycleOrder)
-      .limit(1);
-
-    if (!cycle) {
+  listOpenings: async (userId: string | null): Promise<PublicOpening[]> => {
+    const current = await applicantCycle(userId);
+    if (!current) {
       return [];
     }
+    const { cycle, at: now } = current;
 
     const rows = await db
       .select({
@@ -131,7 +118,11 @@ export const catalogueService = {
       teamSlug: row.teamSlug,
       teamName: row.teamName,
       description: row.description,
+      // The cycle's own dates count too. A committee nobody has closed is not
+      // accepting anything once the cycle's deadline has passed.
       accepting:
+        cycle.status === "open" &&
+        (cycle.closesAt === null || cycle.closesAt > now) &&
         row.status === "open" &&
         hasOpened(row.opensAt, now) &&
         (row.closesAt === null || row.closesAt > now),

@@ -6,6 +6,7 @@ export * from "./forms.ts";
 export * from "./org.ts";
 export * from "./records.ts";
 export * from "./reviews.ts";
+export * from "./sandbox.ts";
 
 import type {
   answer,
@@ -20,6 +21,7 @@ import type { form, formVersion, question } from "./forms.ts";
 import type { invitation, invitationRole, permissionGrant, team } from "./org.ts";
 import type { applicationStatusEvent, auditEvent, file, notificationOutbox } from "./records.ts";
 import type { review, reviewAssignment, reviewScore, rubric, rubricCriterion } from "./reviews.ts";
+import type { sandboxViewAs } from "./sandbox.ts";
 
 export type User = typeof user.$inferSelect;
 export type Session = typeof session.$inferSelect;
@@ -52,3 +54,5 @@ export type ApplicationStatusEvent = typeof applicationStatusEvent.$inferSelect;
 export type File = typeof file.$inferSelect;
 export type NotificationOutbox = typeof notificationOutbox.$inferSelect;
 export type AuditEvent = typeof auditEvent.$inferSelect;
+
+export type SandboxViewAs = typeof sandboxViewAs.$inferSelect;

@@ -14,6 +14,7 @@ import { and, asc, eq, isNull, isNotNull, ne, notInArray, sql, type SQL } from "
 import { alias } from "drizzle-orm/pg-core";
 
 import { db, type Transaction } from "../lib/db.ts";
+import { sandboxStanding } from "../lib/sandbox.ts";
 import { NotFoundError, ConflictError } from "../middlewares/errorHandler.ts";
 
 type Result = "offered" | "waitlisted" | "rejected";
@@ -275,6 +276,8 @@ export function releaseAll(cycleId: string, actor: string) {
 }
 
 export async function applicantResults(actor: string): Promise<ApplicantResult[]> {
+  // A developer viewing the test cycle sees results from it, and only then.
+  const inSandbox = (await sandboxStanding(actor)).view !== null;
   const rows = await db
     .select({
       applicationId: application.id,
@@ -291,6 +294,7 @@ export async function applicantResults(actor: string): Promise<ApplicantResult[]
       and(
         eligible(),
         eq(candidateProfile.userId, actor),
+        eq(recruitmentCycle.isSandbox, inSandbox),
         eq(application.status, "decided"),
         isNotNull(recruitmentCycle.decisionsReleasedAt),
       ),

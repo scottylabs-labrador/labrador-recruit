@@ -216,6 +216,13 @@ const DEVELOPER_MAY = [
   "post /cycles/{cycleId}/teams/{teamId}/rubric",
   "get /cycles/{cycleId}/teams/{teamId}/matching",
   "put /cycles/{cycleId}/teams/{teamId}/matching",
+  // The test cycle, which holds made-up people. `sandbox.test.ts` covers these.
+  "get /sandbox",
+  "post /sandbox/reset",
+  "delete /sandbox",
+  "put /sandbox/date",
+  "put /sandbox/view",
+  "delete /sandbox/view",
 ];
 
 /** Public, or about the caller alone, whoever they are. */

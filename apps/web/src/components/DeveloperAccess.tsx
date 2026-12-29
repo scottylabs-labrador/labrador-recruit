@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { toast } from "react-toastify";
 
@@ -349,6 +350,12 @@ export function DeveloperNotice({ until, onEnded }: { until: string; onEnded: ()
           You can change settings on every committee. Real applications, reviews and decisions stay
           hidden from you.
         </p>
+        <Link
+          to="/admin/test-cycle"
+          className="mt-2 inline-block font-medium text-primary underline underline-offset-4"
+        >
+          Try any role in the test cycle
+        </Link>
       </div>
       {confirming ? (
         <div className="flex gap-2">

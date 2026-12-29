@@ -74,24 +74,31 @@ async function summarize(tx: Reader, cycleId: string, name: string): Promise<Cyc
 /** Deleting a cycle nobody has applied to. See ADR 0015. */
 export const cycleDeletionService = {
   async preview(ability: AppAbility, cycleId: string): Promise<CycleDeletionSummary> {
-    assertCan(ability, "delete", "RecruitmentCycle", { id: cycleId });
     const [cycle] = await db
-      .select({ name: recruitmentCycle.name })
+      .select({ name: recruitmentCycle.name, isSandbox: recruitmentCycle.isSandbox })
       .from(recruitmentCycle)
       .where(eq(recruitmentCycle.id, cycleId));
     if (!cycle) throw new NotFoundError();
+    assertCan(ability, "delete", "RecruitmentCycle", { id: cycleId, isSandbox: cycle.isSandbox });
     return await summarize(db, cycleId, cycle.name);
   },
 
   async remove(ability: AppAbility, actorUserId: string, cycleId: string): Promise<void> {
-    assertCan(ability, "delete", "RecruitmentCycle", { id: cycleId });
     await db.transaction(async (tx) => {
       const [cycle] = await tx
-        .select({ name: recruitmentCycle.name, status: recruitmentCycle.status })
+        .select({
+          name: recruitmentCycle.name,
+          status: recruitmentCycle.status,
+          isSandbox: recruitmentCycle.isSandbox,
+        })
         .from(recruitmentCycle)
         .where(eq(recruitmentCycle.id, cycleId))
         .for("update");
       if (!cycle) throw new NotFoundError();
+      assertCan(ability, "delete", "RecruitmentCycle", {
+        id: cycleId,
+        isSandbox: cycle.isSandbox,
+      });
 
       /*
        * Both locks, before counting. A new profile needs a key-share lock on

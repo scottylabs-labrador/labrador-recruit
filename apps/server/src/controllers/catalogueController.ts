@@ -1,5 +1,7 @@
-import { Get, Route, SuccessResponse } from "tsoa";
+import type { Request as ExpressRequest } from "express";
+import { Get, Request, Route, SuccessResponse } from "tsoa";
 
+import { getAcUserFromRequest } from "../lib/accessControl.ts";
 import type { CurrentCycle, PublicOpening } from "../services/catalogueService.ts";
 import { catalogueService } from "../services/catalogueService.ts";
 
@@ -18,13 +20,13 @@ import { catalogueService } from "../services/catalogueService.ts";
 export class CatalogueController {
   @Get("cycles/current")
   @SuccessResponse(200)
-  async getCurrentCycle(): Promise<CurrentCycle> {
-    return await catalogueService.getCurrentCycle();
+  async getCurrentCycle(@Request() req: ExpressRequest): Promise<CurrentCycle> {
+    return await catalogueService.getCurrentCycle((await getAcUserFromRequest(req)).id || null);
   }
 
   @Get("openings")
   @SuccessResponse(200)
-  async listOpenings(): Promise<PublicOpening[]> {
-    return await catalogueService.listOpenings();
+  async listOpenings(@Request() req: ExpressRequest): Promise<PublicOpening[]> {
+    return await catalogueService.listOpenings((await getAcUserFromRequest(req)).id || null);
   }
 }

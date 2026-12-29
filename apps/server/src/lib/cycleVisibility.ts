@@ -1,6 +1,6 @@
 import { recruitmentCycle, recruitmentOpening } from "@recruit/db/schema";
 import type { SQL } from "drizzle-orm";
-import { and, inArray, isNull, lte, or, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, lte, or, sql } from "drizzle-orm";
 
 /**
  * Which cycle an applicant may see, in one place.
@@ -57,9 +57,10 @@ export function hasOpened(opensAt: Date | null, now: Date): boolean {
   return opensAt === null || opensAt <= now;
 }
 
-/** Predicate selecting cycles an applicant may see, for use in a query. */
+/** Predicate selecting real cycles an applicant may see. See `applicantCycle` for the test one. */
 export function visibleCycleWhere(now: Date): SQL | undefined {
   return and(
+    eq(recruitmentCycle.isSandbox, false),
     inArray(recruitmentCycle.status, [...APPLICANT_VISIBLE_CYCLE_STATUSES]),
     or(isNull(recruitmentCycle.opensAt), lte(recruitmentCycle.opensAt, now)),
   );

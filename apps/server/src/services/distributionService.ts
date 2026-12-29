@@ -18,6 +18,7 @@ import { and, eq, inArray, isNotNull, isNull } from "drizzle-orm";
 import { assertCan } from "../lib/authorize.ts";
 import { db } from "../lib/db.ts";
 import { digest, type DistributionPlan, planDistribution } from "../lib/planDistribution.ts";
+import { assertSandboxRecipients, cycleNow } from "../lib/sandbox.ts";
 import {
   ConflictError,
   NotFoundError,
@@ -55,6 +56,8 @@ export async function distributeReviews(
         target: recruitmentOpening.minimumReviews,
         policy: recruitmentOpening.matchingPolicyJson,
         deadline: recruitmentCycle.reviewClosesAt,
+        isSandbox: recruitmentCycle.isSandbox,
+        clockOffsetSeconds: recruitmentCycle.clockOffsetSeconds,
       })
       .from(recruitmentOpening)
       .innerJoin(recruitmentCycle, eq(recruitmentCycle.id, recruitmentOpening.cycleId))
@@ -68,14 +71,16 @@ export async function distributeReviews(
       .for("update");
     if (!opening) throw new NotFoundError();
     const now = new Date();
-    if (opening.deadline && opening.deadline <= now)
+    // What the cycle's dates are judged by. `now` is what gets written down.
+    const today = cycleNow(opening, now);
+    if (opening.deadline && opening.deadline <= today)
       throw new ConflictError("The review deadline has passed.");
     const policy = storedPolicy(opening.policy);
     const ids = reviewersIn(policy);
     if (!ids.length)
       throw new ValidationFailedError("Add at least one reviewer and save before assigning.");
     const dueAt = policy.dueAt === null ? opening.deadline : new Date(policy.dueAt);
-    if (dueAt !== null && dueAt <= now)
+    if (dueAt !== null && dueAt <= today)
       throw new ConflictError("The finish-by date has passed. Choose a later one and save.");
     const [active] = await tx
       .select({ id: rubric.id })
@@ -91,6 +96,7 @@ export async function distributeReviews(
       throw new ValidationFailedError(
         "Check these Andrew IDs and ask each reviewer to sign in first: " + missing.join(", "),
       );
+    await assertSandboxRecipients(tx, opening, ids, now);
     const applications = await tx
       .select({ applicationId: application.id, applicantId: candidateProfile.userId })
       .from(application)

@@ -15,6 +15,7 @@ import { and, eq, inArray, isNotNull, isNull } from "drizzle-orm";
 
 import { assertCan } from "../lib/authorize.ts";
 import { db } from "../lib/db.ts";
+import { assertSandboxRecipients, cycleNow } from "../lib/sandbox.ts";
 import {
   ConflictError,
   NotFoundError,
@@ -48,6 +49,8 @@ export async function assignReviewer(
         applicantId: candidateProfile.userId,
         openingId: application.openingId,
         deadline: recruitmentCycle.reviewClosesAt,
+        isSandbox: recruitmentCycle.isSandbox,
+        clockOffsetSeconds: recruitmentCycle.clockOffsetSeconds,
       })
       .from(application)
       .innerJoin(candidateProfile, eq(application.candidateProfileId, candidateProfile.id))
@@ -68,7 +71,7 @@ export async function assignReviewer(
       .for("update");
     if (!row) throw new NotFoundError();
     const now = new Date();
-    if (row.deadline && row.deadline <= now)
+    if (row.deadline && row.deadline <= cycleNow(row, now))
       throw new ConflictError("The review deadline has passed.");
     if (row.applicantId === reviewerId)
       throw new ConflictError("Applicants cannot review their own applications.");
@@ -77,6 +80,7 @@ export async function assignReviewer(
       throw new ValidationFailedError(
         "Ask the reviewer to sign in first, then check the Andrew ID.",
       );
+    await assertSandboxRecipients(tx, row, [reviewerId], now);
     const [assignment] = await tx
       .insert(reviewAssignment)
       .values({

@@ -64,7 +64,7 @@ const TABLES = {
   File: file,
 } as const;
 
-const UNMAPPED: readonly Subject[] = ["Decision"];
+const UNMAPPED: readonly Subject[] = ["Decision", "Sandbox"];
 
 /*
  * Rules that do not compile against their table, each with the reason.
@@ -124,6 +124,11 @@ const PERSONAS: Record<string, ScopedUser> = {
   "a question editor": scoped({ grants: [grant("question_editor")] }),
   "a reviewer": scoped({ grants: [grant("reviewer")] }),
   "a developer": scoped({ grants: [grant("developer")] }),
+  "a developer running the test cycle": scoped({
+    grants: [grant("committee_director")],
+    isDeveloper: true,
+    runsSandbox: true,
+  }),
   "the Director of ScottyLabs": scoped({
     grants: [grant("org_admin")],
     directorOffice: "holder",

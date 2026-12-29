@@ -36,6 +36,14 @@ export const grantRole = pgEnum("grant_role", [
  */
 export const grantScope = pgEnum("grant_scope", ["organization", "team"]);
 
+/** The roles a developer can view the test cycle as. See ADR 0014. */
+export const sandboxRole = pgEnum("sandbox_role", [
+  "committee_director",
+  "question_editor",
+  "reviewer",
+  "applicant",
+]);
+
 /* -------------------------------------------------------------------------- */
 /* Cycles                                                                     */
 /* -------------------------------------------------------------------------- */

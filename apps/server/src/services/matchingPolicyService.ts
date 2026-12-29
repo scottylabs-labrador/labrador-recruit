@@ -11,6 +11,7 @@ import { and, eq } from "drizzle-orm";
 import { assertCan } from "../lib/authorize.ts";
 import { assertCycleWritable } from "../lib/cycleWrites.ts";
 import { db } from "../lib/db.ts";
+import { cycleNow } from "../lib/sandbox.ts";
 import { NotFoundError, ValidationFailedError } from "../middlewares/errorHandler.ts";
 import { validateReadTarget } from "./rankingService.ts";
 
@@ -49,8 +50,8 @@ export function storedPolicy(json: unknown): MatchingPolicy {
  * Asks for `update`, not `read`. Question editors and reviewers can read their
  * committee's opening, and neither should see how a director groups reviewers.
  */
-function assertScope({ ability, cycleId, teamId }: Scope) {
-  assertCan(ability, "update", "RecruitmentOpening", { teamId, cycleId });
+function assertScope({ ability, cycleId, teamId }: Scope, { isSandbox }: { isSandbox: boolean }) {
+  assertCan(ability, "update", "RecruitmentOpening", { teamId, cycleId, isSandbox });
 }
 
 function openingRow(tx: Pick<typeof db, "select">, { cycleId, teamId }: Scope) {
@@ -61,6 +62,8 @@ function openingRow(tx: Pick<typeof db, "select">, { cycleId, teamId }: Scope) {
       policy: recruitmentOpening.matchingPolicyJson,
       status: recruitmentCycle.status,
       deadline: recruitmentCycle.reviewClosesAt,
+      isSandbox: recruitmentOpening.isSandbox,
+      clockOffsetSeconds: recruitmentCycle.clockOffsetSeconds,
     })
     .from(recruitmentOpening)
     .innerJoin(recruitmentCycle, eq(recruitmentCycle.id, recruitmentOpening.cycleId))
@@ -68,9 +71,9 @@ function openingRow(tx: Pick<typeof db, "select">, { cycleId, teamId }: Scope) {
 }
 
 export async function readMatching(scope: Scope): Promise<MatchingView> {
-  assertScope(scope);
   const [row] = await openingRow(db, scope);
   if (!row) throw new NotFoundError();
+  assertScope(scope, row);
   return {
     reads: row.reads ?? DEFAULT_READS,
     policy: storedPolicy(row.policy),
@@ -79,18 +82,18 @@ export async function readMatching(scope: Scope): Promise<MatchingView> {
 }
 
 export async function saveMatching(scope: Scope, input: MatchingSettings): Promise<MatchingView> {
-  assertScope(scope);
-  validateReadTarget(input.reads);
-  const policy = normalizeMatchingPolicy(input.policy);
   return db.transaction(async (tx) => {
     const [row] = await openingRow(tx, scope).for("update", { of: recruitmentOpening });
     if (!row) throw new NotFoundError();
+    assertScope(scope, row);
+    validateReadTarget(input.reads);
+    const policy = normalizeMatchingPolicy(input.policy);
     assertCycleWritable(row);
     const now = new Date();
     const problems = matchingPolicyProblems(policy, {
       reads: input.reads,
       deadline: row.deadline,
-      now,
+      now: cycleNow(row, now),
     });
     if (problems.length) throw new ValidationFailedError(problems.join(" "));
 

@@ -40,6 +40,7 @@ committee keeps its identity across seasons.
 | `parent_team_id` | nullable self-reference; subteams                 |
 | `active`         | soft retirement; never delete a team with history |
 | `display_order`  | ordering on the landing page                      |
+| `is_sandbox`     | a made-up committee; never changes                |
 
 Invariants:
 
@@ -126,19 +127,25 @@ NULL AND expires_at > now()`.
 | `require_preference_ranking`           | boolean                                                                                           |
 | `review_opens_at` / `review_closes_at` | timestamptz, nullable                                                                             |
 | `decisions_released_at`                | nullable; set by the release action                                                               |
+| `is_sandbox`                           | the test cycle ([ADR 0014](adr/0014-developers-view-as-any-role-in-a-sandbox-cycle.md))           |
+| `clock_offset_seconds`                 | how far the test cycle's date is from the real one; zero on every real cycle                      |
 | `created_by`                           | references `user.id`                                                                              |
 | `created_at` / `updated_at`            |                                                                                                   |
 
 Invariants:
 
 - `slug` unique.
+- At most one cycle has `is_sandbox`, and a trigger refuses any change to the flag on a
+  cycle, a team or an opening.
+- `CHECK (is_sandbox OR clock_offset_seconds = 0)`: a real cycle always runs on real time.
 - `closes_at > opens_at` where both are set.
 - Status transitions are legal only along the sequence in
   [`design.md`](design.md) section 6.2, validated by
   `packages/common/src/cycles/status.ts` and audited.
 - `archived` makes the cycle read-only. Every write path checks it.
-- **Deadlines are evaluated server-side against `now()`.** A browser clock is
-  never the authority.
+- **Deadlines are evaluated server-side** against `cycleNow(cycle)` in
+  `apps/server/src/lib/sandbox.ts`, which is the real time for every real cycle. A
+  browser clock is never the authority.
 
 ### `recruitment_opening`
 
@@ -156,6 +163,7 @@ multi-tenancy work — almost every scoped query reaches a team through here.
 | `capacity`                  | nullable target number of members                               |
 | `minimum_reviews`           | nullable override                                               |
 | `matching_policy_json`      | nullable; how reviews are matched, set by the director          |
+| `is_sandbox`                | same as its cycle's and its team's                              |
 | `created_at` / `updated_at` |                                                                 |
 
 Invariants:
@@ -164,6 +172,23 @@ Invariants:
 - An opening accepts submissions only when the cycle **and** the opening both
   say so. These two states are independent on purpose: the cycle can be `open`
   while a committee's form is not published yet.
+- `is_sandbox` must match both its cycle and its team, by composite foreign keys. Test
+  committees stay out of real cycles, and real ones out of the test cycle.
+
+### `sandbox_view_as`
+
+The role one developer is seeing the test cycle as. One row per developer, deleted when
+they stop.
+
+| Column            | Notes                                                                  |
+| ----------------- | ---------------------------------------------------------------------- |
+| `user_id`         | primary key; references `user.id`                                      |
+| `role`            | `committee_director` \| `question_editor` \| `reviewer` \| `applicant` |
+| `team_id`         | null for an applicant                                                  |
+| `team_is_sandbox` | always true; with `team_id` references `team(id, is_sandbox)`          |
+| `started_at`      |                                                                        |
+
+A row counts for nothing unless its owner still holds a live `developer` grant.
 
 ---
 

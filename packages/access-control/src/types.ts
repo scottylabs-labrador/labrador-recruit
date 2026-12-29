@@ -71,6 +71,21 @@ export interface ScopedUser extends User {
    * may act on. Absent means neither, and conveys nothing. See ADR 0013.
    */
   directorOffice?: "holder" | "vacant";
+  /**
+   * Whether this caller holds live developer access.
+   *
+   * Stays true while they view the test cycle as another role, which replaces
+   * their grants. It conveys the `Sandbox` controls and nothing else, so they can
+   * always stop viewing. See ADR 0014.
+   */
+  isDeveloper?: boolean;
+  /**
+   * Whether this caller is running the test cycle as themselves.
+   *
+   * Set only when the cycle being acted in **is** the test cycle and they are not
+   * viewing it as another role. The resolver decides, never the caller.
+   */
+  runsSandbox?: boolean;
   /** The cycle these grants were resolved for. Null outside any cycle. */
   cycleId: string | null;
   grants: readonly Grant[];
@@ -103,6 +118,7 @@ export const SUBJECTS = [
   "Invitation",
   "Leadership",
   "File",
+  "Sandbox",
 ] as const;
 
 export type Subject = (typeof SUBJECTS)[number];

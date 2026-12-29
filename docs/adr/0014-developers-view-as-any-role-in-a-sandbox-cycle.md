@@ -4,7 +4,9 @@ Date: 2026-12-21
 
 ## Status
 
-Accepted by Haresh on 2026-12-23, as drafted.
+Accepted by Haresh on 2026-12-23, as drafted. The changeable date was added the
+same day, when he asked for "a way to change the 'current date' in test cycles as
+dev and dummy cycles to test something through time".
 
 ## Context
 
@@ -70,9 +72,11 @@ only inside it.** It depends on the developer grant in
   that recruits for a real team, and a real cycle that recruits for a sandbox
   team. Every application, assignment, review and decision reaches its team
   through an opening, so sandbox rows carry sandbox team ids only.
-- **Sandbox teams have their own slugs**, such as `sandbox-labrador`.
-  `team_slug_key` keeps them distinct, so the board's list of team slugs never
-  matches one.
+- **There is one sandbox.** A partial unique index allows a single cycle with the
+  flag.
+- **The sandbox has its own slugs**, such as `sandbox--labrador`. The setup page
+  refuses a double hyphen, so no real cycle or team can take one, and the board's
+  list of team slugs never matches one.
 - **Fictional applicants cannot be real people.** Their `user` ids contain a
   hyphen, which the Andrew ID pattern `^[a-z][a-z0-9]{0,31}$` in
   `cycleAdminService.ts` does not allow. They have no `account` row, so nobody
@@ -87,7 +91,10 @@ only inside it.** It depends on the developer grant in
   - The student catalogue and `getPublishedForm` show sandbox cycles to
     developers only.
   - `enqueueNotification` writes nothing for a sandbox cycle.
-  - Exports of a sandbox cycle are refused.
+  - There is no export yet. One added later must refuse a sandbox cycle.
+  - Invitations are not sent from the sandbox, and only developers and the
+    fictional reviewers can be given work in it. A real committee member never
+    hears about it.
   - `boardOpenings` filters `is_sandbox = false` explicitly, as well as
     matching slugs.
   - Rankings already belong to one opening, so a sandbox ranking exists only
@@ -100,8 +107,27 @@ only inside it.** It depends on the developer grant in
 - **The same status machine and checks as a real cycle**, so what developers
   test is what directors will meet. [ADR 0011](0011-a-cycle-may-open-on-a-date-already-past.md)
   lets it open at once.
-- **Reset.** A developer can reset the sandbox. It deletes only rows the flags
-  mark, then rebuilds the fictional data. It is audited as `sandbox.reset`.
+- **Reset and delete.** A developer can reset the sandbox to one of three points:
+  before applications open, while they are open, or during reviewing. It deletes
+  only rows the flags mark, then rebuilds the fictional data. It is audited as
+  `sandbox.reset`. A developer can also delete it, audited as `sandbox.deleted`.
+
+### A date that can be changed
+
+- **`recruitment_cycle.clock_offset_seconds`**, zero by default. The sandbox's
+  time is the server's time plus this. It keeps ticking, so a deadline a minute
+  away is reached in a minute.
+- **Only the sandbox can have one.** A check constraint refuses any value but zero
+  on a real cycle, so no bug or request can move a real deadline.
+- **It decides what is open, closed or due, and nothing else.** Every comparison
+  with a cycle's dates goes through one function, `cycleNow`, which adds the
+  offset. Audit events, submission times and access expiry keep the real time, so
+  the audit log stays true, and moving the date never extends anybody's access.
+- **Changing the date does not change the cycle's stage.** In a real cycle nobody's
+  clock opens or closes a stage either: the date passes, and an administrator
+  presses the button.
+- Everybody using the sandbox shares its date. Changes are audited as
+  `sandbox.date_changed`.
 
 ### Viewing as a role
 
@@ -118,12 +144,14 @@ only inside it.** It depends on the developer grant in
   - **in any other cycle, or with no cycle**, they hold **no grants**. A
     developer viewing as somebody cannot do real work by accident. They stop
     viewing first.
-- **Reviewers need assignments, so the view uses real ones.** The developer,
-  as the sandbox's director, distributes fictional applications to themselves,
-  then views as a reviewer. Blinding and every other rule are the real ones.
+- **Reviewers need assignments, so the view uses real ones.** Starting to view as
+  a reviewer gives the developer up to three fictional applications if they have
+  none. They can also distribute more to themselves as the director. Blinding and
+  every other rule are the real ones.
 - **The applicant view is the developer's own account,** applying in the
-  sandbox. Other developers can read those answers, so the page says not to
-  enter anything real.
+  sandbox. While any view is on, the applicant pages show the sandbox instead of
+  the current cycle. Other developers can read those answers, so the page says not
+  to enter anything real.
 - **The guarantee.** Every synthetic grant names a sandbox team, and no real row
   carries one. Even a bug that applied a view in a real cycle would compile to
   a predicate that matches nothing real.
@@ -187,8 +215,12 @@ Stopping needs only the developer grant, so it is always reachable.
 and the sandbox becomes a convenience rather than the thing keeping students'
 essays out of view.
 
+**A new subject, `Sandbox`.** Resetting, changing the date and choosing a view are
+allowed by the developer grant alone, so they stay reachable while a view has
+replaced everything else.
+
 **Migrations** on `recruitment_cycle`, `team` and `recruitment_opening`, all
-Track B's, with the composite keys.
+Track B's, with the composite keys, and the `sandbox_view_as` table.
 
 ### Rejected
 
@@ -204,6 +236,10 @@ Track B's, with the composite keys.
 - **Option 4, impersonating named people.** It shows real data, puts actions
   under somebody else's name in the audit log, and could be pointed at anyone.
 - **A sandbox cycle on the real teams.** The leak described above.
+- **Editing the sandbox's opening and closing dates instead of its clock.** It
+  tests a different cycle each time, and cannot show one cycle moving through its
+  dates.
+- **One clock setting for the whole site.** It would move real deadlines.
 - **Adding the viewed role to the developer's own grants.** They would see the
   union of both, not the role.
 

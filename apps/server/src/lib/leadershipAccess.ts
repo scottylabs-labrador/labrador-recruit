@@ -56,5 +56,11 @@ export function boardOpenings() {
     .from(recruitmentOpening)
     .innerJoin(team, eq(team.id, recruitmentOpening.teamId))
     .innerJoin(recruitmentCycle, eq(recruitmentCycle.id, recruitmentOpening.cycleId))
-    .where(and(inArray(team.slug, boardTeams), inArray(recruitmentCycle.status, [...boardCycles])));
+    .where(
+      and(
+        eq(recruitmentCycle.isSandbox, false),
+        inArray(team.slug, boardTeams),
+        inArray(recruitmentCycle.status, [...boardCycles]),
+      ),
+    );
 }
