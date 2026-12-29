@@ -184,7 +184,7 @@ function CommitteesPage() {
             deadline.
           </p>
           <div className="makers-art">
-            <RecruitArt scene="committees" />
+            <RecruitArt scene="committees" className="mx-auto w-full max-w-60" />
           </div>
         </div>
       ) : (

@@ -1,36 +1,21 @@
-// Crop the six Higgsfield illustrations from one shared, cacheable sheet.
-// Positions are measured on a 600 x 400 reference grid, with a 172 x 148 viewport.
-const scenes = {
-  welcome: [20, 35],
-  signin: [214, 35],
-  form: [406, 35],
-  calendar: [22, 221],
-  committees: [214, 221],
-  review: [406, 221],
-} as const;
+type Scene = "welcome" | "signin" | "form" | "calendar" | "committees" | "review";
 
+/**
+ * A small decorative scene, drawn only from official ScottyLabs artwork.
+ *
+ * The Scotty is from the Core Assets Figma file. The code symbols, the team
+ * mark and the three gradient colors are from scottylabs.org. The remaining
+ * icons are Lucide, the icon set in the ScottyLabs UI Kit. Replace a scene with
+ * something from those sources, not with a generated illustration.
+ */
 export function RecruitArt({
   scene,
   className = "mx-auto w-full max-w-md",
 }: {
-  scene: keyof typeof scenes;
+  scene: Scene;
   className?: string;
 }) {
-  const [x, y] = scenes[scene];
   return (
-    <span
-      aria-hidden="true"
-      className={className}
-      style={{
-        display: "block",
-        aspectRatio: "172 / 148",
-        backgroundImage: "url('/recruit-color.webp')",
-        backgroundSize: `${60000 / 172}% ${40000 / 148}%`,
-        backgroundPosition: `${(100 * x) / (600 - 172)}% ${(100 * y) / (400 - 148)}%`,
-        backgroundRepeat: "no-repeat",
-        mixBlendMode: "multiply",
-        pointerEvents: "none",
-      }}
-    />
+    <img src={`/art/${scene}.svg`} width="172" height="148" alt="" className={`art ${className}`} />
   );
 }

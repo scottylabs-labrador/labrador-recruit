@@ -22,7 +22,7 @@ export function NavBar() {
             to="/"
             className="isolate flex shrink-0 items-center gap-3 bg-background rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
           >
-            <img src="/scottylabs.webp" alt="ScottyLabs" className="w-36 mix-blend-multiply" />
+            <img src="/scottylabs.svg" width="177" height="37" alt="ScottyLabs" className="w-36" />
             <span className="border-l pl-3 text-xs font-semibold tracking-[0.15em] text-primary uppercase">
               Recruit
             </span>

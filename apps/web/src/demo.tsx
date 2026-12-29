@@ -209,7 +209,7 @@ function Tour({ reset }: { reset: () => void }) {
     <div className="mx-auto max-w-6xl px-4 pb-12 sm:px-8">
       <header className="flex flex-wrap items-center justify-between gap-3 border-b py-4">
         <div className="flex items-center gap-3">
-          <img src="/scottylabs.webp" className="w-32 mix-blend-multiply" alt="ScottyLabs" />
+          <img src="/scottylabs.svg" width="177" height="37" className="w-32" alt="ScottyLabs" />
           <strong className="text-xs tracking-widest text-primary uppercase">Recruit demo</strong>
         </div>
         <div className="flex items-center gap-5 text-sm">

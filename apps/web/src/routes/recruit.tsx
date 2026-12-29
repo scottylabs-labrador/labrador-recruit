@@ -114,7 +114,7 @@ function RecruitPage() {
             ) : null}
           </div>
         </div>
-        <img src="/terrier.webp" width="1440" height="960" alt="" fetchPriority="high" />
+        <img src="/scotty-hero.svg" width="1268" height="790" alt="" fetchPriority="high" />
       </header>
 
       <section aria-labelledby="committees" className="mt-12 border-y py-10 sm:mt-14">
@@ -165,7 +165,7 @@ function RecruitPage() {
             )}
           </div>
           <div className="makers-art">
-            <RecruitArt scene="committees" />
+            <RecruitArt scene="committees" className="mx-auto w-full max-w-60" />
           </div>
         </div>
       </section>

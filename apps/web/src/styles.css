@@ -317,7 +317,9 @@ code {
   }
   .campus-hero img {
     width: 100%;
-    mix-blend-mode: multiply;
+    height: auto;
+    /* The official artwork trails off to the right; let it fade, not stop. */
+    mask-image: linear-gradient(to right, #000 72%, transparent 98%);
   }
   @media (min-width: 48rem) {
     .campus-hero {
@@ -365,8 +367,7 @@ code {
   .chapter::before {
     content: "";
     display: block;
-    background: url("/recruit-color.webp") 50% 13.89% / 348.84% 270.27% no-repeat;
-    mix-blend-mode: multiply;
+    background: url("/art/signin.svg") center / contain no-repeat;
     width: 7rem;
     aspect-ratio: 172 / 148;
     margin-left: -0.8rem;
@@ -377,15 +378,17 @@ code {
     margin-right: 0.5rem;
   }
   .apply-steps li:nth-child(2)::before {
-    background-position: 94.86% 13.89%;
+    background-image: url("/art/form.svg");
   }
   .apply-steps li:nth-child(3)::before,
   .chapter.teams::before {
-    background-position: 50% 87.7%;
+    background-image: url("/art/committees.svg");
   }
-  .chapter.review::before,
+  .chapter.review::before {
+    background-image: url("/art/review.svg");
+  }
   .apply-steps li:nth-child(4)::before {
-    background-position: 94.86% 87.7%;
+    background-image: url("/art/submit.svg");
   }
   .answers details {
     border-top: 1px solid var(--border);
@@ -493,19 +496,14 @@ code {
   .workspace-intro {
     grid-template-columns: minmax(0, 1fr) min(32%, 20rem);
   }
-  .workspace-intro img,
-  .mail-art {
-    mix-blend-mode: multiply;
+  .art {
+    height: auto;
     pointer-events: none;
   }
-  .workspace-intro img {
+  .staff-art {
     width: 100%;
-    scale: 1.15;
   }
-  /* Blend the white paper against the page color inside the animated layer. */
   .makers-art {
-    mix-blend-mode: multiply;
-    pointer-events: none;
     width: min(100%, 44rem);
     margin: 2rem auto 0;
   }
@@ -555,7 +553,7 @@ code {
       align-items: start;
       gap: 0;
     }
-    .workspace-intro :is(img, .staff-art) {
+    .workspace-intro .art {
       width: 8rem;
       align-self: center;
     }
