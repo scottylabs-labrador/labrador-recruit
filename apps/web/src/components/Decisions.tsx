@@ -86,7 +86,8 @@ function DecisionRows({ cycleId, teamId }: Scope) {
   );
   if (board.isError) return <p role="alert">Could not load committee decisions.</p>;
   if (!board.data) return <p>Loading decisions…</p>;
-  const { rows, editable } = board.data;
+  const { rows, canDecide } = board.data;
+  const editable = board.data.editable && canDecide;
   if (!rows.length) return <p className="mt-3 text-sm">No eligible applications yet.</p>;
   const filtered = rows.filter((row) =>
     row.name.toLowerCase().includes(search.trim().toLowerCase()),
@@ -102,9 +103,11 @@ function DecisionRows({ cycleId, teamId }: Scope) {
         </Button>
       </div>
       <p className="text-muted-foreground">
-        {editable
-          ? "Changes stay private until the Director of ScottyLabs releases all committees’ decisions together."
-          : "Decisions can only be edited during review, before release."}
+        {!canDecide
+          ? "This committee’s director makes these decisions. You can read them."
+          : editable
+            ? "Changes stay private until the Director of ScottyLabs releases all committees’ decisions together."
+            : "Decisions can only be edited during review, before release."}
       </p>
       <input
         type="search"

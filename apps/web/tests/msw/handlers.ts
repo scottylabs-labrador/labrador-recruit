@@ -39,11 +39,13 @@ export function setSession(next: Session) {
 }
 
 let identityProviderConfigured = true;
-let availableSurfaces = {
+let availableSurfaces: Omit<Schemas["AvailableSurfaces"], "canAssignDirectors"> & {
+  canAssignDirectors?: boolean;
+} = {
   applicant: true,
   staff: false,
   adminSetup: false,
-  staffCycles: [] as { id: string; name: string }[],
+  staffCycles: [],
 };
 
 export function setIdentityProviderConfigured(next: boolean) {

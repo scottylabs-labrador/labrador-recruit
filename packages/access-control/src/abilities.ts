@@ -27,7 +27,12 @@ export interface SubjectAttributes {
   applicationId?: string;
   reviewerId?: string;
   role?: GrantRole;
+  /** A `Leadership` entry's part of the list, such as "Exec". */
+  section?: string;
 }
+
+/** The part of the leadership list the Director of ScottyLabs is appointed from. */
+export const EXEC_SECTION = "Exec";
 
 export type AppAbility = MongoAbility<[Action, Subject | SubjectAttributes]>;
 
@@ -183,6 +188,11 @@ export function defineAbilityFor(user: ScopedUser): AppAbility {
     can(["read", "create", "update"], "RecruitmentOpening");
     can("read", "PermissionGrant");
     can("grant", "PermissionGrant", { teamId: null, role: "org_admin" });
+
+    // Somebody has to appoint the first Director, and only while there is none.
+    if (user.directorOffice === "vacant") {
+      can(["read", "update", "delete", "appoint"], "Leadership");
+    }
   }
 
   if (hasOrgRole(user, "org_admin")) {
@@ -212,10 +222,60 @@ export function defineAbilityFor(user: ScopedUser): AppAbility {
     can("release", "Decision");
     can(["read"], "PermissionGrant");
     can("grant", "PermissionGrant", { teamId: { $ne: null }, role: "committee_director" });
-    can(["read", "update", "delete"], "Leadership");
+    /*
+     * The list, except the part the Director is appointed from.
+     *
+     * The office reads every committee's applicants. An organization admin who
+     * could add themselves to that section and then appoint themselves would
+     * hold what this role is defined not to. ADR 0013.
+     */
+    can("read", "Leadership");
+    can(["update", "delete"], "Leadership", { section: { $ne: EXEC_SECTION } });
     can(["read", "delete"], "Invitation");
     can("create", "Invitation", { teamId: { $ne: null }, role: "committee_director" });
     can("export", "RecruitmentCycle");
+  }
+
+  /*
+   * The Director of ScottyLabs, by holding the office (ADR 0013).
+   *
+   * Everything an organization admin does comes from the `org_admin` grant the
+   * resolver adds. This block is what the office adds to it: reading every
+   * committee. **Reading only.** They do not rewrite a review, an answer or a
+   * committee's decision, because each of those carries somebody else's name.
+   */
+  const holdsOffice = user.directorOffice === "holder";
+  if (holdsOffice) {
+    can(["read", "update", "delete", "appoint"], "Leadership");
+    can("grant", "PermissionGrant", { teamId: null, role: "developer" });
+    // Applicants belong to a cycle. Outside one there is nothing to scope to.
+    if (user.cycleId !== null) {
+      can("read", "Application");
+      can("read", "ReviewAssignment");
+      can(["read", "readPeerReview"], "Review");
+      can("read", "Decision");
+      can("read", "File");
+    }
+  }
+
+  /*
+   * A developer: configuration everywhere, applicant data nowhere (ADR 0013).
+   *
+   * **What is missing is the point.** No `Application`, `CandidateProfile`,
+   * `Review`, `ReviewAssignment`, `Decision` or `File`, and none of the roads to
+   * them: no granting, no invitations, no leadership list, no release, no
+   * export. Publishing is absent too, because applicants answer what is
+   * published and it cannot be withdrawn.
+   */
+  if (hasOrgRole(user, "developer")) {
+    can(["read", "create", "update"], "RecruitmentCycle");
+    can(["read", "create", "update"], "Team");
+    can(["read", "create", "update"], "RecruitmentOpening");
+    can(["read", "create", "update"], "Form", { teamId: null });
+    can(["read", "create", "update"], "FormVersion", { teamId: null });
+    can(["read", "update"], "Form", { teamId: { $ne: null } });
+    can(["read", "update"], "FormVersion", { teamId: { $ne: null } });
+    can(["read", "create", "update"], "Rubric");
   }
 
   const directs = teamsFor(user, "committee_director");
@@ -342,11 +402,11 @@ export function defineAbilityFor(user: ScopedUser): AppAbility {
    * second statement of who reads which applications. Whatever widens or
    * narrows application visibility moves this set with it. ADR 0007.
    *
-   * Gated on the two roles that read applications at all, so that a resolver
-   * bug cannot widen the narrowest grants — a question editor, or the
+   * Gated on the roles that read applications at all, so that a resolver bug
+   * cannot widen the narrowest grants — a question editor, a developer, or the
    * bootstrap admin — on the strength of a set alone.
    */
-  if (directs.length > 0 || reviews.length > 0) {
+  if (directs.length > 0 || reviews.length > 0 || holdsOffice) {
     can("read", "CandidateProfile", { id: { $in: [...user.visibleCandidateProfileIds] } });
   }
 

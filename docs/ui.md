@@ -199,10 +199,8 @@ Left or top: the applicant's submitted answers, read-only. Right or bottom: the
 `ReviewRubric` with a `ScoreInput` per criterion, a recommendation, a confidence,
 and a `ReviewCommentEditor`.
 
-**Peer reviews are not on this page until the caller has submitted their own.**
-After submitting, the page shows what other reviewers said. A draft does not
-unblind. This is enforced server-side; the UI must not attempt to show it
-optimistically.
+**Peer reviews are never on this page**, before or after the caller submits their
+own. This is enforced server-side.
 
 ---
 

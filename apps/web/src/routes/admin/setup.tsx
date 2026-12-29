@@ -3,6 +3,7 @@ import { useState } from "react";
 import { toast } from "react-toastify";
 
 import { DeleteCycle } from "@/components/DeleteCycle.tsx";
+import { DeveloperAccess } from "@/components/DeveloperAccess.tsx";
 import { DirectorPicker } from "@/components/DirectorPicker";
 import { RecruitArt } from "@/components/recruit/RecruitArt.tsx";
 import { RubricList } from "@/components/TeamRubric";
@@ -68,11 +69,15 @@ function RecruitmentSetupPage() {
   });
   const browserTimeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
   const cycles = $api.useQuery("get", "/admin/cycles", {});
+  // Only the Director of ScottyLabs chooses their successor, or the Keycloak
+  // admin group while nobody holds the office. The server decides (ADR 0013).
+  const canAppoint = access.data?.canAppointDirector === true;
+  const seesLeadership = canAppoint || access.data?.canAssignDirectors === true;
   const office = $api.useQuery(
     "get",
     "/admin/scottylabs-director",
     {},
-    { enabled: access.data?.canAssignDirectors === true },
+    { enabled: seesLeadership },
   );
   const [term, setTerm] = useState("");
   const [year, setYear] = useState("");
@@ -87,7 +92,7 @@ function RecruitmentSetupPage() {
   const appoint = $api.useMutation("post", "/admin/scottylabs-director", {
     onSuccess: async () => {
       setAppointment(null);
-      await office.refetch();
+      await Promise.all([office.refetch(), access.refetch()]);
       toast.success("Director access updated.");
     },
     onError: (error) =>
@@ -98,12 +103,7 @@ function RecruitmentSetupPage() {
         ),
       ),
   });
-  const leaders = $api.useQuery(
-    "get",
-    "/admin/leadership",
-    {},
-    { enabled: access.data?.canAssignDirectors === true },
-  );
+  const leaders = $api.useQuery("get", "/admin/leadership", {}, { enabled: seesLeadership });
   const [draft, setDraft] = useState("");
   const removeLeader = $api.useMutation("post", "/admin/leadership/remove", {
     onSuccess: async () => {
@@ -903,6 +903,15 @@ function RecruitmentSetupPage() {
         </Card>
 
         {access.data?.canAssignDirectors ? (
+          <div className="mt-5 rounded-xl border bg-card p-5">
+            <DeveloperAccess
+              canManage={access.data.scottyLabsDirector === true}
+              cycles={existingCycles}
+            />
+          </div>
+        ) : null}
+
+        {seesLeadership ? (
           <details className="mt-5 rounded-xl border bg-card p-5">
             <summary className="cursor-pointer font-medium">
               Organization settings and leadership roster
@@ -988,12 +997,17 @@ function RecruitmentSetupPage() {
                     <>
                       <p className="text-sm">
                         {office.data.andrewId
-                          ? "Recruit administrator: " + office.data.andrewId
+                          ? "Current Director: " + office.data.andrewId + "."
                           : "No director appointed yet."}{" "}
-                        This appointment controls cycles, committee directors and shared recruitment
-                        settings. Editing titles alone does not change access.
+                        The Director can read every committee’s applications and decisions, and
+                        manages cycles, committee directors and developer access. Changing a title
+                        in the list below does not change anyone’s access.
                       </p>
-                      {appointment === null ? (
+                      {!canAppoint ? (
+                        <p className="text-sm text-muted-foreground">
+                          Only the current Director can choose who comes next.
+                        </p>
+                      ) : appointment === null ? (
                         <div className="flex gap-2 flex-wrap">
                           {leaders.data
                             ?.filter(
@@ -1017,12 +1031,12 @@ function RecruitmentSetupPage() {
                         <div className="space-y-2">
                           <p>
                             {appointment
-                              ? "Grant organization-wide Recruit administrator access to " +
+                              ? "Make " +
                                 appointment +
-                                " on CMU sign-in?"
+                                " the Director of ScottyLabs? They will be able to read every committee’s applications."
                               : "Remove this appointment?"}{" "}
                             {office.data.andrewId
-                              ? "This replaces the appointment for " + office.data.andrewId + "."
+                              ? office.data.andrewId + " will lose that access right away."
                               : ""}
                           </p>
                           <Button
@@ -1061,28 +1075,30 @@ function RecruitmentSetupPage() {
                               {row.name} ({row.andrewId})
                             </span>
                             <span className="text-muted-foreground">{row.position}</span>
-                            <Button
-                              variant="outline"
-                              type="button"
-                              disabled={removeLeader.isPending}
-                              aria-label={"Remove " + row.name + " from " + section}
-                              onClick={() => {
-                                if (
-                                  window.confirm(
-                                    "Remove " +
-                                      row.name +
-                                      " from " +
-                                      section +
-                                      "? Existing cycle grants and assignments are managed separately.",
+                            {section === "Exec" && !canAppoint ? null : (
+                              <Button
+                                variant="outline"
+                                type="button"
+                                disabled={removeLeader.isPending}
+                                aria-label={"Remove " + row.name + " from " + section}
+                                onClick={() => {
+                                  if (
+                                    window.confirm(
+                                      "Remove " +
+                                        row.name +
+                                        " from " +
+                                        section +
+                                        "? Existing cycle grants and assignments are managed separately.",
+                                    )
                                   )
-                                )
-                                  removeLeader.mutate({
-                                    body: { section, andrewId: row.andrewId },
-                                  });
-                              }}
-                            >
-                              Remove
-                            </Button>
+                                    removeLeader.mutate({
+                                      body: { section, andrewId: row.andrewId },
+                                    });
+                                }}
+                              >
+                                Remove
+                              </Button>
+                            )}
                           </li>
                         ))}
                       </ul>
@@ -1105,6 +1121,12 @@ function RecruitmentSetupPage() {
                         lines.some((row) => row.length !== 4 || row.some((v) => !v))
                       ) {
                         toast.error("Enter four fields on each line.");
+                        return;
+                      }
+                      if (!canAppoint && lines.some(([section]) => section === "Exec")) {
+                        toast.error(
+                          "Only the Director of ScottyLabs can change the Exec section. Remove those lines and save the rest.",
+                        );
                         return;
                       }
                       saveLeaders.mutate({

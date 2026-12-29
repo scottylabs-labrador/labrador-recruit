@@ -10,7 +10,7 @@ import {
 import { and, eq, gt, inArray, isNull, ne, or, type SQL } from "drizzle-orm";
 
 import { db } from "./db.ts";
-import { boardOpenings, leadershipAccess } from "./leadershipAccess.ts";
+import { boardOpenings, leadershipAccess, officeIsVacant } from "./leadershipAccess.ts";
 
 /**
  * The caller's live grants and the sets no rule can express.
@@ -92,6 +92,9 @@ export async function resolveScopedUser(user: User, cycleId: string | null): Pro
   const { director, board } = await leadershipAccess(user.id);
   if (director)
     grants.push({ role: "org_admin", scope: "organization", cycleId: null, teamId: null });
+  let directorOffice: ScopedUser["directorOffice"];
+  if (director) directorOffice = "holder";
+  else if (user.role === "admin" && (await officeIsVacant())) directorOffice = "vacant";
   const boardIds =
     board && cycleId
       ? (await boardOpenings()).filter((o) => o.cycleId === cycleId).map((o) => o.teamId)
@@ -172,6 +175,7 @@ export async function resolveScopedUser(user: User, cycleId: string | null): Pro
     ...user,
     cycleId,
     grants,
+    ...(directorOffice === undefined ? {} : { directorOffice }),
     assignedApplicationIds: [...new Set(assignments.map((row) => row.applicationId))],
     unblindedApplicationIds: [...new Set(unblinded.map((row) => row.applicationId))],
     visibleCandidateProfileIds: [],

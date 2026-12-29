@@ -114,6 +114,25 @@ export const permissionGrant = pgTable(
           OR (${table.scope} = 'team' AND ${table.teamId} IS NOT NULL)`,
     ),
 
+    /*
+     * A developer grant is organization-wide and always ends (ADR 0013).
+     *
+     * The limit is 183 days, written in hours so that it does not depend on the
+     * session's time zone. Compared as text because Postgres refuses to use an
+     * enum value in the same transaction that added it, and every migration
+     * runs in one.
+     */
+    check(
+      "permission_grant_developer_ck",
+      sql`${table.role}::text <> 'developer' OR (
+        ${table.scope} = 'organization'
+        AND ${table.cycleId} IS NULL
+        AND ${table.expiresAt} IS NOT NULL
+        AND ${table.expiresAt} > ${table.createdAt}
+        AND ${table.expiresAt} <= ${table.createdAt} + interval '4392 hours'
+      )`,
+    ),
+
     // Live grants are deduplicated; revoked ones are not. Postgres treats NULLs
     // as distinct in a unique index, so each nullable combination needs its own
     // partial index or the duplicate it is meant to catch slips through.

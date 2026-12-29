@@ -15,7 +15,7 @@ import { AbilityBuilder, createMongoAbility, type MongoAbility, subject } from "
 import { describe, expect, it } from "vitest";
 
 import { defineAbilityFor, requirePresentFields } from "../src/abilities.ts";
-import type { Grant, ScopedUser, Subject } from "../src/types.ts";
+import { ACTIONS, type Grant, type ScopedUser, type Subject } from "../src/types.ts";
 
 const CYCLE = "cycle-1";
 const LABRADOR = "team-labrador";
@@ -51,7 +51,7 @@ function grant(role: Grant["role"], teamId: string | null = LABRADOR): Grant {
     role,
     scope: teamId === null ? "organization" : "team",
     teamId,
-    cycleId: role === "org_admin" ? null : CYCLE,
+    cycleId: role === "org_admin" || role === "developer" ? null : CYCLE,
   };
 }
 
@@ -152,6 +152,109 @@ describe("an organization admin", () => {
      */
     expect(ability.can("read", "Application")).toBe(false);
     expect(ability.can("read", "Review")).toBe(false);
+  });
+});
+
+/** Every subject that is, or leads straight to, something an applicant wrote. */
+const APPLICANT_DATA: readonly Subject[] = [
+  "Application",
+  "CandidateProfile",
+  "Review",
+  "ReviewAssignment",
+  "Decision",
+  "File",
+];
+
+describe("the Director of ScottyLabs", () => {
+  const holder = scoped({
+    grants: [grant("org_admin", null)],
+    directorOffice: "holder",
+    visibleCandidateProfileIds: ["profile-1"],
+  });
+  const ability = defineAbilityFor(holder);
+
+  it("reads every committee, by holding the office", () => {
+    for (const teamId of [LABRADOR, DESIGN]) {
+      expect(ability.can("read", on("Application", { id: "a", teamId }))).toBe(true);
+      expect(ability.can("readPeerReview", on("Review", { teamId }))).toBe(true);
+      expect(ability.can("read", on("Decision", { teamId }))).toBe(true);
+      expect(ability.can("read", on("File", { teamId }))).toBe(true);
+    }
+    expect(ability.can("read", on("CandidateProfile", { id: "profile-1" }))).toBe(true);
+    expect(ability.can("read", on("CandidateProfile", { id: "profile-2" }))).toBe(false);
+  });
+
+  it("changes nothing that carries somebody else's name", () => {
+    for (const subjectName of APPLICANT_DATA)
+      for (const action of ["create", "update", "delete", "assign"] as const)
+        expect(ability.can(action, subjectName), `${action} ${subjectName}`).toBe(false);
+    expect(ability.can("export", "Application")).toBe(false);
+  });
+
+  it("reads no applicants outside a cycle", () => {
+    const outside = defineAbilityFor({ ...holder, cycleId: null });
+    expect(outside.can("read", "Application")).toBe(false);
+    expect(outside.can("grant", on("PermissionGrant", { teamId: null, role: "developer" }))).toBe(
+      true,
+    );
+  });
+
+  it("is the only one who issues developer access or fills the office", () => {
+    const developerGrant = on("PermissionGrant", { teamId: null, role: "developer" });
+    expect(ability.can("grant", developerGrant)).toBe(true);
+    expect(ability.can("appoint", "Leadership")).toBe(true);
+    expect(ability.can("update", on("Leadership", { section: "Exec" }))).toBe(true);
+    const others = [
+      scoped({ grants: [grant("org_admin", null)] }),
+      scoped({ grants: [grant("committee_director")] }),
+      scoped({ grants: [grant("developer", null)] }),
+      scoped({ role: "admin" }),
+    ];
+    for (const user of others) {
+      const other = defineAbilityFor(user);
+      expect(other.can("grant", developerGrant)).toBe(false);
+      expect(other.can("appoint", "Leadership")).toBe(false);
+      expect(other.can("update", on("Leadership", { section: "Exec" }))).toBe(false);
+      expect(other.can("delete", on("Leadership", { section: "Exec" }))).toBe(false);
+    }
+  });
+});
+
+describe("a developer", () => {
+  // Sets a resolver bug might fill in. None of them may widen anything.
+  const ability = defineAbilityFor(
+    scoped({
+      grants: [grant("developer", null)],
+      assignedApplicationIds: ["a"],
+      unblindedApplicationIds: ["a"],
+      visibleCandidateProfileIds: ["profile-1"],
+    }),
+  );
+
+  it("changes settings on every committee", () => {
+    for (const action of ["read", "create", "update"] as const) {
+      expect(ability.can(action, "RecruitmentCycle")).toBe(true);
+      expect(ability.can(action, "Team")).toBe(true);
+      expect(ability.can(action, on("RecruitmentOpening", { teamId: DESIGN }))).toBe(true);
+      expect(ability.can(action, on("Rubric", { teamId: DESIGN }))).toBe(true);
+    }
+    expect(ability.can("update", on("Form", { teamId: DESIGN }))).toBe(true);
+    expect(ability.can("update", on("Form", { teamId: null }))).toBe(true);
+  });
+
+  it("may do nothing at all with anything an applicant wrote", () => {
+    for (const subjectName of APPLICANT_DATA)
+      for (const action of ACTIONS)
+        expect(ability.can(action, subjectName), `${action} ${subjectName}`).toBe(false);
+  });
+
+  it("has no road to it either", () => {
+    for (const subjectName of ["PermissionGrant", "Invitation", "Leadership"] as const)
+      for (const action of ACTIONS)
+        expect(ability.can(action, subjectName), `${action} ${subjectName}`).toBe(false);
+    expect(ability.can("export", "RecruitmentCycle")).toBe(false);
+    expect(ability.can("delete", "RecruitmentCycle")).toBe(false);
+    expect(ability.can("publish", "Form")).toBe(false);
   });
 });
 

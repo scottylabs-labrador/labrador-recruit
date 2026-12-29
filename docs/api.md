@@ -136,11 +136,18 @@ returned once at issue and only its SHA-256 hash is stored.
 | POST   | `/v1/admin/bootstrap/org-admin`  | global admin grants the first org-admin role to themselves         |
 | POST   | `/v1/grants`                     | org admin grants a committee director, or director grants a helper |
 | DELETE | `/v1/cycles/:cycleId/grants/:id` | revoke a live grant                                                |
+| GET    | `/v1/grants/developers`          | who has developer access, and until when; org_admin                |
+| POST   | `/v1/grants/developers`          | give or renew it, with an end date; Director of ScottyLabs only    |
+| DELETE | `/v1/grants/developers/:grantId` | end it now; Director of ScottyLabs only                            |
+| DELETE | `/v1/me/developer-access`        | give up the caller's own                                           |
 
 Bootstrap is a one-time audited action. A global admin cannot issue invitations
 or other grants. Org admins may grant director roles; committee directors may
 grant only question-editor and reviewer roles in their own team. Grant and
 revocation changes are audited.
+
+`POST /v1/grants` takes an optional `expiresInHours` from 1 to 72, for emergency
+access that ends by itself ([ADR 0013](adr/0013-five-roles-and-a-time-limited-developer-role.md)).
 
 ---
 
@@ -172,7 +179,7 @@ Team-scoped. The caller needs a live grant for the team and cycle in question.
 | POST   | `/v1/cycles/:cycleId/teams/:teamId/distribution` | committee_director — audited                                  |
 | POST   | `/v1/applications/:id/assignments`               | committee_director                                            |
 | DELETE | `/v1/assignments/:id`                            | committee_director                                            |
-| GET    | `/v1/applications/:id/reviews`                   | committee_director, or an **unblinded** reviewer              |
+| GET    | `/v1/applications/:id/reviews`                   | committee_director                                            |
 | GET    | `/v1/applications/:id/aggregate`                 | committee_director                                            |
 | PATCH  | `/v1/applications/:id/status`                    | committee_director                                            |
 | POST   | `/v1/teams/:teamId/exports/:kind`                | committee_director — audited                                  |
@@ -186,15 +193,17 @@ The distinctions that matter:
   the application because they hold the team grant. A reviewer sees it because
   they hold an assignment. A reviewer without an assignment gets **404**, even
   with a reviewer grant for that exact team.
-- **`GET /v1/applications/:id/reviews` is blinded.** A reviewer receives peer
-  reviews only for applications where their own review is `submitted`. A draft
-  does not unblind. See [`authorization.md`](authorization.md) section 4.
+- **Peer reviews never reach a reviewer**, before or after they submit. See
+  [`authorization.md`](authorization.md) section 4.
 - **`PUT …/matching` saves how reviews are matched** (groups of reviewers, how many
   come from each, who to keep apart, a limit per person, and a due date). It
   assigns nobody. **`POST …/distribution`** without a token previews an assignment
   made from the saved settings, and with the returned `token` applies exactly that
   preview. A preview that is out of date gets 409. See
   [ADR 0012](adr/0012-directors-choose-how-reviews-are-matched.md).
+- **The Director of ScottyLabs reads this section and changes none of it.** Lists,
+  applications, rankings, and decisions are returned for every committee, with
+  `editable` or `canDecide` false. Writes get 404.
 - **`PUT /v1/openings/:openingId/rubric` returns 409 once reviews have been
   submitted** against the active version. Changing criteria means a new version.
 - **A question editor never has a route that returns an application.** Not a
@@ -211,9 +220,10 @@ The distinctions that matter:
   admitted by the compiled `Application` rule. A reviewer therefore sees only
   their assigned applications. Assignment names and review counts are returned
   only to committee directors; those fields are null for reviewers.
-- **`GET /v1/admin/cycles/:id/openings` includes `canManageApplicants`**, derived
-  from the caller's CASL `assign ReviewAssignment` permission for each opening.
-  Staff navigation uses it to show applicant links only to directors.
+- **`GET /v1/admin/cycles/:id/openings` includes `canManageApplicants` and
+  `canReadApplicants`**, derived from the caller's CASL `assign ReviewAssignment` and
+  `readPeerReview Review` permissions for each opening. Staff navigation uses them to
+  show applicant links only to people who can open them.
 
 ---
 
@@ -226,15 +236,13 @@ The reviewer's own queue. Scoped to their assignments, never to a team.
 | GET    | `/v1/cycles/:cycleId/review/assignments`            | the caller's assignments with status and progress    |
 | GET    | `/v1/cycles/:cycleId/review/assignments/:id`        | the application, read-only, plus the caller's review |
 | PATCH  | `/v1/cycles/:cycleId/review/assignments/:id/draft`  | save review draft                                    |
-| POST   | `/v1/cycles/:cycleId/review/assignments/:id/submit` | finalize; **this is what unblinds peers**            |
+| POST   | `/v1/cycles/:cycleId/review/assignments/:id/submit` | finalize                                             |
 | POST   | `/v1/review/assignments/:id/reopen`                 | reopen before the deadline; audited                  |
 | POST   | `/v1/review/assignments/:id/conflict`               | declare a conflict of interest                       |
 
 `GET /v1/cycles/:cycleId/review/assignments/:id` returns the applicant's
-submitted material and the caller's review. Peer reviews are included only
-after that review is submitted; the server applies the compiled
-`readPeerReview` predicate and selects submitted peer rows only. Saving a draft
-does not unblind them.
+submitted material and the caller's review. The server applies the compiled
+`readPeerReview` predicate to peer reviews, which admits none for a reviewer.
 
 ---
 

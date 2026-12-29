@@ -127,7 +127,7 @@ function CycleFormsPage() {
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
-                  {opening.canManageApplicants ? (
+                  {opening.canReadApplicants ? (
                     <Link
                       to="/admin/cycles/$cycleId/teams/$teamId/applicants"
                       params={{ cycleId, teamId: opening.teamId }}
@@ -196,7 +196,7 @@ function CycleFormsPage() {
                     >
                       Open question editor
                     </Link>
-                    {opening?.canManageApplicants ? (
+                    {opening?.canReadApplicants ? (
                       <Link
                         to="/admin/cycles/$cycleId/teams/$teamId/applicants"
                         params={{ cycleId, teamId: opening.teamId }}

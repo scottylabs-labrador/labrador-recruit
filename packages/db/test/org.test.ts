@@ -91,6 +91,29 @@ describe("permission_grant", () => {
     );
   });
 
+  it("accepts a developer grant only for the whole organization, with an end within 183 days", async () => {
+    await insertUser("semathew");
+    const teamId = await insertTeam("labrador");
+    const day = 24 * 60 * 60 * 1000;
+    const good = {
+      userId: "semathew",
+      role: "developer" as const,
+      scope: "organization" as const,
+      grantedBy: "semathew",
+      createdAt: now,
+      expiresAt: new Date(now.getTime() + 183 * day),
+    };
+    const refused = [
+      { ...good, expiresAt: null },
+      { ...good, expiresAt: now },
+      { ...good, expiresAt: new Date(now.getTime() + 183 * day + 1000) },
+      { ...good, scope: "team" as const, teamId },
+    ];
+    for (const grant of refused)
+      await expectRejection(() => db.insert(permissionGrant).values(grant), "23514");
+    await db.insert(permissionGrant).values(good);
+  });
+
   it("rejects a second live grant identical to an existing one", async () => {
     await insertUser("semathew");
     const teamId = await insertTeam("labrador");

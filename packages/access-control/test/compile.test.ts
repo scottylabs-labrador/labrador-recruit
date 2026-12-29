@@ -97,7 +97,7 @@ const KNOWN_UNCOMPILABLE: Partial<Record<Subject, { actions: readonly Action[]; 
 };
 
 function grant(role: Grant["role"]): Grant {
-  return role === "org_admin"
+  return role === "org_admin" || role === "developer"
     ? { role, scope: "organization", teamId: null, cycleId: null }
     : { role, scope: "team", teamId: LABRADOR, cycleId: CYCLE };
 }
@@ -123,6 +123,15 @@ const PERSONAS: Record<string, ScopedUser> = {
   "a committee director": scoped({ grants: [grant("committee_director")] }),
   "a question editor": scoped({ grants: [grant("question_editor")] }),
   "a reviewer": scoped({ grants: [grant("reviewer")] }),
+  "a developer": scoped({ grants: [grant("developer")] }),
+  "the Director of ScottyLabs": scoped({
+    grants: [grant("org_admin")],
+    directorOffice: "holder",
+  }),
+  "the Keycloak admin group, with the office empty": scoped({
+    role: "admin",
+    directorOffice: "vacant",
+  }),
 };
 
 /** Compiles, or reports why not. `NotPermittedError` means "no rule", which is fine. */

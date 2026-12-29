@@ -19,6 +19,7 @@ import {
   TableRow,
 } from "@/components/ui/table.tsx";
 import { $api } from "@/lib/apiClient";
+import { absenceIsNormal } from "@/lib/queryClient";
 import { cn } from "@/lib/utils";
 
 const filtersSchema = z.object({
@@ -36,9 +37,22 @@ export const Route = createFileRoute("/admin/cycles/$cycleId/teams/$teamId/appli
 
 function ApplicantListPage() {
   const { cycleId, teamId } = Route.useParams();
-  const board = $api.useQuery("get", "/admin/cycles/{cycleId}/teams/{teamId}/board-reviewers", {
-    params: { path: { cycleId, teamId } },
-  });
+  const openings = $api.useQuery(
+    "get",
+    "/admin/cycles/{cycleId}/openings",
+    { params: { path: { cycleId } } },
+    absenceIsNormal,
+  );
+  const opening = openings.data?.find((row) => row.teamId === teamId);
+  // The committee's own director manages. The Director of ScottyLabs reads.
+  const canManage = opening?.canManageApplicants === true;
+  const canRead = opening?.canReadApplicants === true;
+  const board = $api.useQuery(
+    "get",
+    "/admin/cycles/{cycleId}/teams/{teamId}/board-reviewers",
+    { params: { path: { cycleId, teamId } } },
+    { enabled: canManage },
+  );
   const filters = filtersSchema.parse(Route.useSearch());
   const navigate = useNavigate({ from: Route.fullPath });
   const [search, setSearch] = useState(filters.search ?? "");
@@ -127,25 +141,40 @@ function ApplicantListPage() {
           Back to cycle forms
         </Link>
       </header>
-      {board.isSuccess && (
+      {canRead && !canManage ? (
+        <p className="mb-5 rounded-xl bg-accent p-4 text-sm leading-6">
+          You can read everything here as the Director of ScottyLabs. {opening.teamName}’s own
+          director assigns reviewers and makes the decisions.
+        </p>
+      ) : null}
+      {canRead && (
         <CommitteeRankings
-          key={cycleId + teamId}
+          key={"rankings" + cycleId + teamId}
           cycleId={cycleId}
           teamId={teamId}
           filters={filters}
         />
       )}
-      {board.isSuccess && (
-        <CommitteeDecisions key={cycleId + teamId} cycleId={cycleId} teamId={teamId} />
+      {canRead && (
+        <CommitteeDecisions
+          key={"decisions" + cycleId + teamId}
+          cycleId={cycleId}
+          teamId={teamId}
+        />
       )}
       <div className="mb-5">
-        <TeamRubric key={cycleId + teamId} cycleId={cycleId} teamId={teamId} teamName="Committee" />
+        <TeamRubric
+          key={"rubric" + cycleId + teamId}
+          cycleId={cycleId}
+          teamId={teamId}
+          teamName="Committee"
+        />
       </div>
 
       <h2 className="mb-3 text-xl font-semibold">Reviewer assignments</h2>
-      {board.isSuccess && (
+      {canManage && (
         <DistributeReviews
-          key={cycleId + teamId}
+          key={"matching" + cycleId + teamId}
           cycleId={cycleId}
           teamId={teamId}
           onAssigned={() => void applicants.refetch()}
@@ -332,25 +361,24 @@ function ApplicantListPage() {
                         : "None"}
                   </TableCell>
                   <TableCell className="text-right">
-                    {applicant.assignedReviewers !== null &&
-                      ["submitted", "under_review"].includes(applicant.status) && (
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="outline"
-                          className="mr-2"
-                          disabled={assign.isPending}
-                          onClick={() => {
-                            assign.reset();
-                            setSelectedId(applicant.applicationId);
-                            requestAnimationFrame(() =>
-                              document.getElementById("reviewer-id")?.focus(),
-                            );
-                          }}
-                        >
-                          Assign reviewer
-                        </Button>
-                      )}
+                    {canManage && ["submitted", "under_review"].includes(applicant.status) && (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        className="mr-2"
+                        disabled={assign.isPending}
+                        onClick={() => {
+                          assign.reset();
+                          setSelectedId(applicant.applicationId);
+                          requestAnimationFrame(() =>
+                            document.getElementById("reviewer-id")?.focus(),
+                          );
+                        }}
+                      >
+                        Assign reviewer
+                      </Button>
+                    )}
 
                     <Link
                       to="/admin/applications/$applicationId"

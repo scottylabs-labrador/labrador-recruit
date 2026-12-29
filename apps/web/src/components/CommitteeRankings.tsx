@@ -166,10 +166,12 @@ export function CommitteeRankings({ cycleId, teamId, filters }: Props) {
             <h2 id="overall-rankings" className="text-xl font-semibold">
               Overall rankings
             </h2>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Save a snapshot to revisit the rankings as they stand now, even after more reviews
-              come in.
-            </p>
+            {board.editable ? (
+              <p className="mt-1 text-sm text-muted-foreground">
+                Save a snapshot to revisit the rankings as they stand now, even after more reviews
+                come in.
+              </p>
+            ) : null}
             <Button
               type="button"
               variant="outline"
@@ -179,32 +181,35 @@ export function CommitteeRankings({ cycleId, teamId, filters }: Props) {
               {query.isFetching ? "Refreshing…" : "Refresh totals"}
             </Button>
           </div>
-          <form
-            className="flex flex-wrap items-end gap-2"
-            onSubmit={(event) => {
-              event.preventDefault();
-              if (dirty && !busy) update.mutate({ params, body: { requiredReads: Number(draft) } });
-            }}
-          >
-            <div className="grid gap-1">
-              <Label htmlFor="read-target">Required reads per application</Label>
-              <Input
-                id="read-target"
-                type="number"
-                min={0}
-                max={100}
-                step={1}
-                required
-                disabled={busy}
-                value={draft ?? board.requiredReads}
-                onChange={(event) => setDraft(event.target.value)}
-                className="bg-card"
-              />
-            </div>
-            <Button type="submit" disabled={!dirty || busy}>
-              {update.isPending ? "Updating…" : "Update target"}
-            </Button>
-          </form>
+          {board.editable ? (
+            <form
+              className="flex flex-wrap items-end gap-2"
+              onSubmit={(event) => {
+                event.preventDefault();
+                if (dirty && !busy)
+                  update.mutate({ params, body: { requiredReads: Number(draft) } });
+              }}
+            >
+              <div className="grid gap-1">
+                <Label htmlFor="read-target">Required reads per application</Label>
+                <Input
+                  id="read-target"
+                  type="number"
+                  min={0}
+                  max={100}
+                  step={1}
+                  required
+                  disabled={busy}
+                  value={draft ?? board.requiredReads}
+                  onChange={(event) => setDraft(event.target.value)}
+                  className="bg-card"
+                />
+              </div>
+              <Button type="submit" disabled={!dirty || busy}>
+                {update.isPending ? "Updating…" : "Update target"}
+              </Button>
+            </form>
+          ) : null}
         </div>
         <dl aria-live="polite" className="mt-4 grid grid-cols-3 gap-2 text-xs sm:text-sm">
           <div className="rounded-xl bg-card p-3 text-success">
@@ -242,7 +247,7 @@ export function CommitteeRankings({ cycleId, teamId, filters }: Props) {
               ))}
             </Select>
           </div>
-          {!snapshot && (
+          {!snapshot && board.editable && (
             <Button
               type="button"
               disabled={busy || dirty || !board.rows.length}
@@ -251,16 +256,18 @@ export function CommitteeRankings({ cycleId, teamId, filters }: Props) {
               {save.isPending ? "Saving…" : "Save snapshot"}
             </Button>
           )}
-          <Button
-            type="button"
-            variant="outline"
-            disabled={!view.rows.length}
-            onClick={() =>
-              downloadCsv(view, `rankings-${cycleId}-${teamId}-${snapshot?.id ?? "live"}.csv`)
-            }
-          >
-            Download CSV
-          </Button>
+          {board.editable ? (
+            <Button
+              type="button"
+              variant="outline"
+              disabled={!view.rows.length}
+              onClick={() =>
+                downloadCsv(view, `rankings-${cycleId}-${teamId}-${snapshot?.id ?? "live"}.csv`)
+              }
+            >
+              Download CSV
+            </Button>
+          ) : null}
         </div>
         {snapshot ? (
           <p className="rounded-xl bg-warning-subtle p-3 text-sm text-warning">

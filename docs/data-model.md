@@ -51,22 +51,24 @@ Invariants:
 
 ### `permission_grant`
 
-| Column       | Notes                                                                  |
-| ------------ | ---------------------------------------------------------------------- |
-| `id`         | uuid                                                                   |
-| `user_id`    | references `user.id`                                                   |
-| `role`       | `org_admin` \| `committee_director` \| `question_editor` \| `reviewer` |
-| `scope`      | `organization` \| `team`                                               |
-| `team_id`    | null for organization scope                                            |
-| `cycle_id`   | null for a cycle-independent grant                                     |
-| `granted_by` | references `user.id`; revalidated at acceptance                        |
-| `created_at` |                                                                        |
-| `expires_at` | nullable                                                               |
-| `revoked_at` | nullable                                                               |
+| Column       | Notes                                                                                 |
+| ------------ | ------------------------------------------------------------------------------------- |
+| `id`         | uuid                                                                                  |
+| `user_id`    | references `user.id`                                                                  |
+| `role`       | `org_admin` \| `committee_director` \| `question_editor` \| `reviewer` \| `developer` |
+| `scope`      | `organization` \| `team`                                                              |
+| `team_id`    | null for organization scope                                                           |
+| `cycle_id`   | null for a cycle-independent grant                                                    |
+| `granted_by` | references `user.id`; revalidated at acceptance                                       |
+| `created_at` |                                                                                       |
+| `expires_at` | nullable                                                                              |
+| `revoked_at` | nullable                                                                              |
 
 Invariants:
 
 - `CHECK ((scope = 'organization' AND team_id IS NULL) OR (scope = 'team' AND team_id IS NOT NULL))`
+- A `developer` grant has organization scope, no cycle, and an `expires_at` after
+  `created_at` and at most 183 days later. The database enforces it.
 - A grant is **live** when `revoked_at IS NULL AND (expires_at IS NULL OR expires_at > now())`.
 - Partial unique index on `(user_id, role, team_id, cycle_id) WHERE revoked_at IS NULL`,
   so the same live grant cannot exist twice. Note Postgres treats NULLs as
@@ -153,6 +155,7 @@ multi-tenancy work — almost every scoped query reaches a team through here.
 | `application_limit`         | nullable cap on accepted applications                           |
 | `capacity`                  | nullable target number of members                               |
 | `minimum_reviews`           | nullable override                                               |
+| `matching_policy_json`      | nullable; how reviews are matched, set by the director          |
 | `created_at` / `updated_at` |                                                                 |
 
 Invariants:
@@ -453,16 +456,14 @@ Invariants:
 - Unique on `assignment_id` — one review per assignment.
 - `(assignment_id, application_id, reviewer_id, team_id)` references the same
   four columns on `review_assignment`, so none of the three copies can disagree
-  with the assignment. The `Review` rules read all three: the committee, whose
-  review it is, and which application a submitted review unblinds.
+  with the assignment. The `Review` rules read the committee and whose review it is.
 - Unique on `(review_id, criterion_id)`.
 - `score` within the criterion's `minimum_score`..`maximum_score`, checked
   against the criterion row rather than a hardcoded range.
 - A criterion must belong to the review's `rubric_id`. Same composite-foreign-key
   technique as `answer`.
-- Submitting sets `submitted_at` and is what unblinds peer reviews for this
-  reviewer on this application. A draft does **not** unblind. See
-  [`authorization.md`](authorization.md) section 4.
+- Submitting sets `submitted_at`. It does not let the reviewer read anybody else's
+  review. See [`authorization.md`](authorization.md) section 4.
 - Post-submission edits are permitted until the review deadline and write audit
   events.
 

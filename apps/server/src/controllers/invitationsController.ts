@@ -16,6 +16,8 @@ import { getAcUserFromRequest } from "../lib/accessControl.ts";
 import { BEARER_AUTH, OIDC_AUTH } from "../lib/authentication.ts";
 import { getAbilityFor } from "../lib/authorize.ts";
 import { AuthenticationError } from "../middlewares/errorHandler.ts";
+import { validateId } from "../services/cycleAdminService.ts";
+import { type DeveloperRow, developerService } from "../services/developerService.ts";
 import { invitationService } from "../services/invitationService.ts";
 
 export interface InvitationBody {
@@ -34,6 +36,8 @@ export interface GrantBody {
   role: string;
   teamId: string;
   cycleId: string;
+  /** Ends the access by itself, 1 to 72 hours from now. Left out, it does not expire. */
+  expiresInHours?: number;
 }
 
 export interface BootstrapGrantResponse {
@@ -139,6 +143,43 @@ export class GrantsController extends Controller {
     @Path() cycleId: string,
   ): Promise<DirectorRow[]> {
     return invitationService.listDirectors(await getAbilityFor(req, cycleId), cycleId);
+  }
+
+  /** Who holds developer access, and until when. */
+  @Get("developers")
+  @Security(OIDC_AUTH)
+  @Security(BEARER_AUTH)
+  async listDevelopers(@Request() req: ExpressRequest): Promise<DeveloperRow[]> {
+    return developerService.list(await getAbilityFor(req, null));
+  }
+
+  /** Give somebody developer access until a date. The Director of ScottyLabs only. */
+  @Post("developers")
+  @Security(OIDC_AUTH)
+  @Security(BEARER_AUTH)
+  @SuccessResponse(201)
+  async addDeveloper(
+    @Request() req: ExpressRequest,
+    @Body() body: { andrewId: string; expiresAt: string },
+  ): Promise<GrantResponse> {
+    const result = await developerService.issue(
+      await getAbilityFor(req, null),
+      await callerId(req),
+      body.andrewId,
+      body.expiresAt,
+    );
+    this.setStatus(201);
+    return result;
+  }
+
+  @Delete("developers/{grantId}")
+  @Security(OIDC_AUTH)
+  @Security(BEARER_AUTH)
+  @SuccessResponse(204)
+  async removeDeveloper(@Request() req: ExpressRequest, @Path() grantId: string): Promise<void> {
+    validateId(grantId);
+    await developerService.revoke(await getAbilityFor(req, null), await callerId(req), grantId);
+    this.setStatus(204);
   }
 
   @Post()

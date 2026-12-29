@@ -90,6 +90,8 @@ interface AdminOpeningDto {
   canManageRubric: boolean;
   canCreateForm: boolean;
   canManageApplicants: boolean;
+  /** Reading without managing: the Director of ScottyLabs, on every committee. */
+  canReadApplicants: boolean;
 }
 
 interface CycleTransitionDto {

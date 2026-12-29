@@ -156,7 +156,20 @@ the platform's standing with the committees that agreed to use it.
   conveys nothing about its parent.
 - Revoking a grant takes effect on the next request. Permissions are not cached.
 
-### The one exception
+### The Director of ScottyLabs
+
+Whoever holds the office of Director of ScottyLabs reads every committee's applicants,
+answers, reviews, and decisions. The reading comes from the office and ends with it. An
+organization administrator who is not the Director reads none of it. The Director does not
+change a review, an applicant's answers, or a committee's decision, and there is still no
+ranking across committees (rule 4).
+
+A developer changes settings and never reads an applicant. In an emergency the Director
+may make a developer a director of **one** committee for at most 72 hours. That is recorded
+like any grant. See
+[ADR 0013](adr/0013-five-roles-and-a-time-limited-developer-role.md).
+
+### What one committee may learn about another
 
 A director may see the **names** of other committees that have accepted an applicant to
 their own committee, in the same cycle. Nothing else crosses: no other outcome, no

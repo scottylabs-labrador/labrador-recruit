@@ -1,5 +1,5 @@
 import type { AppAbility } from "@recruit/access-control";
-import { drizzleWhere, forSubject, NotPermittedError } from "@recruit/access-control";
+import { drizzleWhere, EXEC_SECTION, forSubject, NotPermittedError } from "@recruit/access-control";
 import { isLegalCycleTransition, type CycleStatus } from "@recruit/common";
 import {
   auditEvent,
@@ -237,7 +237,7 @@ export const cycleAdminService = {
     andrewId: string,
     previous: string,
   ) {
-    assertCan(ability, "update", "Leadership", {});
+    assertCan(ability, "appoint", "Leadership", {});
     await db.transaction(async (tx) => {
       const [current] = await tx
         .select()
@@ -252,7 +252,7 @@ export const cycleAdminService = {
           .from(leadership)
           .where(
             and(
-              eq(leadership.section, "Exec"),
+              eq(leadership.section, EXEC_SECTION),
               eq(leadership.position, directorOffice),
               eq(leadership.andrewId, andrewId),
             ),
@@ -294,7 +294,10 @@ export const cycleAdminService = {
   },
 
   async saveLeadership(ability: AppAbility, actorUserId: string, entries: Leader[]) {
-    assertCan(ability, "update", "Leadership", {});
+    assertCan(ability, "read", "Leadership", {});
+    // The Exec section is where the Director is appointed from, so it has its own rule.
+    for (const entry of entries)
+      assertCan(ability, "update", "Leadership", { section: entry.section.trim() });
     if (!entries.length || entries.length > 200)
       throw new ValidationFailedError("Provide 1 to 200 entries.");
     const seen = new Set<string>();
@@ -338,7 +341,7 @@ export const cycleAdminService = {
   },
 
   async removeLeader(ability: AppAbility, actorUserId: string, section: string, andrewId: string) {
-    assertCan(ability, "delete", "Leadership", {});
+    assertCan(ability, "delete", "Leadership", { section });
     const id = section + "|" + andrewId;
     await db.transaction(async (tx) => {
       const [removed] = await tx.delete(leadership).where(eq(leadership.id, id)).returning();
@@ -502,6 +505,10 @@ export const cycleAdminService = {
       canManageApplicants: ability.can(
         "assign",
         forSubject("ReviewAssignment", { teamId: row.teamId }) as never,
+      ),
+      canReadApplicants: ability.can(
+        "readPeerReview",
+        forSubject("Review", { teamId: row.teamId }) as never,
       ),
     }));
   },

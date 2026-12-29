@@ -26,7 +26,12 @@ export type User = { id: string; role: Role };
  * Nothing here is cached and nothing is embedded in a session, so revocation
  * takes effect on the next request. See `docs/authorization.md` section 5.
  */
-export type GrantRole = "org_admin" | "committee_director" | "question_editor" | "reviewer";
+export type GrantRole =
+  | "org_admin"
+  | "committee_director"
+  | "question_editor"
+  | "reviewer"
+  | "developer";
 
 export interface Grant {
   role: GrantRole;
@@ -57,6 +62,15 @@ export interface Grant {
  *   is stated once. See ADR 0007.
  */
 export interface ScopedUser extends User {
+  /**
+   * Whether this caller is the Director of ScottyLabs.
+   *
+   * An office, not a grant, so it cannot be issued through any grant route. It
+   * is what conveys reading across every committee; an `org_admin` grant does
+   * not. `vacant` means nobody holds it, which only the Keycloak admin group
+   * may act on. Absent means neither, and conveys nothing. See ADR 0013.
+   */
+  directorOffice?: "holder" | "vacant";
   /** The cycle these grants were resolved for. Null outside any cycle. */
   cycleId: string | null;
   grants: readonly Grant[];
@@ -102,6 +116,10 @@ export type Subject = (typeof SUBJECTS)[number];
  * a reviewer may `read` a `Review` of their own and must not `readPeerReview`
  * until they have submitted. Collapsing either pair into "write" or "read" is
  * how those distinctions get lost.
+ *
+ * `appoint` is choosing the Director of ScottyLabs. It is not `update` on the
+ * leadership list, because the office reads every applicant and the list does
+ * not.
  */
 export const ACTIONS = [
   "read",
@@ -114,6 +132,7 @@ export const ACTIONS = [
   "readPeerReview",
   "export",
   "grant",
+  "appoint",
 ] as const;
 
 export type Action = (typeof ACTIONS)[number];

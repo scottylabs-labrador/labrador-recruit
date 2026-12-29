@@ -178,7 +178,9 @@ export const committeeService = {
       throw new ValidationFailedError("Search text must be 120 characters or fewer.");
     }
     const applicationWhere = visibleApplicationWhere(ability);
-    const isDirector = ability.can("assign", forSubject("ReviewAssignment", { teamId }) as never);
+    // This committee's director, or the Director of ScottyLabs. A reviewer reads
+    // their own assignments only, which this check does not name, so it refuses them.
+    const isDirector = ability.can("read", forSubject("ReviewAssignment", { teamId }) as never);
     let sortOrder = desc(application.submittedAt);
     if (opts.sort === "submittedAt" && opts.direction === "asc")
       sortOrder = asc(application.submittedAt);
@@ -306,7 +308,7 @@ export const committeeService = {
 
     if (!row) throw new NotFoundError();
     const canViewReviewerAssignments = ability.can(
-      "assign",
+      "read",
       forSubject("ReviewAssignment", { teamId: row.teamId }) as never,
     );
     const assignments = canViewReviewerAssignments

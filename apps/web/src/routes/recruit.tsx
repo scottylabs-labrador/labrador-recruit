@@ -234,9 +234,11 @@ function RecruitPage() {
             <details>
               <summary>Who reads my application?</summary>
               <p className="mt-1 text-[0.95rem] leading-7 text-muted-foreground">
-                The directors of the committees you apply to, and the reviewers they assign. Some
-                reviewers read for more than one committee. If a committee accepts you, the
-                directors of the others you applied to can see that too. Drafts stay private.
+                The directors of the committees you apply to, the reviewers they assign, and the
+                Director of ScottyLabs. Some reviewers read for more than one committee. If a
+                committee accepts you, the directors of the others you applied to can see that too.
+                If something breaks, the Director can let a developer see one committee’s
+                applications for up to three days, and we keep a record of it. Drafts stay private.
               </p>
             </details>
             <details>

@@ -24,6 +24,7 @@ export const grantRole = pgEnum("grant_role", [
   "committee_director",
   "question_editor",
   "reviewer",
+  "developer",
 ]);
 
 /**

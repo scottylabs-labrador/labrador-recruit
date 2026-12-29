@@ -18,6 +18,7 @@ import { assertCan } from "../lib/authorize.ts";
 import { assertCycleWritable } from "../lib/cycleWrites.ts";
 import { db } from "../lib/db.ts";
 import type { Transaction } from "../lib/db.ts";
+import { leadershipAccess } from "../lib/leadershipAccess.ts";
 import {
   ConflictError,
   NotFoundError,
@@ -25,6 +26,9 @@ import {
 } from "../middlewares/errorHandler.ts";
 
 const DEFAULT_INVITATION_LIFETIME_HOURS = 72;
+/** The longest a grant given for an emergency may last. ADR 0013. */
+const MAX_TEMPORARY_HOURS = 72;
+/** The roles a committee can hand out. A developer grant has its own route. */
 const GRANT_ROLES: readonly GrantRole[] = [
   "org_admin",
   "committee_director",
@@ -45,6 +49,7 @@ interface GrantInput {
   role: string;
   teamId: string;
   cycleId: string;
+  expiresInHours?: number;
 }
 
 function hashToken(token: string): string {
@@ -82,11 +87,15 @@ async function grantAbility(
           : or(isNull(permissionGrant.cycleId), eq(permissionGrant.cycleId, cycleId)),
       ),
     );
+  // The Director of ScottyLabs invites by holding the office, which is not a row.
+  const { director } = await leadershipAccess(userId, tx);
   const scoped: ScopedUser = {
     id: userId,
     role: globalRole,
     cycleId,
-    grants: grantRows,
+    grants: director
+      ? [...grantRows, { role: "org_admin", scope: "organization", teamId: null, cycleId: null }]
+      : grantRows,
     assignedApplicationIds: [],
     unblindedApplicationIds: [],
     visibleCandidateProfileIds: [],
@@ -261,7 +270,14 @@ export const invitationService = {
       teamId: input.teamId,
       role: input.role as GrantRole,
     });
+    const hours = input.expiresInHours;
+    if (
+      hours !== undefined &&
+      (!Number.isInteger(hours) || hours < 1 || hours > MAX_TEMPORARY_HOURS)
+    )
+      throw new ValidationFailedError("Temporary access lasts from 1 to 72 hours.");
     const now = new Date();
+    const expiresAt = hours === undefined ? null : new Date(now.getTime() + hours * 60 * 60 * 1000);
     const id = randomUUID();
     await db.transaction(async (tx) => {
       const [recipient] = await tx
@@ -281,6 +297,28 @@ export const invitationService = {
         if (!cycleRow) throw new NotFoundError();
         assertCycleWritable(cycleRow);
       }
+      const same = await tx
+        .select({ id: permissionGrant.id, expiresAt: permissionGrant.expiresAt })
+        .from(permissionGrant)
+        .where(
+          and(
+            eq(permissionGrant.userId, input.userId),
+            eq(permissionGrant.role, input.role as GrantRole),
+            eq(permissionGrant.teamId, input.teamId),
+            eq(permissionGrant.cycleId, input.cycleId),
+            isNull(permissionGrant.revokedAt),
+          ),
+        )
+        .for("update");
+      for (const row of same) {
+        if (row.expiresAt === null || row.expiresAt > now)
+          throw new ConflictError(`${input.userId} already has this access.`);
+        // One that ran out still holds the unique slot, so close it before reissuing.
+        await tx
+          .update(permissionGrant)
+          .set({ revokedAt: now })
+          .where(eq(permissionGrant.id, row.id));
+      }
       await tx.insert(permissionGrant).values({
         id,
         userId: input.userId,
@@ -289,6 +327,7 @@ export const invitationService = {
         teamId: input.teamId,
         cycleId: input.cycleId,
         grantedBy: actorId,
+        expiresAt,
         createdAt: now,
       });
       await tx.insert(auditEvent).values({
@@ -298,7 +337,11 @@ export const invitationService = {
         action: "grant.created",
         subjectType: "permission_grant",
         subjectId: id,
-        metadataJson: { userId: input.userId, role: input.role },
+        metadataJson: {
+          userId: input.userId,
+          role: input.role,
+          ...(expiresAt === null ? {} : { expiresAt: expiresAt.toISOString() }),
+        },
         createdAt: now,
       });
     });

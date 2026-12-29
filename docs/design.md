@@ -210,8 +210,9 @@ their own application through the staff interface** — see section 5.5.
 
 ### 4.2 Director of ScottyLabs — global administrator
 
-Scope: organization. Granted by the Keycloak admin group (bootstrap) or by
-another organization administrator.
+Scope: organization. An office one person holds at a time. The current Director
+appoints the next one, and the Keycloak admin group fills it only while it is
+empty ([ADR 0013](adr/0013-five-roles-and-a-time-limited-developer-role.md)).
 
 May: create and configure recruitment cycles; set organization-wide open and
 close timestamps; choose participating committees; invite and appoint committee
@@ -220,8 +221,13 @@ organization-wide common questions; manage global application settings; manage
 and revoke staff permissions; oversee decision release; access platform-wide
 analytics and authorized exports; archive completed cycles.
 
+They also read every committee's applications, answers, reviews, and decisions, and
+give and remove developer access (4.7). They do not change a review, an answer, or a
+committee's decision, and there is no ranking across committees.
+
 The platform supports a small number of trusted backup administrators so
-leadership turnover does not lock anyone out.
+leadership turnover does not lock anyone out. A backup administrator has the powers
+in the first list and reads no applicants.
 
 ### 4.3 Committee director
 
@@ -275,6 +281,19 @@ Every grant names its own team and cycle. A reviewer invited to Labrador for
 Spring 2027 gains nothing in Tech and nothing in Fall 2027. Subteam grants are
 explicit: holding a parent committee grant never exposes a subteam's applicants,
 and vice versa.
+
+### 4.7 Developer
+
+Scope: organization. Given by the Director of ScottyLabs, always with an end date at
+most 183 days away, and taken back by the Director at any time.
+
+May: change settings on every committee (cycles, committees, openings, form drafts,
+rubrics, matching).
+
+May not: read a real application, answer, file, review, or decision; give anyone
+access; change the leadership list; publish a form; release decisions; export. In an
+emergency the Director may make a developer a director of one committee for at most
+72 hours ([ADR 0013](adr/0013-five-roles-and-a-time-limited-developer-role.md)).
 
 ---
 
@@ -527,10 +546,8 @@ Rubrics are configured per opening, with named criteria carrying a score range
 and a weight. **Rubrics version and lock once reviews begin**, so the criteria
 cannot change underneath reviews already submitted.
 
-Reviews are independent: a reviewer does not see another reviewer's scores,
-recommendation, or comments for an application until they have submitted their
-own. This is the rule the previous version enforces in SQL via a resolved
-`unblindedApplicationIds` set, and that technique carries over directly. See
+Reviews are independent: a reviewer never sees another reviewer's scores,
+recommendation, or comments, before or after submitting their own. See
 [`docs/authorization.md`](authorization.md) section 4.
 
 Post-submission edits are allowed until the review deadline and are audited.

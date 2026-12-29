@@ -1,4 +1,4 @@
-import { account, permissionGrant, user } from "@recruit/db/schema";
+import { account, leadership, permissionGrant, recruitDirector, user } from "@recruit/db/schema";
 import jwt from "jsonwebtoken";
 
 import { testDb } from "./harness.ts";
@@ -93,6 +93,41 @@ export async function seedStaff(
     createdAt: new Date(),
   });
 
+  return seeded;
+}
+
+/** The Director of ScottyLabs: an office somebody is appointed to, not a grant (ADR 0013). */
+export async function seedDirector(
+  andrewId: string,
+): Promise<{ andrewId: string; headers: Record<string, string> }> {
+  const seeded = await seedApplicant(andrewId);
+  const office = "Director of ScottyLabs";
+  await testDb.insert(leadership).values({
+    id: `Exec|${andrewId}`,
+    section: "Exec",
+    position: office,
+    name: andrewId,
+    andrewId,
+  });
+  await testDb.insert(recruitDirector).values({ office, andrewId });
+  return seeded;
+}
+
+/** Somebody holding developer access, which always has an end date. */
+export async function seedDeveloper(
+  andrewId: string,
+  opts: { expiresAt?: Date; createdAt?: Date; revokedAt?: Date } = {},
+): Promise<{ andrewId: string; headers: Record<string, string> }> {
+  const seeded = await seedApplicant(andrewId);
+  await testDb.insert(permissionGrant).values({
+    userId: andrewId,
+    role: "developer",
+    scope: "organization",
+    grantedBy: andrewId,
+    createdAt: opts.createdAt ?? new Date(),
+    expiresAt: opts.expiresAt ?? new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
+    revokedAt: opts.revokedAt ?? null,
+  });
   return seeded;
 }
 

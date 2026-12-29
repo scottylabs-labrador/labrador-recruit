@@ -134,6 +134,8 @@ describe("GET /v1/me", () => {
       applicant: true,
       staff: false,
       canAssignDirectors: false,
+      // Nobody holds the office yet, so this group may fill it.
+      canAppointDirector: true,
       adminSetup: true,
       staffCycles: [],
     });

@@ -24,8 +24,8 @@ export const boardTeams = [
 export const boardCycles = ["open", "closed", "reviewing"] as const;
 
 // Resolve current appointments against an authenticated CMU account on every request.
-export async function leadershipAccess(id: string) {
-  const [row] = await db
+export async function leadershipAccess(id: string, reader: Pick<typeof db, "select"> = db) {
+  const [row] = await reader
     .select({ board: leadership.id, director: recruitDirector.office })
     .from(account)
     .leftJoin(
@@ -39,6 +39,15 @@ export async function leadershipAccess(id: string) {
     .where(and(eq(account.userId, id), eq(account.providerId, "keycloak")))
     .limit(1);
   return { board: Boolean(row?.board), director: Boolean(row?.director) };
+}
+
+/** Whether nobody holds the office, which is when the Keycloak admin group may fill it. */
+export async function officeIsVacant() {
+  const [row] = await db
+    .select({ office: recruitDirector.office })
+    .from(recruitDirector)
+    .where(eq(recruitDirector.office, directorOffice));
+  return row === undefined;
 }
 
 export function boardOpenings() {

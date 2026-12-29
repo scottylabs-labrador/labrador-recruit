@@ -3,7 +3,7 @@ import { permissionGrant, recruitmentCycle, recruitmentOpening } from "@recruit/
 import { and, asc, eq, gt, inArray, isNull, or } from "drizzle-orm";
 
 import { db } from "../lib/db.ts";
-import { boardOpenings, leadershipAccess } from "../lib/leadershipAccess.ts";
+import { boardOpenings, leadershipAccess, officeIsVacant } from "../lib/leadershipAccess.ts";
 
 /** The destinations this account may enter, without exposing its raw roles. */
 export interface AvailableSurfaces {
@@ -12,6 +12,12 @@ export interface AvailableSurfaces {
   boardReviewer?: boolean;
   adminSetup: boolean;
   canAssignDirectors: boolean;
+  /** The Director of ScottyLabs: reads every committee and manages developer access. */
+  scottyLabsDirector?: boolean;
+  /** May choose the Director of ScottyLabs and edit the Exec section of the leadership list. */
+  canAppointDirector?: boolean;
+  /** When the caller's developer access ends. */
+  developerUntil?: string;
   staffCycles: { id: string; name: string }[];
 }
 
@@ -26,6 +32,7 @@ export const surfaceService = {
         role: permissionGrant.role,
         scope: permissionGrant.scope,
         teamId: permissionGrant.teamId,
+        expiresAt: permissionGrant.expiresAt,
       })
       .from(permissionGrant)
       .where(
@@ -37,7 +44,15 @@ export const surfaceService = {
       );
 
     if (director)
-      grants.push({ role: "org_admin", scope: "organization", teamId: null, cycleId: null });
+      grants.push({
+        role: "org_admin",
+        scope: "organization",
+        teamId: null,
+        cycleId: null,
+        expiresAt: null,
+      });
+    const developer = grants.find((grant) => grant.role === "developer");
+    const canAppointDirector = director || (user.role === "admin" && (await officeIsVacant()));
     const cycles =
       grants.length === 0 && !board
         ? []
@@ -80,9 +95,12 @@ export const surfaceService = {
       canAssignDirectors,
       applicant: true,
       ...(board ? { boardReviewer: true } : {}),
+      ...(director ? { scottyLabsDirector: true } : {}),
+      ...(canAppointDirector ? { canAppointDirector: true } : {}),
+      ...(developer?.expiresAt ? { developerUntil: developer.expiresAt.toISOString() } : {}),
       staff: grants.length > 0,
       // Bootstrap access is intentionally separate from applicant-data access.
-      adminSetup: user.role === "admin" || canAssignDirectors,
+      adminSetup: user.role === "admin" || canAssignDirectors || developer !== undefined,
       staffCycles,
     };
   },

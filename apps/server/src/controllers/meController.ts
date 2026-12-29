@@ -3,6 +3,7 @@ import type { Request as ExpressRequest } from "express";
 import {
   Body,
   Controller,
+  Delete,
   Get,
   Patch,
   Path,
@@ -23,6 +24,7 @@ import type {
   DraftSaved,
 } from "../services/applicationService.ts";
 import { applicationService } from "../services/applicationService.ts";
+import { developerService } from "../services/developerService.ts";
 import type { SubmissionResult } from "../services/submissionService.ts";
 import { submissionService } from "../services/submissionService.ts";
 import type { AvailableSurfaces } from "../services/surfaceService.ts";
@@ -96,6 +98,16 @@ export class MeController extends Controller {
       throw new AuthenticationError();
     }
     return await surfaceService.getAvailableSurfaces(caller);
+  }
+
+  /** Give up the caller's own developer access. Only the Director can restore it. */
+  @Delete("developer-access")
+  @Security(OIDC_AUTH)
+  @Security(BEARER_AUTH)
+  @SuccessResponse(204)
+  async giveUpDeveloperAccess(@Request() req: ExpressRequest): Promise<void> {
+    await developerService.giveUp(await callerId(req));
+    this.setStatus(204);
   }
 
   @Get("profile")

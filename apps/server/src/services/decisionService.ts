@@ -1,5 +1,5 @@
 import type { AppAbility } from "@recruit/access-control";
-import { drizzleWhere } from "@recruit/access-control";
+import { drizzleWhere, forSubject } from "@recruit/access-control";
 import {
   application,
   applicationStatusEvent,
@@ -20,6 +20,8 @@ type Result = "offered" | "waitlisted" | "rejected";
 export type Outcome = Result | "pending";
 export interface CommitteeBoard {
   editable: boolean;
+  /** False for the Director of ScottyLabs, who reads a committee's decisions and does not make them. */
+  canDecide: boolean;
   rows: Array<{ applicationId: string; name: string; outcome: Outcome; otherOffers: string[] }>;
 }
 export interface ReleaseBoard {
@@ -149,6 +151,7 @@ export function committeeBoard(
       offers.set(applicationId, [...(offers.get(applicationId) ?? []), committee]);
     return {
       editable,
+      canDecide: ability.can("update", forSubject("Decision", { teamId }) as never),
       rows: rows.map((row) => ({
         applicationId: row.applicationId,
         name: row.name,

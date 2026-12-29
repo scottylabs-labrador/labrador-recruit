@@ -1,6 +1,7 @@
 import { createFileRoute, Link, Outlet, redirect, useLocation } from "@tanstack/react-router";
 
 import { ReleaseDecisions } from "@/components/Decisions.tsx";
+import { DeveloperNotice } from "@/components/DeveloperAccess.tsx";
 import { RecruitArt } from "@/components/recruit/RecruitArt.tsx";
 import { Skeleton } from "@/components/ui/skeleton.tsx";
 import { $api } from "@/lib/apiClient";
@@ -86,6 +87,13 @@ function AdminHome() {
         </div>
         <RecruitArt scene="calendar" className="staff-art" />
       </header>
+
+      {surfaces.data?.developerUntil ? (
+        <DeveloperNotice
+          until={surfaces.data.developerUntil}
+          onEnded={() => void surfaces.refetch()}
+        />
+      ) : null}
 
       {cycles.length === 0 ? (
         <section className="mt-8 rounded-2xl border border-dashed border-border bg-card p-6 sm:p-8">

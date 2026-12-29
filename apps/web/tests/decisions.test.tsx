@@ -18,6 +18,22 @@ import { renderApp } from "./render.tsx";
 const TEAM = "http://localhost:3001/v1/cycles/cycle-1/teams/team-labrador";
 const PAGE = "/admin/cycles/cycle-1/teams/team-labrador/applicants";
 
+/** What the server says this caller may do with Labrador's applicants. */
+function mayManage(canManageApplicants: boolean) {
+  server.use(
+    http.get("http://localhost:3001/v1/admin/cycles/cycle-1/openings", () =>
+      HttpResponse.json([
+        {
+          teamId: "team-labrador",
+          teamName: "Labrador",
+          canManageApplicants,
+          canReadApplicants: true,
+        },
+      ]),
+    ),
+  );
+}
+
 function ranked(applicationId: string, name: string, place: number) {
   return { applicationId, name, place, preference: 1, reads: 0, score: null, contributions: [] };
 }
@@ -31,6 +47,7 @@ beforeEach(() => {
       role: "user",
     },
   });
+  mayManage(true);
   const rows = [ranked("app-avery", "Avery Quinn", 1), ranked("app-blake", "Blake Reed", 2)];
   server.use(
     http.get(`${TEAM}/applications`, () => HttpResponse.json([])),
@@ -40,6 +57,7 @@ beforeEach(() => {
     ),
     http.get(`${TEAM}/rankings`, () =>
       HttpResponse.json({
+        editable: true,
         requiredReads: 3,
         remainingApplications: 2,
         remainingReads: 6,
@@ -50,6 +68,7 @@ beforeEach(() => {
     http.get(`${TEAM}/decisions`, () =>
       HttpResponse.json({
         editable: true,
+        canDecide: true,
         rows: [
           {
             applicationId: "app-avery",
@@ -102,6 +121,46 @@ describe("an applicant another committee accepted", () => {
 
     expect(screen.getByRole("row", { name: /avery quinn/i })).toBeDefined();
     expect(screen.queryByText(/accepted by/i)).toBeNull();
+  });
+
+  it("is shown to the Director of ScottyLabs, with nothing to change", async () => {
+    mayManage(false);
+    server.use(
+      http.get(`${TEAM}/rankings`, () =>
+        HttpResponse.json({
+          editable: false,
+          requiredReads: 3,
+          remainingApplications: 1,
+          remainingReads: 3,
+          rows: [ranked("app-avery", "Avery Quinn", 1)],
+          snapshots: [],
+        }),
+      ),
+      http.get(`${TEAM}/decisions`, () =>
+        HttpResponse.json({
+          editable: true,
+          canDecide: false,
+          rows: [
+            {
+              applicationId: "app-avery",
+              name: "Avery Quinn",
+              outcome: "offered",
+              otherOffers: [],
+            },
+          ],
+        }),
+      ),
+    );
+    await renderApp(PAGE);
+    expect(await screen.findByRole("table", { name: /committee rankings/i })).toBeDefined();
+    expect(screen.getByText(/You can read everything here as the Director/)).toBeDefined();
+    await userEvent.click(screen.getByText("Committee decisions"));
+    expect(
+      await screen.findByText(/This committee’s director makes these decisions/),
+    ).toBeDefined();
+    expect(screen.queryByRole("group", { name: "Decision for Avery Quinn" })).toBeNull();
+    for (const name of [/save snapshot/i, /update target/i, /download csv/i, /assign reviewer/i])
+      expect(screen.queryByRole("button", { name })).toBeNull();
   });
 
   it("says so when it could not find out", async () => {

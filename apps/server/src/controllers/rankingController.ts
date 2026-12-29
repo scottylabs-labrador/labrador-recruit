@@ -1,3 +1,4 @@
+import { forSubject } from "@recruit/access-control";
 import type { Request as ExpressRequest } from "express";
 import { Body, Controller, Get, Patch, Path, Post, Request, Route, Security } from "tsoa";
 
@@ -13,15 +14,23 @@ import {
   type RankingResult,
 } from "../services/rankingService.ts";
 
-async function scope(req: ExpressRequest, cycleId: string, teamId: string) {
+/**
+ * Who is asking, and whether they may only read.
+ *
+ * Reading the comparison needs authority over the committee's reviews. Changing
+ * the read target or saving a view also needs authority over its reviewers,
+ * which the Director of ScottyLabs does not hold on every committee.
+ */
+async function scope(req: ExpressRequest, cycleId: string, teamId: string, change: boolean) {
   committeeService.validateCycleId(cycleId);
   committeeService.validateCycleId(teamId);
   const user = await getAcUserFromRequest(req);
   if (!user.id) throw new AuthenticationError();
   const ability = await getAbilityFor(req, cycleId);
-  assertCan(ability, "assign", "ReviewAssignment", { teamId });
-  assertCan(ability, "export", "Application", { teamId });
-  return { cycleId, teamId, actor: user.id };
+  assertCan(ability, "readPeerReview", "Review", { teamId });
+  if (change) assertCan(ability, "assign", "ReviewAssignment", { teamId });
+  const editable = ability.can("assign", forSubject("ReviewAssignment", { teamId }) as never);
+  return { cycleId, teamId, actor: user.id, editable };
 }
 @Route("cycles/{cycleId}/teams/{teamId}/rankings")
 export class RankingController extends Controller {
@@ -32,9 +41,10 @@ export class RankingController extends Controller {
     @Request() req: ExpressRequest,
     @Path() cycleId: string,
     @Path() teamId: string,
-  ): Promise<RankingResult> {
+  ): Promise<RankingResult & { editable: boolean }> {
     this.setHeader("Cache-Control", "private, no-store");
-    return getRankings(await scope(req, cycleId, teamId));
+    const { editable, ...access } = await scope(req, cycleId, teamId, false);
+    return { ...(await getRankings(access)), editable };
   }
   @Patch()
   @Security(OIDC_AUTH)
@@ -45,7 +55,7 @@ export class RankingController extends Controller {
     @Path() teamId: string,
     @Body() body: { requiredReads: number },
   ): Promise<{ ok: boolean }> {
-    const access = await scope(req, cycleId, teamId);
+    const access = await scope(req, cycleId, teamId, true);
     validateReadTarget(body.requiredReads);
     return changeRanking(access, body.requiredReads);
   }
@@ -57,6 +67,6 @@ export class RankingController extends Controller {
     @Path() cycleId: string,
     @Path() teamId: string,
   ): Promise<{ ok: boolean }> {
-    return changeRanking(await scope(req, cycleId, teamId));
+    return changeRanking(await scope(req, cycleId, teamId, true));
   }
 }

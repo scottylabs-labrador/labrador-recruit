@@ -72,6 +72,9 @@ Worked examples, because this is where mistakes happen:
 | Design director, Labrador application id | yes    | yes (Design) | no     | **404**                                       |
 | Labrador director                        | yes    | yes          | yes    | all Labrador applications                     |
 | Keycloak admin group, no grant           | yes    | no           | —      | can create cycles; **cannot read applicants** |
+| Director of ScottyLabs                   | yes    | the office   | yes    | every committee, reading only                 |
+| Other `org_admin`                        | yes    | yes          | no     | settings; **cannot read applicants**          |
+| Developer                                | yes    | yes          | no     | settings; **cannot read applicants**          |
 | Question editor                          | yes    | yes          | n/a    | draft form only; no applications ever         |
 | Reviewer whose grant was revoked         | yes    | no           | —      | nothing, from the next request on             |
 
@@ -151,28 +154,20 @@ reads an applicant's essays.
 
 ## 4. Independent review — the cross-row rule
 
-A reviewer must not see another reviewer's scores, recommendation, or comments
-for an application before submitting their own.
+A reviewer never sees another reviewer's scores, recommendation, or comments.
+Not before submitting their own review, and not after.
 
-This cannot be expressed as a column comparison, because it depends on the state
-of a _different_ row — the caller's own review of the same application. The
-technique, carried over from the previous version:
+An earlier version unblinded a reviewer once their own review was submitted. A
+reviewer can still correct a submitted review for a while, so what they read
+could have changed what they wrote. The rule for `readPeerReview` therefore goes
+only to people who compare applicants as their job: the committee's director, for
+that committee, and the Director of ScottyLabs, for all of them. An organization
+admin who is not the Director reads no reviews at all.
 
-```text
-per request, the server resolves:
-  unblindedApplicationIds = applications where THIS caller has status 'submitted'
-
-the ability builder then adds an ordinary condition:
-  allow(["read", "readPeerReview"], "Review",
-        { applicationId: { $in: unblindedApplicationIds } })
-```
-
-One extra query turns a rule SQL cannot express into an ordinary `$in` that
-compiles alongside everything else. Only a **submitted** review unblinds; a draft
-does not.
-
-Directors and organization admins hold aggregate visibility, so they are never
-blinded. Ordinary reviewers are blinded until they have submitted.
+Whether somebody has submitted is a fact about a _different_ row, so SQL cannot
+express it as a column comparison. The server still resolves it per request as
+`unblindedApplicationIds`, the same technique the next section uses, but no rule
+reads it today.
 
 `review` carries `application_id` and `reviewer_id` as well as `team_id` —
 copies of its assignment's, tied to it by one composite foreign key — so this
@@ -207,6 +202,7 @@ nothing about somebody who applied only to Design. See
 permission_grant
   user_id      who
   role         org_admin | committee_director | question_editor | reviewer
+               | developer
   scope        organization | team
   team_id      null for organization scope, required for team scope
   cycle_id     null for a cycle-independent grant
@@ -223,7 +219,21 @@ effect on the next request**. Do not introduce a cache here without a deliberate
 ADR; the immediate-effect property is a stated requirement.
 
 The database enforces scope validity: `scope = 'organization'` requires `team_id
-IS NULL`, `scope = 'team'` requires `team_id IS NOT NULL`.
+IS NULL`, `scope = 'team'` requires `team_id IS NOT NULL`. For `developer` it also
+requires organization scope, no cycle, and an end date at most 183 days after the
+grant was made.
+
+### The office is not a grant
+
+The Director of ScottyLabs is one row in `recruit_director`, appointed from the
+Exec section of the leadership list. On every request the server gives whoever
+holds it the powers of `org_admin`, plus reading across every committee in the
+cycle being acted in ([ADR 0013](adr/0013-five-roles-and-a-time-limited-developer-role.md)).
+
+Because the office reads everything, filling it is the tightest power in the
+system. Only the current Director may appoint a successor or edit the Exec
+section. While nobody holds it, the Keycloak admin group may. An `org_admin`
+never may.
 
 ### Role capabilities
 
@@ -233,6 +243,7 @@ IS NULL`, `scope = 'team'` requires `team_id IS NOT NULL`.
 | `committee_director` | team + cycle | committee form publish, applicants, assignments, rubrics, reviews, decisions, helper grants, committee exports |
 | `question_editor`    | team + cycle | draft form read and write, preview                                                                             |
 | `reviewer`           | team + cycle | assigned applications only, own review                                                                         |
+| `developer`          | organization | cycles, teams, openings, form drafts, rubrics, matching settings; always expires                               |
 
 And what each role explicitly may **not** do:
 
@@ -244,6 +255,22 @@ And what each role explicitly may **not** do:
   review.
 - `reviewer` may not read an unassigned application, edit a question, invite
   anybody, or decide an outcome.
+- `developer` may not read an application, answer, file, profile, review, or
+  decision; issue or revoke a grant or an invitation; touch the leadership list or
+  the office; publish a form; delete a cycle; release decisions; or export. Each of
+  those is applicant data or a road to it. `apps/server/test/roles.test.ts` lists
+  every route in the API and fails when a new one has not been decided.
+
+Only the Director of ScottyLabs issues and revokes `developer`. A developer may give
+up their own.
+
+### Emergency access
+
+A grant may carry `expiresInHours`, from 1 to 72. If an incident needs real data,
+the Director makes the developer a `committee_director` of the one committee and
+cycle concerned. It ends by itself, and `grant.created` records who, which
+committee, and until when. A helper grant issued during that time does not end with
+it, so check the committee's helpers afterwards.
 
 ### Subteams are explicit
 
@@ -318,11 +345,15 @@ nothing else.** Adding somebody to the `labrador-recruit-admins` team in
 Goldador's `teams/labrador-recruit.toml` makes them able to bootstrap. It does
 not give them applicant access.
 
-To read applicant data, a global admin must issue themselves an `org_admin`
-permission grant, which writes an audit event with their name on it.
+The group may also fill the office of Director of ScottyLabs, and only while
+nobody holds it. That is how the first Director is appointed.
+
+An `org_admin` grant does not read applicant data either. Reading one committee
+takes a `committee_director` grant for it, which writes an audit event with the
+issuer's name on it. Reading all of them takes the office.
 **Bootstrapping and reading are different powers, and the separation is
 deliberate.** It means there is always a named, timestamped record of the moment
-a person gave themselves access to student essays.
+a person gained access to student essays.
 
 Note the contrast with the previous version: there, Goldador group membership was
 checked at **sign-in** and gated the whole application. Here it is checked only

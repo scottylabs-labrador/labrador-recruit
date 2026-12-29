@@ -64,7 +64,7 @@ committees:
     const body = { andrewId: "newdirector", previous: "" };
     await request(app)
       .post("/v1/admin/leadership")
-      .set(org.headers)
+      .set(adminHeaders)
       .send({
         entries: [
           {
@@ -76,15 +76,16 @@ committees:
         ],
       })
       .expect(200);
-    await request(app).post(url).set(adminHeaders).send(body).expect(404);
-    await request(app).post(url).set(org.headers).send(body).expect(200);
+    // The office reads every applicant, so an organization admin may not fill it.
+    await request(app).post(url).set(org.headers).send(body).expect(404);
+    await request(app).post(url).set(adminHeaders).send(body).expect(200);
     const appointed = await seedApplicant("newdirector");
     const me = await request(app).get("/v1/me").set(appointed.headers).expect(200);
     expect(me.body.canAssignDirectors).toBe(true);
     await request(app).get("/v1/admin/leadership").set(appointed.headers).expect(200);
     await request(app)
       .post(url)
-      .set(org.headers)
+      .set(appointed.headers)
       .send({ andrewId: "", previous: "newdirector" })
       .expect(200);
     await request(app).get("/v1/admin/leadership").set(appointed.headers).expect(404);
