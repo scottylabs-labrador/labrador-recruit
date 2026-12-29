@@ -5,6 +5,7 @@ import { toast } from "react-toastify";
 import type { RankableApplication } from "@/components/applicant/PreferenceRanking.tsx";
 import { PreferenceRanking } from "@/components/applicant/PreferenceRanking.tsx";
 import { BrochureLink } from "@/components/recruit/BrochureLink.tsx";
+import { notAcceptingText } from "@/components/recruit/CommitteeCard.tsx";
 import { RecruitArt } from "@/components/recruit/RecruitArt.tsx";
 import { Badge } from "@/components/ui/badge.tsx";
 import { Button } from "@/components/ui/button.tsx";
@@ -225,9 +226,7 @@ function CommitteesPage() {
                   </Link>
                 ) : !opening.accepting ? (
                   <p className="text-sm text-muted-foreground">
-                    {opensOn === ""
-                      ? "Opening date to be announced."
-                      : `Applications open ${opensOn}. Check back then.`}
+                    {notAcceptingText(opening.closed, opensOn)}
                   </p>
                 ) : atLimit ? (
                   <p className="text-sm text-muted-foreground">

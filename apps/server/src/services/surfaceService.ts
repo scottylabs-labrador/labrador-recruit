@@ -12,6 +12,8 @@ export interface AvailableSurfaces {
   applicant: true;
   staff: boolean;
   boardReviewer?: boolean;
+  /** Reviews applications and runs nothing, so the committee pages have nothing for them. */
+  reviewerOnly?: boolean;
   adminSetup: boolean;
   canAssignDirectors: boolean;
   /** The Director of ScottyLabs: reads every committee and manages developer access. */
@@ -95,6 +97,7 @@ export const surfaceService = {
         applicant: true,
         staff,
         adminSetup: false,
+        ...(test.surface.view.role === "reviewer" ? { reviewerOnly: true } : {}),
         canAssignDirectors: false,
         ...(developer?.expiresAt ? { developerUntil: developer.expiresAt.toISOString() } : {}),
         testCycle: test.surface,
@@ -149,6 +152,9 @@ export const surfaceService = {
       ...(canAppointDirector ? { canAppointDirector: true } : {}),
       ...(developer?.expiresAt ? { developerUntil: developer.expiresAt.toISOString() } : {}),
       staff: grants.length > 0,
+      ...(grants.length > 0 && grants.every((grant) => grant.role === "reviewer")
+        ? { reviewerOnly: true }
+        : {}),
       // Bootstrap access is intentionally separate from applicant-data access.
       adminSetup: user.role === "admin" || canAssignDirectors || developer !== undefined,
       ...(test ? { testCycle: test.surface } : {}),

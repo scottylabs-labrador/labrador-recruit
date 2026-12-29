@@ -88,7 +88,7 @@ function DecisionRows({ cycleId, teamId }: Scope) {
   if (!board.data) return <p>Loading decisions…</p>;
   const { rows, canDecide } = board.data;
   const editable = board.data.editable && canDecide;
-  if (!rows.length) return <p className="mt-3 text-sm">No eligible applications yet.</p>;
+  if (!rows.length) return <p className="mt-3 text-sm">Nobody has applied yet.</p>;
   const filtered = rows.filter((row) =>
     row.name.toLowerCase().includes(search.trim().toLowerCase()),
   );
@@ -96,10 +96,11 @@ function DecisionRows({ cycleId, teamId }: Scope) {
     <div className="mt-4 space-y-3 text-sm">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p role="status">
-          {rows.filter((r) => r.outcome === "pending").length} of {rows.length} awaiting a decision
+          {rows.filter((r) => r.outcome === "pending").length} of {rows.length} still need a
+          decision
         </p>
         <Button variant="outline" onClick={() => void board.refetch()}>
-          Refresh decisions
+          Refresh
         </Button>
       </div>
       <p className="text-muted-foreground">
@@ -107,7 +108,7 @@ function DecisionRows({ cycleId, teamId }: Scope) {
           ? "This committee’s director makes these decisions. You can read them."
           : editable
             ? "Changes stay private until the Director of ScottyLabs releases all committees’ decisions together."
-            : "Decisions can only be edited during review, before release."}
+            : "You can make decisions while the cycle is being reviewed, until results go out."}
       </p>
       <input
         type="search"
@@ -169,7 +170,7 @@ export function ReleaseDecisions({ cycleId, name }: { cycleId: string; name: str
       className="mt-2 rounded-2xl border bg-card p-4 text-sm"
       onToggle={(e) => setOpen(e.currentTarget.open)}
     >
-      <summary className="cursor-pointer font-semibold">Review and release decisions</summary>
+      <summary className="cursor-pointer font-semibold">Send out results</summary>
       {open && <Overview cycleId={cycleId} name={name} />}
     </details>
   );
@@ -202,7 +203,7 @@ function Overview({ cycleId, name }: { cycleId: string; name: string }) {
         {released
           ? "Released to applicants"
           : !editable
-            ? "Start review before releasing decisions."
+            ? "Results can go out once reviews have started and every decision is made."
             : !count
               ? "No submitted applications."
               : pending

@@ -1,3 +1,4 @@
+import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -92,7 +93,17 @@ function MatchingForm({
   const [most, setMost] = useState(String(initial.policy.maxPerReviewer ?? ""));
   const [due, setDue] = useState(toLocalInput(initial.policy.dueAt));
 
+  // The ranking on the same page edits this number too, so follow it when it changes there.
+  const [savedReads, setSavedReads] = useState(initial.reads);
+  if (savedReads !== initial.reads) {
+    setSavedReads(initial.reads);
+    setReads(String(initial.reads));
+  }
+
+  const queries = useQueryClient();
   const save = $api.useMutation("put", "/cycles/{cycleId}/teams/{teamId}/matching", {
+    onSuccess: () =>
+      queries.invalidateQueries({ queryKey: ["get", "/cycles/{cycleId}/teams/{teamId}/rankings"] }),
     // The message is shown beside the button instead of in a toast.
     onError: () => undefined,
   });

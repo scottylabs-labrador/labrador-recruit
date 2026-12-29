@@ -4,10 +4,12 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { toast } from "react-toastify";
 
+import { CycleSteps } from "@/components/CycleSteps.tsx";
 import { ReleaseDecisions } from "@/components/Decisions.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { FieldHint, Input, Label, Radio, Select } from "@/components/ui/field.tsx";
 import { $api } from "@/lib/apiClient";
+import { CYCLE_STAGES, cycleStatusName } from "@/lib/cycleStatus.ts";
 import { formatDeadline } from "@/lib/formatDate.ts";
 import { refusalMessage } from "@/lib/queryClient";
 
@@ -60,18 +62,6 @@ const STAGES = [
     explains: "Applications are closed and most reviews are in.",
   },
 ] as const;
-
-/** What each stage is called here, and the button that moves a cycle out of it. */
-const STATUS: Record<string, { name: string; next?: { to: NextStatus; button: string } }> = {
-  draft: { name: "Being set up", next: { to: "scheduled", button: "Schedule it" } },
-  scheduled: { name: "Waiting to open", next: { to: "open", button: "Open applications" } },
-  open: { name: "Taking applications", next: { to: "closed", button: "Close applications" } },
-  closed: { name: "Applications closed", next: { to: "reviewing", button: "Start reviews" } },
-  reviewing: { name: "Being reviewed" },
-  decisions_released: { name: "Results are out" },
-  archived: { name: "Archived" },
-};
-type NextStatus = "scheduled" | "open" | "closed" | "reviewing";
 
 export function roleName(role: Role) {
   return (ROLES.find((entry) => entry.role === role)?.name ?? role).toLowerCase();
@@ -349,8 +339,7 @@ function ChangeDate({ cycle }: { cycle: Cycle }) {
 /** Dates pass on their own, but somebody still presses the button, as in a real cycle. */
 function Stage({ cycle }: { cycle: Cycle }) {
   const queries = useQueryClient();
-  const status = STATUS[cycle.status];
-  const next = status?.next;
+  const next = CYCLE_STAGES[cycle.status]?.next;
   const params = { path: { cycleId: cycle.id } };
   const move = $api.useMutation("post", "/admin/cycles/{cycleId}/transition", {
     onSuccess: async () => {
@@ -371,8 +360,11 @@ function Stage({ cycle }: { cycle: Cycle }) {
         Move it along
       </h2>
       <p className="mt-2 text-base">
-        Right now: <strong>{status?.name ?? cycle.status}</strong>
+        Right now: <strong>{cycleStatusName(cycle.status)}</strong>
       </p>
+      <div className="mt-2">
+        <CycleSteps status={cycle.status} />
+      </div>
       <p className="mt-1 max-w-[62ch] leading-6 text-muted-foreground">
         Changing the date doesn’t do this for you. As in a real cycle, a person decides when to move
         to the next step.

@@ -41,6 +41,29 @@ describe("reviewer workspace", () => {
     expect(await screen.findByRole("link", { name: /labrador application/i })).toBeDefined();
   });
 
+  it("puts what is left first, and a finished review's own score beside it", async () => {
+    setReviewAssignments([
+      {
+        ...DEFAULT_REVIEW_ASSIGNMENT,
+        assignmentId: "assignment-done",
+        teamName: "Design",
+        reviewStatus: "submitted",
+        ranking: { rubricVersion: 1, score: "82.50", place: 1 },
+      },
+      DEFAULT_REVIEW_ASSIGNMENT,
+    ]);
+    await renderApp("/review");
+
+    const rows = (await screen.findAllByRole("link", { name: /this review|done/i })).map(
+      (row) => row.textContent ?? "",
+    );
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).toMatch(/Labrador application 1/);
+    expect(rows[1]).toMatch(/Design application 1.*You scored it 82\.50/);
+    // No internal numbers and no stray characters.
+    expect(document.body.textContent).not.toMatch(/ \? |Rubric v|assignment-/);
+  });
+
   it("shows an empty queue, not an error, to staff who review nothing in the cycle", async () => {
     // The server's answer to somebody with no reviewer rights in a cycle.
     server.use(
@@ -62,7 +85,7 @@ describe("reviewer workspace", () => {
     expect(await screen.findByText("I want to build tools for CMU.")).toBeDefined();
     expect(screen.getByText("Why Labrador?")).toBeDefined();
     expect(screen.getAllByRole("textbox")).toEqual([
-      screen.getByRole("textbox", { name: "Reviewer comments" }),
+      screen.getByRole("textbox", { name: "Comments" }),
     ]);
     expect(screen.queryByDisplayValue("I want to build tools for CMU.")).toBeNull();
     await user.click(screen.getByRole("button", { name: "Score Motivation 4" }));

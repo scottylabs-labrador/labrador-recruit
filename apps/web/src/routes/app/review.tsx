@@ -292,8 +292,8 @@ function ReviewPage() {
         <div role="status" className="mt-8 rounded-[10px] border border-border bg-muted/40 p-5">
           <h2 className="text-base font-semibold">Your application has been submitted</h2>
           <p className="mt-2 text-sm leading-6 text-muted-foreground">
-            Sent {formatDeadline(submittedAt, cycle.data?.timeZone ?? "America/New_York")}. We’ll
-            email you when there’s news. You can read everything you sent in your{" "}
+            Sent {formatDeadline(submittedAt, cycle.data?.timeZone ?? "America/New_York")}. Your
+            results will show up on your dashboard. You can read everything you sent in your{" "}
             <Link to="/app/submissions" className="font-medium underline">
               application history
             </Link>

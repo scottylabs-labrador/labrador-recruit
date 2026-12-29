@@ -231,7 +231,7 @@ function AssignmentEditor({ cycleId, assignmentId }: { cycleId: string; assignme
         search={{ cycleId }}
         className="text-sm font-medium text-primary-strong underline underline-offset-4"
       >
-        Back to review queue
+        Back to your reviews
       </Link>
       <header className="mt-5 flex flex-col gap-3 border-b border-border pb-5 sm:flex-row sm:items-end sm:justify-between">
         <div>
@@ -269,7 +269,7 @@ function AssignmentEditor({ cycleId, assignmentId }: { cycleId: string; assignme
           className="rounded-2xl border border-border bg-card p-5 sm:p-7"
         >
           <h2 id="application-answers" className="text-xl font-semibold tracking-tight">
-            Applicant responses
+            Their answers
           </h2>
           <p className="mt-1 text-sm text-muted-foreground">Submitted answers are read-only.</p>
           <div className="mt-6 space-y-8">
@@ -295,8 +295,8 @@ function AssignmentEditor({ cycleId, assignmentId }: { cycleId: string; assignme
 
         {detail.rubric.version === 0 ? (
           <p className="rounded-xl border p-5">
-            You can read this submission now. Scoring opens once the director publishes a rubric and
-            the review period starts.
+            You can read this application now. You can score it once reviews have started and the
+            director has published a rubric.
           </p>
         ) : (
           <section
@@ -309,7 +309,7 @@ function AssignmentEditor({ cycleId, assignmentId }: { cycleId: string; assignme
                   Your review
                 </h2>
                 <p className="mt-1 text-sm text-muted-foreground">
-                  Rubric version {detail.rubric.version}
+                  Score each part on its own. Your work saves as you go.
                 </p>
               </div>
               {submitted ? (
@@ -334,8 +334,10 @@ function AssignmentEditor({ cycleId, assignmentId }: { cycleId: string; assignme
                     </p>
                   ) : null}
                   <p className="mt-1 text-xs text-muted-foreground">
-                    Relative weight {Number(criterion.weight)} · Score {criterion.minimumScore} to{" "}
-                    {criterion.maximumScore}
+                    {criterion.minimumScore} is the lowest, {criterion.maximumScore} the highest.
+                    {Number(criterion.weight) === 1
+                      ? null
+                      : ` Counts ${Number(criterion.weight)} times.`}
                   </p>
                   <ReviewScale
                     id={`score-${criterion.id}`}
@@ -360,7 +362,7 @@ function AssignmentEditor({ cycleId, assignmentId }: { cycleId: string; assignme
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="review-comments">Reviewer comments</Label>
+                <Label htmlFor="review-comments">Comments</Label>
                 <Textarea
                   id="review-comments"
                   maxLength={10000}
@@ -372,7 +374,8 @@ function AssignmentEditor({ cycleId, assignmentId }: { cycleId: string; assignme
                   className="min-h-32 rounded-lg bg-card"
                 />
                 <p className="text-xs text-muted-foreground">
-                  Internal to the review committee. Up to 10,000 characters.
+                  Only this committee’s director and the Director of ScottyLabs can read these.
+                  Applicants never do.
                 </p>
               </div>
             </div>
@@ -429,7 +432,7 @@ function AssignmentEditor({ cycleId, assignmentId }: { cycleId: string; assignme
             {!submitted ? (
               <div className="mt-6 border-t border-border pt-5">
                 <p className="mb-3 text-xs leading-5 text-muted-foreground">
-                  Reviewers cannot see one another&apos;s feedback, even after submission.
+                  Other reviewers never see your scores or comments.
                 </p>
                 {submitReview.isError ? (
                   <p
@@ -454,7 +457,7 @@ function AssignmentEditor({ cycleId, assignmentId }: { cycleId: string; assignme
                 </Button>
                 {!canSubmit ? (
                   <p className="mt-2 text-xs text-muted-foreground">
-                    Complete every score, recommendation, and confidence to submit.
+                    To submit, give every score, a recommendation and how sure you are.
                   </p>
                 ) : null}
               </div>

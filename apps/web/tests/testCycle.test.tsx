@@ -162,8 +162,8 @@ describe("seeing it as a role", () => {
     expect(sent[0]!.body).toEqual({ role: "applicant" });
     expect((await banner()).textContent).toContain("You’re seeing the test cycle as an applicant.");
     // The navigation is an applicant's too.
-    expect(screen.queryByRole("link", { name: "Staff workspace" })).toBeNull();
-    expect(screen.queryByRole("link", { name: "Admin setup" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Committees" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Setup" })).toBeNull();
   });
 
   it.each([
@@ -188,7 +188,7 @@ describe("seeing it as a role", () => {
     const { router } = await renderApp("/recruit");
     await userEvent.click(within(await banner()).getByRole("button", { name: "Stop" }));
     await waitFor(() => expect(router.state.location.pathname).toBe("/admin/test-cycle"));
-    expect(await screen.findByRole("link", { name: "Admin setup" })).toBeDefined();
+    expect(await screen.findByRole("link", { name: "Setup" })).toBeDefined();
     expect(screen.queryByRole("complementary", { name: "Test cycle" })).toBeNull();
     expect(sent).toEqual([{ method: "DELETE", path: "/v1/sandbox/view", body: null }]);
   });
@@ -196,7 +196,7 @@ describe("seeing it as a role", () => {
   it("shows no banner to anybody who is being themselves", async () => {
     start(CYCLE);
     await renderApp("/recruit");
-    expect(await screen.findByRole("link", { name: "Admin setup" })).toBeDefined();
+    expect(await screen.findByRole("link", { name: "Setup" })).toBeDefined();
     expect(screen.queryByRole("complementary", { name: "Test cycle" })).toBeNull();
   });
 });

@@ -85,6 +85,7 @@ export const DEFAULT_OPENINGS: PublicOpening[] = [
     teamName: "Labrador",
     description: "Product teams building for the CMU community.",
     accepting: true,
+    closed: false,
     opensAt: "2027-01-05T17:00:00.000Z",
     closesAt: "2027-02-01T04:59:00.000Z",
   },
@@ -94,6 +95,7 @@ export const DEFAULT_OPENINGS: PublicOpening[] = [
     teamName: "Design",
     description: "Brand, product and event design.",
     accepting: true,
+    closed: false,
     opensAt: "2027-01-05T17:00:00.000Z",
     closesAt: null,
   },
@@ -139,6 +141,7 @@ type ReviewerAssignment = {
   dueAt: string | null;
   applicationStatus: string;
   reviewStatus: "draft" | "submitted" | null;
+  ranking?: { rubricVersion: number; score: string; place: number } | null;
 };
 
 type ReviewerDraft = {

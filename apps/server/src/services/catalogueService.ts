@@ -37,6 +37,9 @@ export interface PublicOpening {
    * committee entirely would make somebody think it is not recruiting at all.
    */
   accepting: boolean;
+  /** Whether it is over, as opposed to not started. The server's clock decides. */
+  closed: boolean;
+  /** Null once it has passed without the committee opening, because then it says nothing. */
   opensAt: string | null;
   closesAt: string | null;
 }
@@ -113,21 +116,29 @@ export const catalogueService = {
       )
       .orderBy(asc(team.displayOrder), asc(team.name));
 
-    return rows.map((row) => ({
-      openingId: row.openingId,
-      teamSlug: row.teamSlug,
-      teamName: row.teamName,
-      description: row.description,
+    const passed = (date: Date | null) => date !== null && date <= now;
+    return rows.map((row) => {
       // The cycle's own dates count too. A committee nobody has closed is not
       // accepting anything once the cycle's deadline has passed.
-      accepting:
-        cycle.status === "open" &&
-        (cycle.closesAt === null || cycle.closesAt > now) &&
-        row.status === "open" &&
-        hasOpened(row.opensAt, now) &&
-        (row.closesAt === null || row.closesAt > now),
-      opensAt: row.opensAt?.toISOString() ?? null,
-      closesAt: row.closesAt?.toISOString() ?? null,
-    }));
+      const closed =
+        (cycle.status !== "scheduled" && cycle.status !== "open") ||
+        row.status === "closed" ||
+        passed(cycle.closesAt) ||
+        passed(row.closesAt);
+      const accepting =
+        !closed && cycle.status === "open" && row.status === "open" && hasOpened(row.opensAt, now);
+      // A committee without dates of its own follows the cycle's.
+      const opensAt = row.opensAt ?? cycle.opensAt;
+      return {
+        openingId: row.openingId,
+        teamSlug: row.teamSlug,
+        teamName: row.teamName,
+        description: row.description,
+        accepting,
+        closed,
+        opensAt: !accepting && passed(opensAt) ? null : (opensAt?.toISOString() ?? null),
+        closesAt: (row.closesAt ?? cycle.closesAt)?.toISOString() ?? null,
+      };
+    });
   },
 };

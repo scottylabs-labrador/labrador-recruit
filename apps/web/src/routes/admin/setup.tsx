@@ -2,13 +2,13 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { toast } from "react-toastify";
 
+import { CycleSteps } from "@/components/CycleSteps.tsx";
 import { DeleteCycle } from "@/components/DeleteCycle.tsx";
 import { DeveloperAccess } from "@/components/DeveloperAccess.tsx";
 import { DirectorPicker } from "@/components/DirectorPicker";
 import { RecruitArt } from "@/components/recruit/RecruitArt.tsx";
-import { RubricList } from "@/components/TeamRubric";
 import { Badge } from "@/components/ui/badge.tsx";
-import { Button } from "@/components/ui/button.tsx";
+import { Button, buttonVariants } from "@/components/ui/button.tsx";
 import {
   Card,
   CardContent,
@@ -21,28 +21,13 @@ import { Skeleton } from "@/components/ui/skeleton.tsx";
 import { $api } from "@/lib/apiClient";
 import { useSession } from "@/lib/authClient";
 import { cycleSlug, freeCycleName } from "@/lib/cycleName.ts";
+import { CYCLE_STAGES, cycleStatusName, type NextStatus } from "@/lib/cycleStatus.ts";
 import { refusalMessage } from "@/lib/queryClient";
+import { cn } from "@/lib/utils";
 
 function field(data: FormData, key: string) {
   const value = data.get(key);
   return typeof value === "string" ? value.trim() : "";
-}
-
-function nextCycleStatus(status: string): string | null {
-  switch (status) {
-    case "draft":
-      return "scheduled";
-    case "scheduled":
-      return "open";
-    case "open":
-      return "closed";
-    case "closed":
-      return "reviewing";
-    case "decisions_released":
-      return "archived";
-    default:
-      return null;
-  }
 }
 
 export const Route = createFileRoute("/admin/setup")({
@@ -149,7 +134,9 @@ function RecruitmentSetupPage() {
   });
   const teams = $api.useQuery("get", "/admin/teams", {});
   const [selectedCycleId, setSelectedCycleId] = useState("");
-  const [confirmCycleStatus, setConfirmCycleStatus] = useState<string | null>(null);
+  const [confirmCycleStatus, setConfirmCycleStatus] = useState<NextStatus | null>(null);
+  // Null until somebody folds or unfolds the form themselves.
+  const [creating, setCreating] = useState<boolean | null>(null);
   const [confirmOpeningId, setConfirmOpeningId] = useState<string | null>(null);
   const openings = $api.useQuery(
     "get",
@@ -164,7 +151,7 @@ function RecruitmentSetupPage() {
       setConfirmCycleStatus(null);
       setConfirmOpeningId(null);
       setSelectedCycleId(data.id);
-      toast.success("Recruitment cycle created as a draft.");
+      toast.success("Cycle created. Follow the steps below to get it ready.");
     },
     onError: (error) =>
       toast.error(
@@ -188,13 +175,13 @@ function RecruitmentSetupPage() {
       setConfirmCycleStatus(null);
       void cycles.refetch();
       void openings.refetch();
-      toast.success("Cycle status updated.");
+      toast.success("Done. The cycle moved to its next step.");
     },
     onError: (error) =>
       toast.error(
         refusalMessage(
           error,
-          "The cycle could not move to that status. Check the dates, published forms and committee rubrics.",
+          "The cycle can’t move on yet. Check its dates, questions and rubrics.",
         ),
       ),
   });
@@ -205,13 +192,13 @@ function RecruitmentSetupPage() {
       onSuccess: () => {
         setConfirmOpeningId(null);
         void openings.refetch();
-        toast.success("Committee opening status updated.");
+        toast.success("Done.");
       },
       onError: (error) =>
         toast.error(
           refusalMessage(
             error,
-            "The opening could not move to that status. Check the dates, published form and rubric.",
+            "That didn’t work. Check the cycle’s dates, and this committee’s questions and rubric.",
           ),
         ),
     },
@@ -234,10 +221,10 @@ function RecruitmentSetupPage() {
     return (
       <div className="mx-auto w-full max-w-3xl px-5 py-12 sm:px-8">
         <div className="rounded-2xl border border-danger-border bg-danger-subtle p-6 text-danger">
-          <h1 className="text-xl font-semibold">Setup access unavailable</h1>
+          <h1 className="text-xl font-semibold">You can’t open setup</h1>
           <p className="mt-2 text-sm leading-6">
-            This workspace could not load the cycle and committee setup data for your account. Ask a
-            ScottyLabs organization admin to grant the appropriate access.
+            Setup is for the Director of ScottyLabs and the people running Recruit. If that’s you,
+            refresh the page to try again.
           </p>
         </div>
       </div>
@@ -246,68 +233,87 @@ function RecruitmentSetupPage() {
 
   return (
     <main className="min-h-[calc(100vh-4rem)] bg-background">
-      <div className="mx-auto w-full max-w-6xl px-5 py-8 sm:px-8 sm:py-10">
+      <div className="mx-auto w-full max-w-5xl px-5 py-8 sm:px-8 sm:py-10">
         <header className="workspace-intro mb-8">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">
-              Staff workspace
-            </p>
-            <h1 className="mt-2 text-4xl tracking-tight sm:text-5xl">Recruitment setup</h1>
+            <h1 className="text-4xl tracking-tight sm:text-5xl">Setup</h1>
             <p className="mt-3 max-w-[56ch] leading-7 text-muted-foreground">
-              Create or select a cycle, choose participating committees and assign their directors.
+              Choose a cycle or start a new one, then follow the steps from top to bottom.
             </p>
-            <div className="flex flex-wrap items-baseline gap-x-5">
-              <a
-                href="#committees"
-                className="mt-3 inline-block font-semibold text-primary underline underline-offset-4"
-              >
-                Manage committees and directors
-              </a>
-              <a
-                href="/demo.html"
-                target="_blank"
-                rel="noreferrer"
-                className="mt-3 inline-block text-sm font-semibold text-primary underline underline-offset-4"
-              >
-                Try the four-role demo with sample data
-              </a>
-            </div>
+            <a
+              href="/demo.html"
+              target="_blank"
+              rel="noreferrer"
+              className="mt-3 inline-block text-sm font-semibold text-primary underline underline-offset-4"
+            >
+              See how it all works with made-up people
+            </a>
+            <br />
+            <Link
+              to="/help/$role"
+              params={{ role: "director-of-scottylabs" }}
+              className="mt-3 inline-block text-sm font-medium text-primary underline underline-offset-4"
+            >
+              Read the step-by-step guide
+            </Link>
           </div>
           <RecruitArt scene="calendar" className="staff-art" />
         </header>
         {session?.user && access.data?.adminSetup && !access.data.staff ? (
           <section className="mb-5 rounded-xl border border-border bg-accent p-5">
-            <h2 className="font-semibold">Set up the first organization administrator</h2>
-            <p className="my-3 text-sm text-foreground">
-              This one-time step gives {session.user.id} permission to assign directors and publish
-              shared questions. If a recruitment administrator already exists, ask them to manage
-              access.
+            <h2 className="font-semibold">Nobody runs Recruit yet</h2>
+            <p className="my-3 max-w-[62ch] text-sm leading-6 text-foreground">
+              Someone has to go first. This lets you ({session.user.id}) choose directors and
+              publish the shared questions. It only happens once.
             </p>
             <Button
               disabled={initialize.isPending}
               onClick={() => {
-                if (
-                  window.confirm(
-                    "Become the first organization administrator for ScottyLabs Recruit?",
-                  )
-                )
+                if (window.confirm("Become the first person to run ScottyLabs Recruit?"))
                   initialize.mutate({ body: { userId: session.user.id } });
               }}
             >
-              Enable organization access
+              Run Recruit
             </Button>
           </section>
         ) : null}
 
-        <Card className="overflow-hidden rounded-2xl border-border shadow-sm">
-          <div className="h-1 bg-primary/70" />
-          <CardHeader>
-            <CardTitle>Create a recruitment cycle</CardTitle>
-            <CardDescription>
-              Every new cycle begins in Draft and starts with no applicant access.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
+        <section aria-labelledby="which-cycle" className="rounded-2xl border bg-card p-5 sm:p-6">
+          <h2 id="which-cycle" className="text-xl font-semibold">
+            Which cycle?
+          </h2>
+          <p className="mt-1 text-sm leading-6 text-muted-foreground">
+            A cycle is one round of recruiting, such as Spring 2027.
+          </p>
+          <div className="mt-4 grid max-w-md gap-1.5">
+            <Label htmlFor="selected-cycle">Cycle</Label>
+            <Select
+              id="selected-cycle"
+              disabled={addingOpenings}
+              value={selectedCycleId}
+              onChange={(event) => {
+                setConfirmCycleStatus(null);
+                setConfirmOpeningId(null);
+                setSelectedCycleId(event.target.value);
+              }}
+            >
+              <option value="">Choose a cycle</option>
+              {existingCycles.map((cycle) => (
+                <option key={cycle.id} value={cycle.id}>
+                  {cycle.name} ({cycleStatusName(cycle.status).toLowerCase()})
+                </option>
+              ))}
+            </Select>
+          </div>
+          <details
+            className="mt-5 border-t pt-4"
+            open={creating ?? existingCycles.length === 0}
+            onToggle={(event) => setCreating(event.currentTarget.open)}
+          >
+            <summary className="cursor-pointer font-medium text-primary">Start a new cycle</summary>
+            <p className="mt-2 mb-4 text-sm leading-6 text-muted-foreground">
+              Students can’t see a new cycle until you open it.
+            </p>
             <form
               className="grid gap-4"
               onSubmit={(event) => {
@@ -359,6 +365,7 @@ function RecruitmentSetupPage() {
                       setYear("");
                       setTypedName(null);
                       setOpensAtLocal("");
+                      setCreating(false);
                     },
                   },
                 );
@@ -425,7 +432,7 @@ function RecruitmentSetupPage() {
               </div>
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="grid gap-1.5">
-                  <Label htmlFor="cycle-opens-at">Opens at ({browserTimeZone})</Label>
+                  <Label htmlFor="cycle-opens-at">Applications open</Label>
                   <Input
                     id="cycle-opens-at"
                     name="opensAt"
@@ -437,17 +444,17 @@ function RecruitmentSetupPage() {
                   />
                   <FieldHint id="cycle-opens-at-hint" aria-live="polite">
                     {opensAtLocal && new Date(opensAtLocal) <= new Date()
-                      ? "This date has passed. Applications start when you open the cycle."
+                      ? "This date has passed, which is fine. Applications start when you open the cycle."
                       : null}
                   </FieldHint>
                 </div>
                 <div className="grid gap-1.5">
-                  <Label htmlFor="cycle-closes-at">Closes at ({browserTimeZone})</Label>
+                  <Label htmlFor="cycle-closes-at">Applications close</Label>
                   <Input id="cycle-closes-at" name="closesAt" type="datetime-local" required />
                 </div>
               </div>
               <div className="grid gap-1.5">
-                <Label htmlFor="committee-limit">Maximum committees per applicant</Label>
+                <Label htmlFor="committee-limit">Most committees one student can apply to</Label>
                 <Input
                   id="committee-limit"
                   name="committeeLimit"
@@ -456,178 +463,50 @@ function RecruitmentSetupPage() {
                   placeholder="No limit"
                   aria-describedby="committee-limit-hint"
                 />
-                <FieldHint id="committee-limit-hint">Leave blank for no limit.</FieldHint>
+                <FieldHint id="committee-limit-hint">Leave this empty for no limit.</FieldHint>
               </div>
               <FieldHint>
-                Applicants can apply only during these dates once the cycle is open.
+                Students can only apply between these dates, and only after you open the cycle.
+                Times are in your own time zone ({browserTimeZone}).
               </FieldHint>
-              <Button type="submit" disabled={createCycle.isPending}>
-                {createCycle.isPending ? "Creating…" : "Create draft cycle"}
+              <Button type="submit" className="justify-self-start" disabled={createCycle.isPending}>
+                {createCycle.isPending ? "Creating…" : "Create this cycle"}
               </Button>
             </form>
-          </CardContent>
-        </Card>
+          </details>
+        </section>
 
-        <Card className="mt-5 overflow-hidden rounded-2xl border-border shadow-sm">
-          <div className="h-1 bg-primary/70" />
-          <CardHeader>
-            <CardTitle id="committees">Committees and directors</CardTitle>
-            <CardDescription>
-              Add committees as drafts. Publish application forms and rubrics before scheduling.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            {access.data?.canAssignDirectors ? (
-              <div className="mb-5 space-y-3">
-                <Button
-                  type="button"
-                  variant="outline"
-                  disabled={governance.isFetching}
-                  onClick={() => void governance.refetch()}
-                >
-                  {governance.isFetching ? "Checking governance..." : "Check ScottyLabs governance"}
-                </Button>
-                {governance.isError ? (
-                  <p role="alert">
-                    Governance unavailable. You can still add committees and assign directors
-                    manually.
-                  </p>
-                ) : null}
-                {suggestions ? (
-                  <div role="status" className="rounded-lg border p-4 text-sm">
-                    <p>
-                      Director of ScottyLabs: {suggestions.director}. Saved preferences take
-                      priority. Confirm each appointment below to grant access.
-                    </p>
-                    <ul className="divide-y">
-                      {suggestions.committees.map((entry) => (
-                        <li
-                          key={entry.slug}
-                          className="flex flex-wrap items-center justify-between gap-3 py-2"
-                        >
-                          <span>
-                            {entry.name} / {entry.andrewId}
-                          </span>
-                          {teams.data?.some((team) => team.slug === entry.slug) ? null : (
-                            <Button
-                              type="button"
-                              variant="outline"
-                              disabled={createTeam.isPending}
-                              onClick={() =>
-                                createTeam.mutate({ body: { slug: entry.slug, name: entry.name } })
-                              }
-                            >
-                              Add {entry.name}
-                            </Button>
-                          )}
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                ) : null}
-              </div>
-            ) : null}
-            <details className="mb-5" open={teams.data?.length === 0}>
-              <summary className="cursor-pointer font-medium">
-                Register a new committee manually
-              </summary>
-              <form
-                className="grid gap-4"
-                onSubmit={(event) => {
-                  event.preventDefault();
-                  const data = new FormData(event.currentTarget);
-                  const submittedForm = event.currentTarget;
-                  createTeam.mutate(
-                    {
-                      body: {
-                        name: field(data, "name"),
-                        slug: field(data, "slug"),
-                        description: field(data, "description") || null,
-                        parentTeamId: null,
-                      },
-                    },
-                    { onSuccess: () => submittedForm.reset() },
-                  );
-                }}
-              >
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <div className="grid gap-1.5">
-                    <Label htmlFor="team-name">Committee name</Label>
-                    <Input id="team-name" name="name" required placeholder="Design" />
-                  </div>
-                  <div className="grid gap-1.5">
-                    <Label htmlFor="team-slug">Short name for links</Label>
-                    <Input
-                      id="team-slug"
-                      name="slug"
-                      required
-                      pattern="[a-z0-9]+(?:-[a-z0-9]+)*"
-                      placeholder="design"
-                      title="Lowercase letters, numbers and hyphens"
-                      aria-describedby="team-slug-hint"
-                    />
-                    <FieldHint id="team-slug-hint">
-                      Lowercase letters, numbers and hyphens. Each committee needs its own.
-                    </FieldHint>
-                  </div>
-                </div>
-                <div className="grid gap-1.5">
-                  <Label htmlFor="team-description">Description</Label>
-                  <Textarea
-                    id="team-description"
-                    name="description"
-                    placeholder="What this committee works on."
-                  />
-                </div>
-                <Button type="submit" variant="outline" disabled={createTeam.isPending}>
-                  {createTeam.isPending ? "Adding…" : "Add committee"}
-                </Button>
-              </form>
-            </details>
-            <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)]">
-              <div className="grid gap-1.5">
-                <Label htmlFor="selected-cycle">Select a cycle</Label>
-                <Select
-                  id="selected-cycle"
-                  disabled={addingOpenings}
-                  value={selectedCycleId}
-                  onChange={(event) => {
-                    setConfirmCycleStatus(null);
-                    setConfirmOpeningId(null);
-                    setSelectedCycleId(event.target.value);
-                  }}
-                >
-                  <option value="">Choose a cycle</option>
-                  {cycles.data?.map((cycle) => (
-                    <option key={cycle.id} value={cycle.id}>
-                      {cycle.name} · {cycle.status.replaceAll("_", " ")}
-                    </option>
-                  ))}
-                </Select>
+        {selectedCycle === undefined ? null : (
+          <>
+            <div className="mt-8">
+              <h2 className="text-2xl font-semibold">{selectedCycle.name}</h2>
+              <p className="mt-1 mb-3 text-sm text-muted-foreground">
+                {selectedCycle.maxCommitteesPerApplicant === null
+                  ? "Each student can apply to any number of committees."
+                  : `Each student can apply to at most ${selectedCycle.maxCommitteesPerApplicant} committee${selectedCycle.maxCommitteesPerApplicant === 1 ? "" : "s"}.`}
+              </p>
+              <CycleSteps status={selectedCycle.status} />
+            </div>
 
-                {selectedCycle && (
-                  <p className="text-sm text-muted-foreground">
-                    Committee limit per applicant:{" "}
-                    {selectedCycle.maxCommitteesPerApplicant ?? "No limit"}
-                  </p>
-                )}
-              </div>
-              {selectedCycleId !== "" && selectedCycle !== undefined ? (
-                isArchived ? (
-                  <p className="self-end rounded-xl border border-warning-border bg-warning-subtle p-3 text-sm leading-6 text-warning">
-                    This cycle is archived. Its setup is read-only.
-                  </p>
-                ) : selectedCycle.isSandbox ? (
-                  <p className="self-end rounded-xl border border-border bg-accent p-3 text-sm leading-6">
-                    This is the test cycle, where everybody is made up.{" "}
-                    <Link
-                      to="/admin/test-cycle"
-                      className="font-medium text-primary underline underline-offset-4"
-                    >
-                      Change its date, try a role or start over
-                    </Link>
-                  </p>
-                ) : (
+            <SetupStep
+              number={1}
+              title="Choose the committees"
+              explains="Pick every committee that’s recruiting this time."
+            >
+              {isArchived ? (
+                <p className="text-sm">This cycle is archived, so nothing in it can change.</p>
+              ) : selectedCycle.isSandbox ? (
+                <p className="text-sm leading-6">
+                  This is the test cycle, where everybody is made up.{" "}
+                  <Link
+                    to="/admin/test-cycle"
+                    className="font-medium text-primary underline underline-offset-4"
+                  >
+                    Change its date, try a role or start over
+                  </Link>
+                </p>
+              ) : (
+                <div className="grid gap-5">
                   <form
                     key={selectedCycleId}
                     className="grid gap-3"
@@ -654,16 +533,16 @@ function RecruitmentSetupPage() {
                         const failed = results.filter((r) => r.status === "rejected").length;
                         if (failed)
                           toast.error(
-                            `Could not add ${failed} of ${ids.length} openings. Check the list and retry.`,
+                            `Could not add ${failed} of ${ids.length} committees. Check the list and try again.`,
                           );
-                        else toast.success("Committees added as drafts.");
+                        else toast.success("Committees added.");
                       } finally {
                         setAddingOpenings(false);
                       }
                     }}
                   >
                     <fieldset disabled={!openings.data || addingOpenings}>
-                      <legend className="mb-2 text-sm font-medium">Participating committees</legend>
+                      <legend className="mb-2 text-sm font-medium">Committees taking part</legend>
                       <div className="grid gap-2 sm:grid-cols-2">
                         {teams.data?.map((team) => {
                           const included = openings.data?.some((o) => o.teamId === team.id);
@@ -694,22 +573,118 @@ function RecruitmentSetupPage() {
                       {addingOpenings ? "Adding..." : "Add selected committees"}
                     </Button>
                   </form>
-                )
-              ) : null}
-            </div>
+                  <details open={teams.data?.length === 0}>
+                    <summary className="cursor-pointer font-medium">
+                      Add a committee that isn’t listed
+                    </summary>
+                    <form
+                      className="grid gap-4"
+                      onSubmit={(event) => {
+                        event.preventDefault();
+                        const data = new FormData(event.currentTarget);
+                        const submittedForm = event.currentTarget;
+                        createTeam.mutate(
+                          {
+                            body: {
+                              name: field(data, "name"),
+                              // The address of its application page. Nobody needs to see or type it.
+                              slug: cycleSlug(field(data, "name")),
+                              description: field(data, "description") || null,
+                              parentTeamId: null,
+                            },
+                          },
+                          { onSuccess: () => submittedForm.reset() },
+                        );
+                      }}
+                    >
+                      <div className="grid gap-4 sm:grid-cols-2">
+                        <div className="grid gap-1.5">
+                          <Label htmlFor="team-name">Committee name</Label>
+                          <Input id="team-name" name="name" required placeholder="Design" />
+                        </div>
+                      </div>
+                      <div className="grid gap-1.5">
+                        <Label htmlFor="team-description">Description</Label>
+                        <Textarea
+                          id="team-description"
+                          name="description"
+                          placeholder="What this committee works on."
+                        />
+                      </div>
+                      <Button type="submit" variant="outline" disabled={createTeam.isPending}>
+                        {createTeam.isPending ? "Adding…" : "Add committee"}
+                      </Button>
+                    </form>
+                  </details>
+                  {access.data?.canAssignDirectors ? (
+                    <div className="space-y-3">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        disabled={governance.isFetching}
+                        onClick={() => void governance.refetch()}
+                      >
+                        {governance.isFetching ? "Looking…" : "Look up the official committee list"}
+                      </Button>
+                      {governance.isError ? (
+                        <p role="alert">
+                          The official list isn’t available right now. You can still add committees
+                          and directors yourself.
+                        </p>
+                      ) : null}
+                      {suggestions ? (
+                        <div role="status" className="rounded-lg border p-4 text-sm">
+                          <p>
+                            These come from ScottyLabs’ own records. Director of ScottyLabs:{" "}
+                            {suggestions.director}. Nobody gets access until you confirm them in
+                            step 2.
+                          </p>
+                          <ul className="divide-y">
+                            {suggestions.committees.map((entry) => (
+                              <li
+                                key={entry.slug}
+                                className="flex flex-wrap items-center justify-between gap-3 py-2"
+                              >
+                                <span>
+                                  {entry.name}, directed by {entry.andrewId}
+                                </span>
+                                {teams.data?.some((team) => team.slug === entry.slug) ? null : (
+                                  <Button
+                                    type="button"
+                                    variant="outline"
+                                    disabled={createTeam.isPending}
+                                    onClick={() =>
+                                      createTeam.mutate({
+                                        body: { slug: entry.slug, name: entry.name },
+                                      })
+                                    }
+                                  >
+                                    Add {entry.name}
+                                  </Button>
+                                )}
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      ) : null}
+                    </div>
+                  ) : null}
+                </div>
+              )}
+            </SetupStep>
 
-            {selectedCycle && openings.data?.length ? (
-              <section
-                id="directors"
-                aria-labelledby="directors-title"
-                className="mt-6 space-y-4 rounded-xl border bg-background p-5"
-              >
-                <h3 id="directors-title" className="text-xl font-semibold">
-                  Assign a committee director
-                </h3>
-                {!access.data?.canAssignDirectors ? (
+            <SetupStep
+              number={2}
+              title="Choose each committee’s director"
+              explains="Directors write their committee’s questions, choose reviewers and make decisions."
+            >
+              <div id="directors">
+                {!openings.data?.length ? (
+                  <p className="text-sm text-muted-foreground">Add a committee first.</p>
+                ) : !access.data?.canAssignDirectors ? (
                   <p className="text-sm">
-                    Only a Recruit organization administrator can appoint committee directors.
+                    Only the Director of ScottyLabs and the people running Recruit can choose
+                    directors.
                   </p>
                 ) : (
                   <DirectorPicker
@@ -730,187 +705,158 @@ function RecruitmentSetupPage() {
                     writable={!isArchived}
                   />
                 )}
-              </section>
-            ) : null}
-            <RubricList cycleId={selectedCycleId} openings={openings.data ?? []} />
-            {selectedCycleId === "" ? null : (
-              <DeleteCycle
-                key={selectedCycleId}
-                cycleId={selectedCycleId}
-                onDeleted={() => {
-                  setConfirmCycleStatus(null);
-                  setConfirmOpeningId(null);
-                  setSelectedCycleId("");
-                  void cycles.refetch();
-                  void access.refetch();
-                }}
-              />
-            )}
-            {selectedCycleId === "" ? (
-              <p className="mt-5 text-sm text-muted-foreground">
-                Choose a cycle to see its openings and add committees.
-              </p>
-            ) : openings.isPending ? (
-              <Skeleton className="mt-5 h-20 w-full" />
-            ) : openings.isError ? (
-              <p className="mt-5 rounded-xl border border-warning-border bg-warning-subtle p-3 text-sm text-warning">
-                You do not have access to openings in this cycle, or they could not be loaded.
-              </p>
-            ) : openings.data?.length === 0 ? (
-              <p className="mt-5 rounded-xl border border-dashed border-border p-5 text-sm text-muted-foreground">
-                No openings yet. Add one for a committee above and it will stay a draft until an
-                authorized director opens it.
-              </p>
-            ) : (
-              <>
-                {selectedCycle !== undefined &&
-                !isArchived &&
-                nextCycleStatus(selectedCycle.status) !== null ? (
-                  <div className="mt-5 rounded-xl border border-border bg-accent p-4">
-                    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                      <div>
-                        <p className="text-sm font-semibold text-foreground">Cycle status</p>
-                        <p className="mt-1 text-sm text-muted-foreground">
-                          Current: {selectedCycle.status.replaceAll("_", " ")}
-                        </p>
-                      </div>
-                      {confirmCycleStatus === null ? (
-                        <Button
-                          variant="outline"
-                          onClick={() =>
-                            setConfirmCycleStatus(nextCycleStatus(selectedCycle.status))
-                          }
+              </div>
+            </SetupStep>
+
+            <SetupStep
+              number={3}
+              title="Get questions and rubrics ready"
+              explains="You need shared questions for everyone, and each committee needs its own questions and rubric. Each one has to be published."
+            >
+              <Link
+                to="/admin/cycles/$cycleId/forms"
+                params={{ cycleId: selectedCycleId }}
+                className={cn(buttonVariants({ variant: "outline" }))}
+              >
+                Open questions and rubrics
+              </Link>
+            </SetupStep>
+
+            <SetupStep
+              number={4}
+              title="Open and close applications"
+              explains="Schedule the cycle, open each committee on the day, then open the cycle."
+            >
+              {openings.isPending ? (
+                <Skeleton className="h-20 w-full" />
+              ) : openings.isError ? (
+                <p className="text-sm text-warning">
+                  The committees didn’t load. Refresh the page to try again.
+                </p>
+              ) : openings.data.length === 0 ? (
+                <p className="text-sm text-muted-foreground">Add a committee first.</p>
+              ) : (
+                <>
+                  <NextStep
+                    status={selectedCycle.status}
+                    cycleId={selectedCycleId}
+                    confirming={confirmCycleStatus !== null}
+                    pending={transitionCycle.isPending}
+                    onAsk={(to) => setConfirmCycleStatus(to)}
+                    onConfirm={(status) =>
+                      transitionCycle.mutate({
+                        params: { path: { cycleId: selectedCycleId } },
+                        body: { status },
+                      })
+                    }
+                  />
+                  <ul className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                    {openings.data?.map((opening) => {
+                      const nextStatus =
+                        opening.status === "draft"
+                          ? "open"
+                          : opening.status === "open"
+                            ? "closed"
+                            : null;
+                      return (
+                        <li
+                          key={opening.openingId}
+                          className="rounded-xl border border-border bg-card p-4"
                         >
-                          Review next step
-                        </Button>
-                      ) : (
-                        <div className="rounded-lg border border-border bg-card p-3 sm:max-w-md">
-                          <p className="text-sm text-foreground">
-                            Move this cycle from{" "}
-                            <strong>{selectedCycle.status.replaceAll("_", " ")}</strong> to{" "}
-                            <strong>{confirmCycleStatus.replaceAll("_", " ")}</strong>?
-                          </p>
-                          <p className="mt-1 text-xs leading-5 text-muted-foreground">
-                            This action is checked and recorded in the audit log. Server time
-                            controls opening dates.
-                          </p>
-                          <div className="mt-3 flex gap-2">
-                            <Button
-                              size="sm"
-                              disabled={transitionCycle.isPending}
-                              onClick={() =>
-                                transitionCycle.mutate({
-                                  params: { path: { cycleId: selectedCycleId } },
-                                  body: {
-                                    status: confirmCycleStatus as
-                                      | "scheduled"
-                                      | "open"
-                                      | "closed"
-                                      | "reviewing"
-                                      | "archived",
-                                  },
-                                })
-                              }
-                            >
-                              {transitionCycle.isPending ? "Updating…" : "Confirm transition"}
-                            </Button>
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              onClick={() => setConfirmCycleStatus(null)}
-                            >
-                              Cancel
-                            </Button>
+                          <div className="flex items-start justify-between gap-4">
+                            <div>
+                              <p className="font-semibold text-foreground">{opening.teamName}</p>
+                            </div>
+                            <Badge variant={opening.status === "open" ? "success" : "muted"}>
+                              {opening.status === "draft"
+                                ? "Not open yet"
+                                : opening.status === "open"
+                                  ? "Open"
+                                  : "Closed"}
+                            </Badge>
                           </div>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                ) : null}
-                <ul className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-                  {openings.data?.map((opening) => {
-                    const nextStatus =
-                      opening.status === "draft"
-                        ? "open"
-                        : opening.status === "open"
-                          ? "closed"
-                          : null;
-                    return (
-                      <li
-                        key={opening.openingId}
-                        className="rounded-xl border border-border bg-card p-4"
-                      >
-                        <div className="flex items-start justify-between gap-4">
-                          <div>
-                            <p className="font-semibold text-foreground">{opening.teamName}</p>
-                            <p className="mt-1 text-xs text-muted-foreground">
-                              /{opening.teamSlug}
-                            </p>
-                          </div>
-                          <Badge variant={opening.status === "open" ? "success" : "muted"}>
-                            {opening.status.replaceAll("_", " ")}
-                          </Badge>
-                        </div>
-                        {nextStatus !== null && !isArchived ? (
-                          <div className="mt-4 border-t border-border pt-3">
-                            {confirmOpeningId === opening.openingId ? (
-                              <div>
-                                <p className="text-xs leading-5 text-muted-foreground">
-                                  {nextStatus === "open"
-                                    ? "Opening makes this committee visible to applicants when the cycle is open. A published form and server-approved dates are required."
-                                    : "Closing stops new applications for this committee."}
-                                </p>
-                                <div className="mt-2 flex gap-2">
-                                  <Button
-                                    size="sm"
-                                    disabled={transitionOpening.isPending}
-                                    onClick={() =>
-                                      transitionOpening.mutate({
-                                        params: {
-                                          path: {
-                                            cycleId: selectedCycleId,
-                                            openingId: opening.openingId,
+                          {nextStatus !== null && !isArchived ? (
+                            <div className="mt-4 border-t border-border pt-3">
+                              {confirmOpeningId === opening.openingId ? (
+                                <div>
+                                  <p className="text-xs leading-5 text-muted-foreground">
+                                    {nextStatus === "open"
+                                      ? "Students can apply to this committee as soon as the cycle is open. Its questions and rubric have to be published first."
+                                      : "Nobody else can apply to this committee, and you can’t reopen it."}
+                                  </p>
+                                  <div className="mt-2 flex gap-2">
+                                    <Button
+                                      size="sm"
+                                      disabled={transitionOpening.isPending}
+                                      onClick={() =>
+                                        transitionOpening.mutate({
+                                          params: {
+                                            path: {
+                                              cycleId: selectedCycleId,
+                                              openingId: opening.openingId,
+                                            },
                                           },
-                                        },
-                                        body: { status: nextStatus },
-                                      })
-                                    }
-                                  >
-                                    {transitionOpening.isPending ? "Updating…" : "Confirm"}
-                                  </Button>
-                                  <Button
-                                    size="sm"
-                                    variant="ghost"
-                                    onClick={() => setConfirmOpeningId(null)}
-                                  >
-                                    Cancel
-                                  </Button>
+                                          body: { status: nextStatus },
+                                        })
+                                      }
+                                    >
+                                      {transitionOpening.isPending
+                                        ? "Saving…"
+                                        : nextStatus === "open"
+                                          ? "Yes, open it"
+                                          : "Yes, close it"}
+                                    </Button>
+                                    <Button
+                                      size="sm"
+                                      variant="ghost"
+                                      onClick={() => setConfirmOpeningId(null)}
+                                    >
+                                      Cancel
+                                    </Button>
+                                  </div>
                                 </div>
-                              </div>
-                            ) : (
-                              <Button
-                                size="sm"
-                                variant="outline"
-                                disabled={
-                                  nextStatus === "open" &&
-                                  selectedCycle?.status !== "scheduled" &&
-                                  selectedCycle?.status !== "open"
-                                }
-                                onClick={() => setConfirmOpeningId(opening.openingId)}
-                              >
-                                {nextStatus === "open" ? "Review opening" : "Review close"}
-                              </Button>
-                            )}
-                          </div>
-                        ) : null}
-                      </li>
-                    );
-                  })}
-                </ul>
-              </>
-            )}
-          </CardContent>
-        </Card>
+                              ) : (
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  disabled={
+                                    nextStatus === "open" &&
+                                    selectedCycle?.status !== "scheduled" &&
+                                    selectedCycle?.status !== "open"
+                                  }
+                                  onClick={() => setConfirmOpeningId(opening.openingId)}
+                                >
+                                  {nextStatus === "open" ? "Open" : "Close"}
+                                  <span className="sr-only"> {opening.teamName}</span>
+                                </Button>
+                              )}
+                              {selectedCycle.status === "draft" ? (
+                                <p className="mt-2 text-xs text-muted-foreground">
+                                  You can open this once the cycle is scheduled.
+                                </p>
+                              ) : null}
+                            </div>
+                          ) : null}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </>
+              )}
+            </SetupStep>
+            <DeleteCycle
+              key={selectedCycleId}
+              cycleId={selectedCycleId}
+              onDeleted={() => {
+                setConfirmCycleStatus(null);
+                setConfirmOpeningId(null);
+                setSelectedCycleId("");
+                void cycles.refetch();
+                void access.refetch();
+              }}
+            />
+          </>
+        )}
 
         {access.data?.canAssignDirectors ? (
           <div className="mt-5 rounded-xl border bg-card p-5">
@@ -923,19 +869,14 @@ function RecruitmentSetupPage() {
 
         {seesLeadership ? (
           <details className="mt-5 rounded-xl border bg-card p-5">
-            <summary className="cursor-pointer font-medium">
-              Organization settings and leadership roster
-            </summary>
+            <summary className="cursor-pointer font-medium">Leadership and saved directors</summary>
             <Card className="overflow-hidden rounded-2xl border-border shadow-sm">
               <div className="h-1 bg-primary/70" />
               <CardHeader>
-                <CardTitle>Saved director suggestions</CardTitle>
+                <CardTitle>Saved directors</CardTitle>
                 <CardDescription>
-                  These optional Andrew IDs prefill the director search. Confirm each director under{" "}
-                  <a className="underline" href="#directors">
-                    cycle appointments
-                  </a>{" "}
-                  to grant access.
+                  Save who usually directs each committee, and step 2 fills them in for you. This
+                  doesn’t give anyone access.
                 </CardDescription>
               </CardHeader>
               <CardContent>
@@ -991,7 +932,7 @@ function RecruitmentSetupPage() {
             </Card>
             <Card className="mt-5 rounded-2xl">
               <CardHeader>
-                <CardTitle>Leadership directory</CardTitle>
+                <CardTitle>Leadership</CardTitle>
                 <CardDescription>
                   Senior Advisory Board members can open and score submissions across all seven
                   committees. Committee directors are appointed per cycle. Other titles are for
@@ -1098,7 +1039,7 @@ function RecruitmentSetupPage() {
                                         row.name +
                                         " from " +
                                         section +
-                                        "? Existing cycle grants and assignments are managed separately.",
+                                        "? This doesn’t change access they already have.",
                                     )
                                   )
                                     removeLeader.mutate({
@@ -1153,7 +1094,7 @@ function RecruitmentSetupPage() {
                       });
                     }}
                   >
-                    <Label htmlFor="directory-import">Roster entries</Label>
+                    <Label htmlFor="directory-import">People to add or update</Label>
                     <p className="text-sm">
                       One person per line. Use Section | Position | Full name | Andrew ID. Existing
                       entries with the same section and ID will be updated.
@@ -1166,7 +1107,7 @@ function RecruitmentSetupPage() {
                       onChange={(e) => setDraft(e.target.value)}
                     />
                     <Button type="submit" disabled={!draft.trim() || saveLeaders.isPending}>
-                      Save roster
+                      Save these people
                     </Button>
                   </form>
                 </details>
@@ -1176,5 +1117,96 @@ function RecruitmentSetupPage() {
         ) : null}
       </div>
     </main>
+  );
+}
+
+function SetupStep({
+  number,
+  title,
+  explains,
+  children,
+}: {
+  number: number;
+  title: string;
+  explains: string;
+  children: React.ReactNode;
+}) {
+  const id = `setup-step-${number}`;
+  return (
+    <section aria-labelledby={id} className="mt-5 rounded-2xl border bg-card p-5 sm:p-6">
+      <div className="flex gap-3">
+        <span
+          aria-hidden="true"
+          className="grid size-8 shrink-0 place-items-center rounded-full bg-accent font-semibold text-primary"
+        >
+          {number}
+        </span>
+        <div>
+          <h3 id={id} className="text-lg font-semibold">
+            {title}
+          </h3>
+          <p className="mt-0.5 max-w-[62ch] text-sm leading-6 text-muted-foreground">{explains}</p>
+        </div>
+      </div>
+      <div className="mt-4">{children}</div>
+    </section>
+  );
+}
+
+/** The one thing that moves a cycle on, and what it will do, before anybody does it. */
+function NextStep({
+  status,
+  cycleId,
+  confirming,
+  pending,
+  onAsk,
+  onConfirm,
+}: {
+  status: string;
+  cycleId: string;
+  confirming: boolean;
+  pending: boolean;
+  onAsk: (to: NextStatus | null) => void;
+  onConfirm: (to: NextStatus) => void;
+}) {
+  const next = CYCLE_STAGES[status]?.next;
+  return (
+    <div className="rounded-xl bg-accent p-4 text-sm">
+      <p>
+        Right now: <strong>{cycleStatusName(status)}</strong>
+      </p>
+      {status === "reviewing" ? (
+        <p className="mt-1 max-w-[62ch] leading-6">
+          When every committee has made its decisions, send out the results from the{" "}
+          <Link to="/admin" className="font-medium text-primary underline underline-offset-4">
+            Committees page
+          </Link>
+          .
+        </p>
+      ) : null}
+      {next ? (
+        <>
+          <p className="mt-1 max-w-[62ch] leading-6">
+            Next step: <strong>{next.button.toLowerCase()}</strong>. {next.means}
+          </p>
+          <div className="mt-3 flex flex-wrap gap-2" key={cycleId}>
+            {confirming ? (
+              <>
+                <Button disabled={pending} onClick={() => onConfirm(next.to)}>
+                  {pending ? "Saving…" : `Yes, ${next.button.toLowerCase()}`}
+                </Button>
+                <Button variant="ghost" onClick={() => onAsk(null)}>
+                  Not yet
+                </Button>
+              </>
+            ) : (
+              <Button variant="outline" onClick={() => onAsk(next.to)}>
+                {next.button}…
+              </Button>
+            )}
+          </div>
+        </>
+      ) : null}
+    </div>
   );
 }

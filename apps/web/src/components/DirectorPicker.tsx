@@ -24,7 +24,7 @@ export function DirectorPicker({ defaults = [], cycle, openings, writable }: Pro
   const grant = $api.useMutation("post", "/grants", {
     onSuccess: (_, request) => {
       void roster.refetch();
-      toast.success("Director access granted to " + request.body.userId + ".");
+      toast.success(request.body.userId + " is now a director.");
       clear();
     },
   });
@@ -69,9 +69,8 @@ export function DirectorPicker({ defaults = [], cycle, openings, writable }: Pro
             lookup.mutate({ body: { cycleId: cycle.id, teamId, query: query.trim() } });
           }}
         >
-          <p className="text-sm text-muted-foreground">
-            Directors can publish questions and manage applicants for their committee in{" "}
-            {cycle.name}. Each person must sign in to Recruit once.
+          <p className="mt-4 text-sm text-muted-foreground">
+            Someone has to sign in to Recruit once before you can choose them.
           </p>
           <fieldset
             disabled={grant.isPending || lookup.isPending}

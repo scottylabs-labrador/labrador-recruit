@@ -49,7 +49,7 @@ function ReviewQueuePage() {
   }
 
   if (surfaces.isError) {
-    return <QueueMessage title="Review queue unavailable" text="Refresh the page to try again." />;
+    return <QueueMessage title="Your reviews didn’t load" text="Refresh the page to try again." />;
   }
 
   if (cycles.length === 0 && surfaces.data?.boardReviewer) {
@@ -63,32 +63,45 @@ function ReviewQueuePage() {
   if (cycles.length === 0) {
     return (
       <QueueMessage
-        title="No review cycles assigned"
-        text="A recruitment administrator needs to grant you access to a cycle before reviews appear here."
+        title="Nothing to review yet"
+        text="Applications show up here once a committee director asks you to read them."
       />
     );
   }
 
   const list = assignments.data ?? [];
-  const completed = list.filter((item) => item.reviewStatus === "submitted").length;
+  const isDone = (item: (typeof list)[number]) => item.reviewStatus === "submitted";
+  const completed = list.filter(isDone).length;
+  // Names are hidden from reviewers, so a number is all there is to tell two apart. The server
+  // lists them oldest first, which keeps each one's number the same when more are added.
+  const numbers = new Map<string, number>();
+  const perTeam = new Map<string, number>();
+  for (const item of list) {
+    const next = (perTeam.get(item.teamName) ?? 0) + 1;
+    perTeam.set(item.teamName, next);
+    numbers.set(item.assignmentId, next);
+  }
+  // What is left comes first, so the next thing to do is always at the top.
+  const ordered = [...list.filter((item) => !isDone(item)), ...list.filter(isDone)];
 
   return (
     <main className="mx-auto w-full max-w-[1100px] px-4 py-8 sm:px-6 sm:py-12">
       <header className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
         <div className="chapter review">
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">
-            ScottyLabs Recruit
-          </p>
-          <h1 className="mt-2 text-3xl font-semibold tracking-tight text-foreground">
-            Your reviews
-          </h1>
+          <h1 className="text-3xl font-semibold tracking-tight text-foreground">Your reviews</h1>
           <p className="mt-2 text-sm leading-6 text-muted-foreground">
-            Read each application and enter your own assessment. Other reviews stay hidden until you
-            submit yours.
+            Read each application and score it on your own. Reviewers never see each other’s scores.
           </p>
+          <Link
+            to="/help/$role"
+            params={{ role: "reviewer" }}
+            className="mt-3 inline-block text-sm font-medium text-primary underline underline-offset-4"
+          >
+            How reviewing works
+          </Link>
         </div>
         <label className="flex flex-col gap-1.5 text-sm font-medium text-foreground">
-          <span>Recruitment cycle</span>
+          <span>Cycle</span>
           <select
             value={activeCycle?.id ?? ""}
             onChange={(event) =>
@@ -146,8 +159,8 @@ function ReviewQueuePage() {
           role="alert"
           className="mt-6 rounded-xl border border-danger-border bg-danger-subtle p-4 text-sm text-danger"
         >
-          Could not load assignments for this cycle. Refresh the page or contact your recruitment
-          administrator.
+          Your reviews didn’t load. Refresh the page, and tell your committee director if it keeps
+          happening.
         </p>
       ) : list.length === 0 ? (
         <div className="mt-6 rounded-2xl border border-dashed border-border bg-card p-6">
@@ -157,42 +170,13 @@ function ReviewQueuePage() {
           <p className="mt-2 text-sm text-muted-foreground">
             {board
               ? "Choose an application above."
-              : "New assignments will appear here when they are ready."}
+              : "Applications show up here once a committee director asks you to read them."}
           </p>
         </div>
       ) : (
         <>
-          {completed > 0 && (
-            <section className="mt-6 rounded-xl border bg-card p-5">
-              <h2 className="font-semibold">Your submitted scores</h2>
-              <p className="mt-1 text-sm text-muted-foreground">
-                These weighted scores reflect only your own reviews. Open a review to see the
-                individual scores.
-              </p>
-              <ol className="mt-3 divide-y">
-                {list
-                  .filter((item) => item.ranking)
-                  .map((item) => (
-                    <li key={item.assignmentId}>
-                      <Link
-                        to="/review/$assignmentId"
-                        params={{ assignmentId: item.assignmentId }}
-                        search={{ cycleId: activeCycle!.id }}
-                        className="flex flex-wrap items-center justify-between gap-2 py-3 text-sm hover:underline"
-                      >
-                        <span>
-                          {item.teamName} ? Rubric v{item.ranking!.rubricVersion} ? Review{" "}
-                          {item.assignmentId.slice(0, 8)}
-                        </span>
-                        <strong>Score {item.ranking!.score}</strong>
-                      </Link>
-                    </li>
-                  ))}
-              </ol>
-            </section>
-          )}
           <ul className="mt-6 grid gap-3">
-            {list.map((assignment) => (
+            {ordered.map((assignment) => (
               <li key={assignment.assignmentId}>
                 <Link
                   to="/review/$assignmentId"
@@ -202,18 +186,19 @@ function ReviewQueuePage() {
                 >
                   <span>
                     <span className="block font-semibold text-foreground group-hover:text-primary-strong">
-                      {assignment.teamName} application
+                      {assignment.teamName} application {numbers.get(assignment.assignmentId)}
                     </span>
                     <span className="mt-1 block text-sm text-muted-foreground">
                       Assigned {new Date(assignment.assignedAt).toLocaleDateString()}
+                      {assignment.ranking ? <> · You scored it {assignment.ranking.score}</> : null}
                     </span>
                   </span>
                   <span className="inline-flex items-center gap-2 text-sm font-medium text-primary-strong">
                     {assignment.reviewStatus === "submitted"
-                      ? "Review submitted"
+                      ? "Done"
                       : assignment.reviewStatus === "draft"
-                        ? "Continue review"
-                        : "Start review"}
+                        ? "Finish this review"
+                        : "Start this review"}
                     <span aria-hidden="true">&rarr;</span>
                   </span>
                 </Link>

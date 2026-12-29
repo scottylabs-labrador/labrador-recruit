@@ -1,4 +1,4 @@
-import { permissionGrant, recruitmentCycle } from "@recruit/db/schema";
+import { permissionGrant, recruitmentCycle, team } from "@recruit/db/schema";
 import request from "supertest";
 import { describe, expect, it } from "vitest";
 
@@ -31,6 +31,35 @@ describe("GET /v1/me", () => {
     });
     expect(response.body).not.toHaveProperty("role");
     expect(response.body).not.toHaveProperty("grants");
+  });
+
+  it("says when somebody only reviews, until they hold any other role", async () => {
+    const person = await seedApplicant("surface-reviewer");
+    const cycleId = await createCycle("surface-review", "Spring 2028", person.andrewId);
+    const now = new Date();
+    const [reviewed] = await testDb
+      .insert(team)
+      .values({ slug: "surface-team", name: "Surface team", createdAt: now, updatedAt: now })
+      .returning({ id: team.id });
+    const grant = (role: "reviewer" | "question_editor") =>
+      testDb.insert(permissionGrant).values({
+        userId: person.andrewId,
+        role,
+        scope: "team",
+        teamId: reviewed!.id,
+        cycleId,
+        grantedBy: person.andrewId,
+        createdAt: now,
+      });
+
+    await grant("reviewer");
+    const before = await request(app).get("/v1/me").set(person.headers);
+    expect(before.body).toMatchObject({ staff: true, reviewerOnly: true });
+
+    await grant("question_editor");
+    const after = await request(app).get("/v1/me").set(person.headers);
+    expect(after.body.staff).toBe(true);
+    expect(after.body).not.toHaveProperty("reviewerOnly");
   });
 
   it("shows the staff surface only while a staff grant is live", async () => {

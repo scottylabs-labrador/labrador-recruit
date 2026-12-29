@@ -21,7 +21,7 @@ describe("staff workspace landing", () => {
 
     await renderApp("/admin");
 
-    expect(await screen.findByRole("heading", { name: "Staff workspace" })).toBeDefined();
+    expect(await screen.findByRole("heading", { name: "Committees" })).toBeDefined();
     expect(screen.getByRole("link", { name: /Spring 2027/ }).getAttribute("href")).toBe(
       "/admin/cycles/cycle-spring/forms",
     );
@@ -38,7 +38,7 @@ describe("staff workspace landing", () => {
 
     await renderApp("/admin");
 
-    expect(await screen.findByText(/No staff cycles are available yet/)).toBeDefined();
-    expect(screen.getByRole("link", { name: "Open recruitment setup" })).toBeDefined();
+    expect(await screen.findByText(/Nothing here yet/)).toBeDefined();
+    expect(screen.getByRole("link", { name: "Set up a cycle" })).toBeDefined();
   });
 });

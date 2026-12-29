@@ -18,20 +18,20 @@ test("a new organization admin appoints a director who publishes a committee que
   page.on("dialog", async (dialog) => {
     await dialog.accept();
   });
-  await click("Enable organization access");
-  await expect(page.getByRole("button", { name: "Enable organization access" })).toHaveCount(0);
+  await click("Run Recruit");
+  await expect(page.getByRole("button", { name: "Run Recruit" })).toHaveCount(0);
   await page.getByLabel("Semester").selectOption("Spring");
   await page.getByLabel("Year").fill("2090");
-  await expect(page.getByLabel("Maximum committees per applicant")).toHaveValue("");
-  await page.getByLabel("Maximum committees per applicant").fill("2");
+  const limit = page.getByLabel("Most committees one student can apply to");
+  await expect(limit).toHaveValue("");
+  await limit.fill("2");
   await page.locator("#cycle-opens-at").fill("2090-01-01T10:00");
   await page.locator("#cycle-closes-at").fill("2090-01-15T10:00");
   await reviewFrame(page, "03-org-admin/01-cycle");
-  await click("Create draft cycle");
+  await click("Create this cycle");
   await expect(page.locator("#selected-cycle")).not.toHaveValue("");
-  await expect(page.getByText("Committee limit per applicant: 2")).toBeVisible();
+  await expect(page.getByText("Each student can apply to at most 2 committees.")).toBeVisible();
   await page.getByLabel("Committee name").fill("Design");
-  await page.locator("#team-slug").fill("design");
   await click("Add committee");
   await page.getByRole("checkbox", { name: "Design", exact: true }).check();
   await reviewFrame(page, "03-org-admin/02-openings");
@@ -43,18 +43,18 @@ test("a new organization admin appoints a director who publishes a committee que
   await reviewFrame(page, "03-org-admin/03-appoint");
   await click("Assign director");
   await expect(page.getByText("Alice (alice)", { exact: true })).toBeVisible();
-  await expect(page.getByText(/Director access granted to alice/)).toBeVisible();
+  await expect(page.getByText(/alice is now a director/)).toBeVisible();
   await reviewFrame(page, "03-org-admin/04-assigned");
   await page.goto("/admin");
   await page.getByRole("link", { name: /Spring 2090/ }).click();
-  await expect(page.getByRole("button", { name: "Create form", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Write questions", exact: true })).toHaveCount(0);
   await click("Design rubric");
   await click("Create rubric");
   await page.getByLabel("Criterion 1").fill("Visual communication");
   await click("Publish rubric");
   await expect(page.getByText("Visual communication", { exact: true })).toBeVisible();
   await reviewFrame(page, "03-org-admin/05-rubric");
-  await click("Create shared form");
+  await click("Write shared questions");
   await expect(page.getByRole("region", { name: /add a question/i })).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Edit Why would you like to join ScottyLabs?" }),
@@ -71,7 +71,7 @@ test("a new organization admin appoints a director who publishes a committee que
   await click("Publish rubric");
   await expect(page.getByText("Clarity", { exact: true })).toBeVisible();
   await reviewFrame(page, "04-director/02-published-rubric");
-  await click("Create form");
+  await click("Write questions");
   await page
     .getByRole("region", { name: /add a question/i })
     .getByRole("button", { name: /short answer/i })

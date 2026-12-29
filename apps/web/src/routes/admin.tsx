@@ -53,10 +53,10 @@ function AdminHome() {
   if (surfaces.isError) {
     return (
       <main className="mx-auto w-full max-w-[1100px] px-4 py-8 sm:px-6 sm:py-12">
-        <h1 className="text-2xl font-semibold tracking-tight">Staff workspace</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">Committees</h1>
         <p role="alert" className="mt-3 max-w-[62ch] text-sm leading-6 text-muted-foreground">
-          Your staff access could not be loaded. Refresh the page, and contact a ScottyLabs admin if
-          the problem continues.
+          This page didn’t load. Refresh it, and tell the Director of ScottyLabs if it keeps
+          happening.
         </p>
       </main>
     );
@@ -68,20 +68,17 @@ function AdminHome() {
     <main className="mx-auto w-full max-w-[1100px] px-4 py-8 sm:px-6 sm:py-12">
       <header className="workspace-intro">
         <div className="max-w-[62ch]">
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">
-            ScottyLabs Recruit
-          </p>
-          <h1 className="mt-2 text-4xl tracking-tight sm:text-5xl">Staff workspace</h1>
-          <p className="mt-3 text-sm leading-6 text-muted-foreground">
-            Choose a recruitment cycle to manage its committee forms. Your access is checked by the
-            server for each cycle.
+          <h1 className="text-4xl tracking-tight sm:text-5xl">Committees</h1>
+          <p className="mt-3 leading-7 text-muted-foreground">
+            Pick a cycle to write questions, read applications and make decisions for your
+            committee.
           </p>
           {surfaces.data?.adminSetup ? (
             <Link
               to={"/admin/setup" as never}
               className="mt-5 inline-flex h-10 items-center justify-center rounded-full bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             >
-              Open recruitment setup
+              Set up a cycle
             </Link>
           ) : null}
         </div>
@@ -97,11 +94,10 @@ function AdminHome() {
 
       {cycles.length === 0 ? (
         <section className="mt-8 rounded-2xl border border-dashed border-border bg-card p-6 sm:p-8">
-          <h2 className="text-lg font-semibold tracking-tight text-foreground">
-            No staff cycles are available yet
-          </h2>
+          <h2 className="text-lg font-semibold tracking-tight text-foreground">Nothing here yet</h2>
           <p className="mt-2 max-w-[62ch] text-sm leading-6 text-muted-foreground">
-            A recruitment administrator needs to grant you access to a cycle before it appears here.
+            Cycles show up here once someone gives you a role in one. Ask your committee director or
+            the Director of ScottyLabs.
           </p>
         </section>
       ) : (
@@ -124,7 +120,7 @@ function AdminHome() {
                       {cycle.name}
                     </span>
                     <span className="mt-1 block text-sm text-muted-foreground">
-                      Manage committee forms
+                      Questions, applications and decisions
                     </span>
                   </span>
                   <span aria-hidden="true" className="text-xl text-primary">

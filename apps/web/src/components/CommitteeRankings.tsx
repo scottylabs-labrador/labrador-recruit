@@ -1,3 +1,4 @@
+import { useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { toast } from "react-toastify";
@@ -81,7 +82,7 @@ function downloadCsv(view: Pick<Board, "rows" | "requiredReads">, filename: stri
 }
 
 function Score({ row }: { row: RankRow }) {
-  if (row.score === null) return <span className="text-muted-foreground">Unscored</span>;
+  if (row.score === null) return <span className="text-muted-foreground">No reviews yet</span>;
   return (
     <details className="max-w-xs whitespace-normal">
       <summary className="font-semibold text-primary tabular-nums">
@@ -95,9 +96,8 @@ function Score({ row }: { row: RankRow }) {
         {row.contributions.map((review, index) => (
           <div key={review.reviewId}>
             <strong>
-              Review {index + 1} · Rubric v{review.version} · {review.score.toFixed(2)}
+              Review {index + 1}: {review.score.toFixed(2)}
             </strong>
-            <p className="break-all font-mono text-muted-foreground">{review.reviewId}</p>
             {review.criteria.map((criterion, i) => (
               <p key={i}>
                 {criterion.name} · {criterion.score} on {criterion.min}–{criterion.max} · weight{" "}
@@ -113,6 +113,7 @@ function Score({ row }: { row: RankRow }) {
 
 export function CommitteeRankings({ cycleId, teamId, filters }: Props) {
   const params = { path: { cycleId, teamId } };
+  const queries = useQueryClient();
   const query = useRankings(cycleId, teamId);
   const decisions = useCommitteeDecisions(cycleId, teamId);
   const [draft, setDraft] = useState<string | null>(null);
@@ -121,27 +122,31 @@ export function CommitteeRankings({ cycleId, teamId, filters }: Props) {
     onSuccess: async () => {
       await query.refetch();
       setDraft(null);
-      toast.success("Read target updated.");
+      toast.success("Saved.");
+      // "Assign reviewers" on the same page edits this number too.
+      void queries.invalidateQueries({
+        queryKey: ["get", "/cycles/{cycleId}/teams/{teamId}/matching"],
+      });
     },
   });
   const save = $api.useMutation("post", "/cycles/{cycleId}/teams/{teamId}/rankings/snapshots", {
     onSuccess: async () => {
       await query.refetch();
-      toast.success("Rankings saved. Select a saved view to revisit it.");
+      toast.success("Copy saved. Pick it under “Which ranking” to see it again.");
     },
   });
   if (query.isPending)
     return (
       <p role="status" className="mb-5">
-        Loading committee rankings…
+        Loading the ranking…
       </p>
     );
   if (query.isError || !query.data)
     return (
       <div role="alert" className="mb-5 rounded-xl border bg-card p-4">
-        Rankings unavailable.{" "}
+        The ranking didn’t load.{" "}
         <Button type="button" variant="outline" onClick={() => void query.refetch()}>
-          Retry
+          Try again
         </Button>
       </div>
     );
@@ -164,21 +169,19 @@ export function CommitteeRankings({ cycleId, teamId, filters }: Props) {
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <h2 id="overall-rankings" className="text-xl font-semibold">
-              Overall rankings
+              Ranking
             </h2>
-            {board.editable ? (
-              <p className="mt-1 text-sm text-muted-foreground">
-                Save a snapshot to revisit the rankings as they stand now, even after more reviews
-                come in.
-              </p>
-            ) : null}
+            <p className="mt-1 mb-3 max-w-[56ch] text-sm leading-6 text-muted-foreground">
+              Highest average score first. It’s here to help you compare. It never accepts or
+              rejects anyone.
+            </p>
             <Button
               type="button"
               variant="outline"
               disabled={query.isFetching || busy}
               onClick={() => void Promise.all([query.refetch(), decisions.refetch()])}
             >
-              {query.isFetching ? "Refreshing…" : "Refresh totals"}
+              {query.isFetching ? "Refreshing…" : "Refresh"}
             </Button>
           </div>
           {board.editable ? (
@@ -191,7 +194,7 @@ export function CommitteeRankings({ cycleId, teamId, filters }: Props) {
               }}
             >
               <div className="grid gap-1">
-                <Label htmlFor="read-target">Required reads per application</Label>
+                <Label htmlFor="read-target">Reviews each application needs</Label>
                 <Input
                   id="read-target"
                   type="number"
@@ -206,26 +209,26 @@ export function CommitteeRankings({ cycleId, teamId, filters }: Props) {
                 />
               </div>
               <Button type="submit" disabled={!dirty || busy}>
-                {update.isPending ? "Updating…" : "Update target"}
+                {update.isPending ? "Saving…" : "Save"}
               </Button>
             </form>
           ) : null}
         </div>
         <dl aria-live="polite" className="mt-4 grid grid-cols-3 gap-2 text-xs sm:text-sm">
           <div className="rounded-xl bg-card p-3 text-success">
-            <dt>Target met</dt>
+            <dt>Fully reviewed</dt>
             <dd className="mt-1 text-xl font-semibold tabular-nums">
-              {complete} / {board.rows.length}
+              {complete} of {board.rows.length}
             </dd>
           </div>
           <div className="rounded-xl bg-card p-3">
-            <dt>Applications left</dt>
+            <dt>Still need reviews</dt>
             <dd className="mt-1 text-xl font-semibold tabular-nums">
               {board.remainingApplications}
             </dd>
           </div>
           <div className="rounded-xl bg-card p-3">
-            <dt>Reads left</dt>
+            <dt>Reviews to go</dt>
             <dd className="mt-1 text-xl font-semibold tabular-nums">{board.remainingReads}</dd>
           </div>
         </dl>
@@ -233,16 +236,16 @@ export function CommitteeRankings({ cycleId, teamId, filters }: Props) {
       <div className="space-y-3 p-5">
         <div className="flex flex-wrap items-end gap-2">
           <div className="grid min-w-0 grow gap-1">
-            <Label htmlFor="ranking-view">Ranking view</Label>
+            <Label htmlFor="ranking-view">Which ranking</Label>
             <Select
               id="ranking-view"
               value={snapshot?.id ?? ""}
               onChange={(e) => setSelected(e.target.value)}
             >
-              <option value="">Live rankings</option>
+              <option value="">The ranking right now</option>
               {board.snapshots.map((item) => (
                 <option key={item.id} value={item.id}>
-                  Saved {new Date(item.savedAt).toLocaleString()} · {item.id.slice(0, 6)}
+                  Copy saved {new Date(item.savedAt).toLocaleString()}
                 </option>
               ))}
             </Select>
@@ -253,7 +256,7 @@ export function CommitteeRankings({ cycleId, teamId, filters }: Props) {
               disabled={busy || dirty || !board.rows.length}
               onClick={() => save.mutate({ params })}
             >
-              {save.isPending ? "Saving…" : "Save snapshot"}
+              {save.isPending ? "Saving…" : "Save a copy"}
             </Button>
           )}
           {board.editable ? (
@@ -265,44 +268,46 @@ export function CommitteeRankings({ cycleId, teamId, filters }: Props) {
                 downloadCsv(view, `rankings-${cycleId}-${teamId}-${snapshot?.id ?? "live"}.csv`)
               }
             >
-              Download CSV
+              Download as a spreadsheet
             </Button>
           ) : null}
         </div>
         {snapshot ? (
           <p className="rounded-xl bg-warning-subtle p-3 text-sm text-warning">
-            Saved with a target of {snapshot.requiredReads} reads. Totals above and assignments
-            below stay live.
+            This is a saved copy, from when each application needed {snapshot.requiredReads}{" "}
+            reviews. The numbers above are today’s.
           </p>
         ) : null}
         <p className="text-sm leading-5 text-muted-foreground">
-          Average of submitted rubric scores out of 100. Ties favor more reads, then a higher
-          committee preference. Remaining ties share a rank. Rankings include applications still
-          waiting for reads.
+          Scores are out of 100. If two applicants tie, the one with more reviews comes first, then
+          the one who ranked this committee higher. Anyone still tied shares a place. Applications
+          still waiting for reviews are included, so places can change.
         </p>
         {!snapshot && decisions.isError ? (
           <p role="alert" className="text-sm text-danger">
-            Could not check whether other committees accepted these applicants. Refresh totals to
-            try again.
+            Could not check whether other committees accepted these applicants. Refresh to try
+            again.
           </p>
         ) : null}
         {view.rows.length === 0 ? (
-          <p className="text-sm font-medium">No submitted applications yet.</p>
+          <p className="text-sm font-medium">Nobody has applied yet.</p>
         ) : (
-          <div className="max-h-96 overflow-auto">
+          <div className="max-h-[40rem] overflow-auto">
             <Table aria-label="Committee rankings">
               <TableHeader>
                 <TableRow>
-                  {["Rank", "Applicant", "Mean score", "Reads", "Preference"].map((title) => (
-                    <TableHead key={title}>{title}</TableHead>
-                  ))}
+                  {["Place", "Applicant", "Average score", "Reviews", "Their choice"].map(
+                    (title) => (
+                      <TableHead key={title}>{title}</TableHead>
+                    ),
+                  )}
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {view.rows.map((row) => (
                   <TableRow key={row.applicationId}>
                     <TableCell className="font-semibold">
-                      {row.place === null ? "Pending" : "#" + row.place}
+                      {row.place === null ? "Not yet" : "#" + row.place}
                     </TableCell>
                     <TableCell>
                       <Link
@@ -323,11 +328,10 @@ export function CommitteeRankings({ cycleId, teamId, filters }: Props) {
                     <TableCell
                       className={row.reads < view.requiredReads ? "text-warning" : "text-success"}
                     >
-                      {row.reads} / {view.requiredReads}
-                      {row.reads < view.requiredReads ? " · Pending" : ""}
+                      {row.reads} of {view.requiredReads}
                     </TableCell>
                     <TableCell>
-                      {row.preference === null ? "Unspecified" : "#" + row.preference}
+                      {row.preference === null ? "Didn’t say" : "#" + row.preference}
                     </TableCell>
                   </TableRow>
                 ))}

@@ -189,7 +189,7 @@ test("a reviewer completes an assigned review and sees peer feedback only after 
   await expect(scale).toHaveValue("4");
   await page.getByRole("radio", { name: "Yes", exact: true }).check();
   await page.getByRole("slider", { name: "Confidence" }).press("End");
-  await page.getByLabel("Reviewer comments").fill("My independent assessment.");
+  await page.getByLabel("Comments").fill("My independent assessment.");
   await expect(page.getByText("Draft saved")).toBeVisible({ timeout: 10_000 });
   await reviewFrame(page, "05-reviewer/03-draft");
   await expect(page.getByRole("heading", { name: "Submitted peer reviews" })).toHaveCount(0);
@@ -199,15 +199,15 @@ test("a reviewer completes an assigned review and sees peer feedback only after 
   await expect(page.getByText("Your review has been saved and submitted.")).toBeVisible();
   await expect(page.getByText("Private peer assessment.")).toHaveCount(0);
   await reviewFrame(page, "05-reviewer/04-submitted");
-  await expect(page.getByLabel("Reviewer comments")).toHaveValue("My independent assessment.");
+  await expect(page.getByLabel("Comments")).toHaveValue("My independent assessment.");
   await page.getByRole("button", { name: "Edit review" }).click();
-  await page.getByLabel("Reviewer comments").fill("Updated review.");
+  await page.getByLabel("Comments").fill("Updated review.");
   await page.getByRole("button", { name: "Save changes" }).click();
   await expect(page.getByRole("button", { name: "Edit review" })).toBeVisible();
   await page.reload();
-  await expect(page.getByLabel("Reviewer comments")).toHaveValue("Updated review.");
+  await expect(page.getByLabel("Comments")).toHaveValue("Updated review.");
   await page.goto(`/review?cycleId=${seeded.cycleId}`);
-  await expect(page.getByText("Score 4.00", { exact: true })).toBeVisible();
+  await expect(page.getByText(/You scored it 4\.00/)).toBeVisible();
   await reviewFrame(page, "05-reviewer/05-score");
 
   // A committee director sees both submitted assessments, not just the current reviewer's score.
@@ -231,25 +231,25 @@ test("a reviewer completes an assigned review and sees peer feedback only after 
   await context.clearCookies();
   await context.addCookies([await sessionCookie(director.sessionToken)]);
   await page.goto(`/admin/cycles/${seeded.cycleId}/teams/${seeded.teamId}/applicants`);
-  const rankings = page.getByRole("region", { name: "Overall rankings" });
-  const target = rankings.getByLabel("Required reads per application");
+  const rankings = page.getByRole("region", { name: "Ranking" });
+  const target = rankings.getByLabel("Reviews each application needs");
   await expect(target).toHaveValue("3");
   await expect(rankings.getByText("Score 75.00", { exact: true })).toBeVisible();
-  await expect(rankings.getByRole("cell", { name: /2 \/ 3/ })).toBeVisible();
+  await expect(rankings.getByRole("cell", { name: "2 of 3" })).toBeVisible();
   await reviewFrame(page, "04-director/05-rankings");
 
-  await rankings.getByRole("button", { name: "Save snapshot" }).click();
-  const views = rankings.getByLabel("Ranking view");
+  await rankings.getByRole("button", { name: "Save a copy" }).click();
+  const views = rankings.getByLabel("Which ranking");
   await expect(views.locator("option")).toHaveCount(2);
   await target.fill("2");
-  await rankings.getByRole("button", { name: "Update target" }).click();
-  await expect(rankings.getByRole("cell", { name: "2 / 2" })).toBeVisible();
+  await rankings.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(rankings.getByRole("cell", { name: "2 of 2" })).toBeVisible();
   await expect(rankings.locator("dd").filter({ hasText: /^0$/ })).toHaveCount(2);
   // Reload to verify both the target and the earlier immutable view survived the session.
   await page.reload();
   await expect(target).toHaveValue("2");
   await views.selectOption({ index: 1 });
-  await expect(rankings.getByText(/Saved with a target of 3 reads/)).toBeVisible();
-  await expect(rankings.getByRole("cell", { name: /2 \/ 3/ })).toBeVisible();
+  await expect(rankings.getByText(/each application needed 3 reviews/)).toBeVisible();
+  await expect(rankings.getByRole("cell", { name: "2 of 3" })).toBeVisible();
   await reviewFrame(page, "04-director/06-saved");
 });

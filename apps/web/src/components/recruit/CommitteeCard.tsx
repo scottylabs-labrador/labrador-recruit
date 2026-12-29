@@ -6,10 +6,19 @@ export interface CommitteeCardProps {
   teamName: string;
   description: string | null;
   accepting: boolean;
+  closed: boolean;
   opensAt: string | null;
   closesAt: string | null;
   /** The cycle's zone, so a date on this card means what the director meant. */
   timeZone: string;
+}
+
+/** Why there is no way to apply to a committee right now. */
+export function notAcceptingText(closed: boolean, opensOn: string) {
+  if (closed) return "Applications have closed.";
+  return opensOn === ""
+    ? "Applications open soon."
+    : `Applications open ${opensOn}. Check back then.`;
 }
 
 /**
@@ -41,7 +50,7 @@ export function CommitteeCard(props: CommitteeCardProps) {
         {props.accepting ? (
           <Badge variant="success">Accepting applications</Badge>
         ) : (
-          <Badge variant="muted">Not yet open</Badge>
+          <Badge variant="muted">{props.closed ? "Closed" : "Not open yet"}</Badge>
         )}
       </div>
 
@@ -58,11 +67,7 @@ export function CommitteeCard(props: CommitteeCardProps) {
           )}
         </>
       ) : (
-        <p className="text-sm text-muted-foreground">
-          {opensOn === ""
-            ? "Opening date to be announced."
-            : `Applications open ${opensOn}. Check back then.`}
-        </p>
+        <p className="text-sm text-muted-foreground">{notAcceptingText(props.closed, opensOn)}</p>
       )}
     </article>
   );

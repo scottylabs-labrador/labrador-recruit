@@ -26,9 +26,12 @@ export function TeamRubric(props: Props) {
       >
         {props.teamName} rubric
         <span aria-hidden className="text-primary">
-          {expanded ? "Close" : "Manage"}
+          {expanded ? "Close" : "Open"}
         </span>
       </button>
+      <p className="mt-1 text-sm text-muted-foreground">
+        What reviewers score, so everyone is judged on the same things.
+      </p>
       <div hidden={!expanded}>{expanded ? <Editor {...props} /> : null}</div>
     </div>
   );
@@ -39,8 +42,8 @@ function Editor({ cycleId, teamId, teamName }: Props) {
   const current = $api.useQuery("get", endpoint, { params });
   const [draft, setDraft] = useState<{ version: number; criteria: Row[] } | null>(null);
   const publish = $api.useMutation("post", endpoint, {
-    onSuccess: async (data) => {
-      toast.success(teamName + " rubric v" + data.version + " published.");
+    onSuccess: async () => {
+      toast.success(teamName + " rubric published.");
       await current.refetch();
       setDraft(null);
     },
@@ -60,10 +63,11 @@ function Editor({ cycleId, teamId, teamName }: Props) {
   return (
     <div className="mt-4 space-y-4">
       <p className="text-sm text-muted-foreground">
-        {active.version ? "Current version " + active.version : "No rubric assigned yet."}{" "}
         {active.locked
-          ? "This rubric is locked because applications have opened."
-          : "Publish before applications open. The rubric locks when the cycle opens."}
+          ? "This can’t change any more, because applications have opened."
+          : active.version
+            ? "Published. You can keep changing it until applications open."
+            : "Nothing here yet. Publish one before applications open, because it can’t change after that."}
       </p>
       {draft && !active.locked ? (
         <form
@@ -82,7 +86,8 @@ function Editor({ cycleId, teamId, teamName }: Props) {
         >
           <fieldset className="space-y-4" disabled={publish.isPending}>
             <p className="text-sm">
-              Score each criterion from 1 to 5. A weight of 2 counts twice as much as 1.
+              Reviewers give each one a score from 1 to 5. A weight of 2 counts twice as much as a
+              weight of 1.
             </p>
             {rows.map((row, i) => (
               <div
@@ -165,7 +170,8 @@ function Editor({ cycleId, teamId, teamName }: Props) {
           <ul className="divide-y">
             {rows.map((c) => (
               <li className="py-2 text-sm" key={c.name}>
-                <strong>{c.name}</strong> &middot; Weight {c.weight}
+                <strong>{c.name}</strong>
+                {c.weight === 1 ? null : <> (counts {c.weight} times)</>}
                 <p>{c.description}</p>
               </li>
             ))}
@@ -178,31 +184,5 @@ function Editor({ cycleId, teamId, teamName }: Props) {
         </>
       )}
     </div>
-  );
-}
-export function RubricList({
-  cycleId,
-  openings,
-}: {
-  cycleId: string;
-  openings: { teamId: string; teamName: string; canManageRubric: boolean }[];
-}) {
-  const allowed = openings.filter((o) => o.canManageRubric);
-  if (!allowed.length) return null;
-  return (
-    <section aria-label="Review rubrics" className="my-6 space-y-3">
-      <h2 className="font-serif text-2xl">Review rubrics</h2>
-      <p className="text-sm text-muted-foreground">
-        Publish a separate scoring guide for each committee in this cycle.
-      </p>
-      {allowed.map((team) => (
-        <TeamRubric
-          key={cycleId + team.teamId}
-          cycleId={cycleId}
-          teamId={team.teamId}
-          teamName={team.teamName}
-        />
-      ))}
-    </section>
   );
 }

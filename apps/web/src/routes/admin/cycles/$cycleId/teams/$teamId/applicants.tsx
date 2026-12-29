@@ -47,6 +47,17 @@ function ApplicantListPage() {
   // The committee's own director manages. The Director of ScottyLabs reads.
   const canManage = opening?.canManageApplicants === true;
   const canRead = opening?.canReadApplicants === true;
+  const steps = [
+    { id: "rubric", name: "Rubric" },
+    ...(canManage ? [{ id: "reviewers", name: "Reviewers" }] : []),
+    { id: "applications", name: "Applications" },
+    ...(canRead
+      ? [
+          { id: "ranking", name: "Ranking" },
+          { id: "decisions", name: "Decisions" },
+        ]
+      : []),
+  ];
   const board = $api.useQuery(
     "get",
     "/admin/cycles/{cycleId}/teams/{teamId}/board-reviewers",
@@ -108,10 +119,10 @@ function ApplicantListPage() {
   if (applicants.isError) {
     return (
       <main className="mx-auto max-w-3xl px-5 py-12">
-        <h1 className="text-xl font-semibold">Applicants unavailable</h1>
+        <h1 className="text-xl font-semibold">Applications didn’t load</h1>
         <p className="mt-2 text-sm leading-6 text-muted-foreground">
-          The request failed or your account does not have director access to this committee's
-          applicants.
+          Only this committee’s director and the Director of ScottyLabs can read them. If that’s
+          you, try again.
         </p>
         <Button className="mt-4" variant="outline" onClick={() => void applicants.refetch()}>
           Try again
@@ -124,22 +135,35 @@ function ApplicantListPage() {
     <main className="mx-auto w-full max-w-6xl px-5 py-8 sm:px-8 sm:py-10">
       <header className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="text-sm font-medium uppercase tracking-wide text-muted-foreground">
-            ScottyLabs Recruit / Committee
+          <Link
+            to="/admin/cycles/$cycleId/forms"
+            params={{ cycleId }}
+            className="text-sm font-medium text-primary underline underline-offset-4"
+          >
+            Back to committees
+          </Link>
+          <h1 className="mt-3 text-3xl font-semibold tracking-tight">
+            {opening ? `${opening.teamName} applications` : "Applications"}
+          </h1>
+          <p className="mt-2 max-w-[62ch] leading-7 text-muted-foreground">
+            Work through these in order. Applicants hear nothing until the Director of ScottyLabs
+            releases every committee’s results together.
           </p>
-          <h1 className="mt-2 text-2xl font-semibold tracking-tight">Applicants</h1>
-          <p className="mt-2 text-sm text-muted-foreground">
-            Search and sort submitted applications. Your filters stay in the URL when you open a
-            record.
-          </p>
+          <nav aria-label="On this page" className="mt-4">
+            <ol className="flex flex-wrap gap-2 text-sm">
+              {steps.map((step, index) => (
+                <li key={step.id}>
+                  <a
+                    href={"#" + step.id}
+                    className="inline-block rounded-full border bg-card px-3 py-1.5 font-medium hover:border-primary"
+                  >
+                    {index + 1}. {step.name}
+                  </a>
+                </li>
+              ))}
+            </ol>
+          </nav>
         </div>
-        <Link
-          to="/admin/cycles/$cycleId/forms"
-          params={{ cycleId }}
-          className={cn(buttonVariants({ variant: "outline" }))}
-        >
-          Back to cycle forms
-        </Link>
       </header>
       {canRead && !canManage ? (
         <p className="mb-5 rounded-xl bg-accent p-4 text-sm leading-6">
@@ -147,39 +171,28 @@ function ApplicantListPage() {
           director assigns reviewers and makes the decisions.
         </p>
       ) : null}
-      {canRead && (
-        <CommitteeRankings
-          key={"rankings" + cycleId + teamId}
-          cycleId={cycleId}
-          teamId={teamId}
-          filters={filters}
-        />
-      )}
-      {canRead && (
-        <CommitteeDecisions
-          key={"decisions" + cycleId + teamId}
-          cycleId={cycleId}
-          teamId={teamId}
-        />
-      )}
-      <div className="mb-5">
+      <div id="rubric" className="mb-5 scroll-mt-24">
         <TeamRubric
           key={"rubric" + cycleId + teamId}
           cycleId={cycleId}
           teamId={teamId}
-          teamName="Committee"
+          teamName={opening?.teamName ?? "Committee"}
         />
       </div>
 
-      <h2 className="mb-3 text-xl font-semibold">Reviewer assignments</h2>
       {canManage && (
-        <DistributeReviews
-          key={"matching" + cycleId + teamId}
-          cycleId={cycleId}
-          teamId={teamId}
-          onAssigned={() => void applicants.refetch()}
-        />
+        <div id="reviewers" className="scroll-mt-24">
+          <DistributeReviews
+            key={"matching" + cycleId + teamId}
+            cycleId={cycleId}
+            teamId={teamId}
+            onAssigned={() => void applicants.refetch()}
+          />
+        </div>
       )}
+      <h2 id="applications" className="mt-8 mb-3 scroll-mt-24 text-xl font-semibold">
+        Applications
+      </h2>
       <form
         className="mb-5 grid gap-3 rounded-2xl border border-border bg-card p-4 shadow-sm sm:grid-cols-[minmax(220px,1fr)_190px_190px_auto] sm:items-end"
         onSubmit={(event) => {
@@ -197,7 +210,7 @@ function ApplicantListPage() {
           />
         </div>
         <div className="grid gap-1.5">
-          <Label htmlFor="applicant-status">Application status</Label>
+          <Label htmlFor="applicant-status">Show</Label>
           <Select
             id="applicant-status"
             value={filters.status ?? "all"}
@@ -205,8 +218,8 @@ function ApplicantListPage() {
               setFilters({ status: event.target.value === "all" ? undefined : event.target.value })
             }
           >
-            <option value="all">All submitted</option>
-            <option value="submitted">Submitted</option>
+            <option value="all">Everyone</option>
+            <option value="submitted">Not reviewed yet</option>
             <option value="under_review">In review</option>
             <option value="shortlisted">Shortlisted</option>
             <option value="interview">Interview</option>
@@ -223,7 +236,7 @@ function ApplicantListPage() {
             }
           >
             <option value="submittedAt">Submission date</option>
-            <option value="reviewProgress">Assignment progress</option>
+            <option value="reviewProgress">Reviews finished</option>
           </Select>
         </div>
         <Button type="submit">Search</Button>
@@ -248,10 +261,10 @@ function ApplicantListPage() {
           key={selected.applicationId}
         >
           <div>
-            <h2 className="font-semibold">Assign a reviewer for {selected.applicantName}</h2>
+            <h2 className="font-semibold">Add a reviewer for {selected.applicantName}</h2>
             <p className="mt-1 text-sm text-muted-foreground">
-              This grants reviewer access for this committee and cycle. Reviewers can read their
-              assigned applications after signing in.
+              They’ll find this application under “My reviews”. They can’t open any they weren’t
+              asked to read.
             </p>
           </div>
           <div className="grid gap-2">
@@ -262,7 +275,7 @@ function ApplicantListPage() {
               name="reviewerId"
               required
               maxLength={100}
-              placeholder="Enter the ID of someone who has signed in"
+              placeholder="Someone who has signed in to Recruit once"
             />
             {board.data?.length ? (
               <>
@@ -282,11 +295,8 @@ function ApplicantListPage() {
           <div className="grid gap-2">
             <p className="text-sm">
               {rubric.data?.version
-                ? "Rubric v" +
-                  rubric.data.version +
-                  " applies to new reviews: " +
-                  rubric.data.criteria.map((c) => c.name).join(", ")
-                : "This committee needs a published rubric before reviews can be assigned."}
+                ? "They’ll score: " + rubric.data.criteria.map((c) => c.name).join(", ")
+                : "Publish this committee’s rubric before asking anyone to review."}
             </p>
           </div>
           {assign.isError && (
@@ -296,7 +306,7 @@ function ApplicantListPage() {
           )}
           <div className="flex gap-2">
             <Button type="submit" disabled={assign.isPending || !rubric.data?.version}>
-              {assign.isPending ? "Assigning..." : "Confirm assignment"}
+              {assign.isPending ? "Adding…" : "Add this reviewer"}
             </Button>
             <Button
               type="button"
@@ -311,10 +321,10 @@ function ApplicantListPage() {
       )}
       {assign.isSuccess && (
         <p role="status" className="mb-4 text-sm text-success">
-          Reviewer assigned. The application is now in their review queue.
+          Reviewer added. The application is now under their “My reviews”.
         </p>
       )}
-      <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
+      <div className="max-h-[40rem] overflow-auto rounded-2xl border border-border bg-card shadow-sm">
         {applicants.data.length === 0 ? (
           <div className="px-6 py-12 text-center">
             <h2 className="font-semibold">No applications match these filters</h2>
@@ -329,8 +339,8 @@ function ApplicantListPage() {
                 <TableHead>Applicant</TableHead>
                 <TableHead>Submitted</TableHead>
                 <TableHead>Status</TableHead>
-                <TableHead>Assignment progress</TableHead>
-                <TableHead>Assigned reviewers</TableHead>
+                <TableHead>Reviews finished</TableHead>
+                <TableHead>Reviewers</TableHead>
                 <TableHead>
                   <span className="sr-only">Open</span>
                 </TableHead>
@@ -350,15 +360,17 @@ function ApplicantListPage() {
                   </TableCell>
                   <TableCell>
                     {applicant.completedReviews === null || applicant.assignedReviewers === null
-                      ? "Director-only"
-                      : `${applicant.completedReviews} / ${applicant.assignedReviewers} assigned reviews`}
+                      ? "Only the director sees this"
+                      : applicant.assignedReviewers === 0
+                        ? "None yet"
+                        : `${applicant.completedReviews} of ${applicant.assignedReviewers}`}
                   </TableCell>
                   <TableCell>
                     {applicant.assignedReviewerNames === null
-                      ? "Director-only"
+                      ? "Only the director sees this"
                       : applicant.assignedReviewerNames.length > 0
                         ? applicant.assignedReviewerNames.join(", ")
-                        : "None"}
+                        : "Nobody yet"}
                   </TableCell>
                   <TableCell className="text-right">
                     {canManage && ["submitted", "under_review"].includes(applicant.status) && (
@@ -376,7 +388,7 @@ function ApplicantListPage() {
                           );
                         }}
                       >
-                        Assign reviewer
+                        Add reviewer
                       </Button>
                     )}
 
@@ -386,7 +398,8 @@ function ApplicantListPage() {
                       search={{ ...filters }}
                       className={cn(buttonVariants({ variant: "outline", size: "sm" }))}
                     >
-                      Open application
+                      Open
+                      <span className="sr-only"> {applicant.applicantName}’s application</span>
                     </Link>
                   </TableCell>
                 </TableRow>
@@ -395,6 +408,25 @@ function ApplicantListPage() {
           </Table>
         )}
       </div>
+      {canRead && (
+        <>
+          <div id="ranking" className="mt-8 scroll-mt-24">
+            <CommitteeRankings
+              key={"rankings" + cycleId + teamId}
+              cycleId={cycleId}
+              teamId={teamId}
+              filters={filters}
+            />
+          </div>
+          <div id="decisions" className="scroll-mt-24">
+            <CommitteeDecisions
+              key={"decisions" + cycleId + teamId}
+              cycleId={cycleId}
+              teamId={teamId}
+            />
+          </div>
+        </>
+      )}
     </main>
   );
 }

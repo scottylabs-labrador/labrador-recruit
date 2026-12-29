@@ -89,6 +89,12 @@ Notes that are requirements, not advice:
   transaction implementing [`design.md`](design.md) section 9.2. It returns
   success only after commit. A repeat with the same key returns the same result
   rather than submitting twice.
+- **`GET /v1/me` sets `reviewerOnly`** when the caller's only grants are reviewer
+  grants. It hides the committee pages, which hold nothing for them. It is a menu
+  hint, not a permission: every route still checks access itself.
+- **`GET /v1/openings` returns `closed` as well as `accepting`.** Both false means
+  not open yet. The server's clock decides, including the cycle's own deadline, so
+  a page never works it out from the dates.
 - **`GET /v1/me/applications` returns projected statuses** — `Draft |
 Submitted | Under Review | Interview | Decision Available | Withdrawn`. The
   internal status column is not exposed, and neither are scores, shortlist

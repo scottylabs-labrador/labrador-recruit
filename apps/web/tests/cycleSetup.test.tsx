@@ -1,4 +1,4 @@
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { beforeEach, describe, expect, it } from "vitest";
@@ -44,9 +44,9 @@ describe("creating a cycle", () => {
     await waitFor(() => expect(nameBox().value).toBe("Spring 2027 (round 2)"));
     expect(screen.getByText(/You already have a Spring 2027 cycle/)).toBeDefined();
 
-    await user.type(screen.getByLabelText(/Opens at/), "2090-01-01T10:00");
-    await user.type(screen.getByLabelText(/Closes at/), "2090-01-15T10:00");
-    await user.click(screen.getByRole("button", { name: "Create draft cycle" }));
+    await user.type(screen.getByLabelText("Applications open"), "2090-01-01T10:00");
+    await user.type(screen.getByLabelText("Applications close"), "2090-01-15T10:00");
+    await user.click(screen.getByRole("button", { name: "Create this cycle" }));
 
     await waitFor(() => expect(created).toHaveLength(1));
     expect(created[0]).toMatchObject({
@@ -63,9 +63,9 @@ describe("creating a cycle", () => {
     expect(
       await screen.findByText("Spring 2027 already exists. Give this cycle a different name."),
     ).toBeDefined();
-    await user.type(screen.getByLabelText(/Opens at/), "2090-01-01T10:00");
-    await user.type(screen.getByLabelText(/Closes at/), "2090-01-15T10:00");
-    await user.click(screen.getByRole("button", { name: "Create draft cycle" }));
+    await user.type(screen.getByLabelText("Applications open"), "2090-01-01T10:00");
+    await user.type(screen.getByLabelText("Applications close"), "2090-01-15T10:00");
+    await user.click(screen.getByRole("button", { name: "Create this cycle" }));
 
     expect(created).toHaveLength(0);
     expect(document.body.textContent).not.toMatch(/slug/i);
@@ -73,22 +73,24 @@ describe("creating a cycle", () => {
 
   it("accepts an opening date in the past and says what that means", async () => {
     const user = await chooseSpring();
-    await user.type(screen.getByLabelText(/Opens at/), "2020-01-01T10:00");
+    await user.type(screen.getByLabelText("Applications open"), "2020-01-01T10:00");
 
     expect(
-      await screen.findByText("This date has passed. Applications start when you open the cycle."),
+      await screen.findByText(
+        "This date has passed, which is fine. Applications start when you open the cycle.",
+      ),
     ).toBeDefined();
-    await user.type(screen.getByLabelText(/Closes at/), "2090-01-15T10:00");
-    await user.click(screen.getByRole("button", { name: "Create draft cycle" }));
+    await user.type(screen.getByLabelText("Applications close"), "2090-01-15T10:00");
+    await user.click(screen.getByRole("button", { name: "Create this cycle" }));
 
     await waitFor(() => expect(created).toHaveLength(1));
   });
 
   it("refuses a closing date in the past", async () => {
     const user = await chooseSpring();
-    await user.type(screen.getByLabelText(/Opens at/), "2020-01-01T10:00");
-    await user.type(screen.getByLabelText(/Closes at/), "2020-01-15T10:00");
-    await user.click(screen.getByRole("button", { name: "Create draft cycle" }));
+    await user.type(screen.getByLabelText("Applications open"), "2020-01-01T10:00");
+    await user.type(screen.getByLabelText("Applications close"), "2020-01-15T10:00");
+    await user.click(screen.getByRole("button", { name: "Create this cycle" }));
 
     expect(
       await screen.findByText("The closing date and time must be in the future."),
@@ -125,7 +127,7 @@ describe("deleting a cycle", () => {
     const user = userEvent.setup();
     await renderApp("/admin/setup");
     await screen.findByRole("option", { name: /Spring 2027/ });
-    await user.selectOptions(screen.getByLabelText("Select a cycle"), SPRING.id);
+    await user.selectOptions(screen.getByLabelText("Cycle"), SPRING.id);
     return user;
   }
 
@@ -146,9 +148,7 @@ describe("deleting a cycle", () => {
 
     await user.click(screen.getByRole("button", { name: "Delete Spring 2027" }));
     await waitFor(() => expect(deleted).toEqual([SPRING.id]));
-    await waitFor(() =>
-      expect(screen.getByLabelText<HTMLSelectElement>("Select a cycle").value).toBe(""),
-    );
+    await waitFor(() => expect(screen.getByLabelText<HTMLSelectElement>("Cycle").value).toBe(""));
   });
 
   it("backs out without deleting", async () => {
@@ -175,8 +175,62 @@ describe("deleting a cycle", () => {
     respond({ name: "NotFound", message: "Not found" }, 404);
     await selectSpring();
 
-    await screen.findByText(/No openings yet/);
+    await screen.findByRole("heading", { name: "Choose the committees" });
     expect(screen.queryByText("Delete this cycle")).toBeNull();
+  });
+});
+
+describe("moving a cycle along", () => {
+  const DRAFT = { id: "cycle-new", slug: "fall-2027", name: "Fall 2027", status: "draft" };
+  let moves: unknown[] = [];
+
+  beforeEach(() => {
+    moves = [];
+    server.use(
+      http.get("*/v1/admin/cycles", () => HttpResponse.json([DRAFT])),
+      http.get("*/v1/admin/cycles/:id/openings", () =>
+        HttpResponse.json([
+          {
+            openingId: "o-1",
+            teamId: "t-1",
+            teamSlug: "design",
+            teamName: "Design",
+            status: "draft",
+          },
+        ]),
+      ),
+      http.post("*/v1/admin/cycles/:id/transition", async ({ request }) => {
+        moves.push(await request.json());
+        return HttpResponse.json({ ...DRAFT, status: "scheduled" });
+      }),
+    );
+  });
+
+  it("shows the current step, says what the next one does, and asks before doing it", async () => {
+    const user = userEvent.setup();
+    await renderApp("/admin/setup");
+    await screen.findByRole("option", { name: "Fall 2027 (being set up)" });
+    await user.selectOptions(screen.getByLabelText("Cycle"), DRAFT.id);
+
+    const steps = await screen.findByRole("list", { name: "Steps of a cycle" });
+    expect(within(steps).getByText("Set up").getAttribute("aria-current")).toBe("step");
+    expect(within(steps).getAllByRole("listitem")).toHaveLength(7);
+
+    const step = within(await screen.findByRole("region", { name: "Open and close applications" }));
+    expect(await step.findByText(/This marks setup as finished/)).toBeDefined();
+    expect(step.getByText("You can open this once the cycle is scheduled.")).toBeDefined();
+    await user.click(step.getByRole("button", { name: "Schedule it…" }));
+    expect(moves).toEqual([]);
+
+    await user.click(step.getByRole("button", { name: "Yes, schedule it" }));
+    await waitFor(() => expect(moves).toEqual([{ status: "scheduled" }]));
+  });
+
+  it("keeps the form for a new cycle folded away once there is a cycle", async () => {
+    await renderApp("/admin/setup");
+    await screen.findByRole("option", { name: /Fall 2027/ });
+    const fold = screen.getByText("Start a new cycle").closest("details");
+    await waitFor(() => expect(fold?.open).toBe(false));
   });
 });
 

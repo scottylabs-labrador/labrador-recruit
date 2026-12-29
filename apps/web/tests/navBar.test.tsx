@@ -11,8 +11,8 @@ describe("role-aware navigation", () => {
 
     expect(await screen.findByRole("link", { name: "Home" })).toBeDefined();
     expect(screen.queryByRole("link", { name: "My application" })).toBeNull();
-    expect(screen.queryByRole("link", { name: "Staff workspace" })).toBeNull();
-    expect(screen.queryByRole("link", { name: "Admin setup" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Committees" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Setup" })).toBeNull();
   });
 
   it("shows the student link without staff links for an applicant", async () => {
@@ -23,8 +23,8 @@ describe("role-aware navigation", () => {
     await renderApp("/recruit");
 
     expect(await screen.findByRole("link", { name: "My application" })).toBeDefined();
-    expect(screen.queryByRole("link", { name: "Staff workspace" })).toBeNull();
-    expect(screen.queryByRole("link", { name: "Admin setup" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Committees" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Setup" })).toBeNull();
   });
 
   it("shows staff and bootstrap setup links only when the server exposes them", async () => {
@@ -34,7 +34,38 @@ describe("role-aware navigation", () => {
     setAvailableSurfaces({ applicant: true, staff: true, adminSetup: true, staffCycles: [] });
     await renderApp("/recruit");
 
-    expect(await screen.findByRole("link", { name: "Staff workspace" })).toBeDefined();
-    expect(screen.getByRole("link", { name: "Admin setup" })).toBeDefined();
+    expect(await screen.findByRole("link", { name: "Committees" })).toBeDefined();
+    expect(screen.getByRole("link", { name: "Setup" })).toBeDefined();
+  });
+
+  it("sends somebody who only reviews to their reviews, and nowhere they can do nothing", async () => {
+    setSession({
+      user: { id: "lhaddad", name: "Layla", email: "lhaddad@andrew.cmu.edu", role: "user" },
+    });
+    setAvailableSurfaces({
+      applicant: true,
+      staff: true,
+      reviewerOnly: true,
+      adminSetup: false,
+      staffCycles: [{ id: "cycle-1", name: "Spring 2027" }],
+    });
+    await renderApp("/recruit");
+
+    expect(await screen.findByRole("link", { name: "My reviews" })).toBeDefined();
+    expect(screen.queryByRole("link", { name: "Committees" })).toBeNull();
+  });
+
+  it("marks only Setup as the current page while setting up", async () => {
+    setSession({
+      user: { id: "admin", name: "Admin", email: "admin@andrew.cmu.edu", role: "admin" },
+    });
+    setAvailableSurfaces({ applicant: true, staff: true, adminSetup: true, staffCycles: [] });
+    await renderApp("/admin/setup");
+
+    const setup = await screen.findByRole("link", { name: "Setup" });
+    expect(setup.getAttribute("aria-current")).toBe("page");
+    expect(
+      screen.getByRole("link", { name: "Committees" }).getAttribute("aria-current"),
+    ).toBeNull();
   });
 });

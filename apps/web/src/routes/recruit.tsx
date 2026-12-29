@@ -78,8 +78,14 @@ function RecruitPage() {
                   "Answer a few shared questions, pick the committees you like, and tell each one why."}
               </p>
               <p className="mt-4 text-[0.95rem] leading-7 text-muted-foreground">
-                <span className="font-medium">Applications close</span>{" "}
-                {formatDeadline(current.closesAt, current.timeZone)}
+                {list.length > 0 && list.every((opening) => opening.closed) ? (
+                  <span className="font-medium">Applications have closed.</span>
+                ) : (
+                  <>
+                    <span className="font-medium">Applications close</span>{" "}
+                    {formatDeadline(current.closesAt, current.timeZone)}
+                  </>
+                )}
               </p>
               {current.maxCommitteesPerApplicant === null ? null : (
                 <p className="mt-1 text-sm leading-6 text-muted-foreground">
@@ -156,6 +162,7 @@ function RecruitPage() {
                     teamName={opening.teamName}
                     description={opening.description}
                     accepting={opening.accepting}
+                    closed={opening.closed}
                     opensAt={opening.opensAt}
                     closesAt={opening.closesAt}
                     timeZone={current?.timeZone ?? "America/New_York"}
@@ -227,8 +234,8 @@ function RecruitPage() {
             <details>
               <summary>Can I edit my application after submitting?</summary>
               <p className="mt-1 text-[0.95rem] leading-7 text-muted-foreground">
-                Yes. Open your dashboard and edit it any time before its deadline. You can withdraw
-                it there too.
+                Yes, until the deadline, or until a committee starts reviewing it if that’s sooner.
+                Open “History” to edit it. You can withdraw from your dashboard.
               </p>
             </details>
             <details>
@@ -252,6 +259,15 @@ function RecruitPage() {
                 and tell us what happened.
               </p>
             </details>
+            <p className="border-t border-border pt-5">
+              <Link
+                to="/help/$role"
+                params={{ role: "applicant" }}
+                className="font-medium text-primary underline underline-offset-4"
+              >
+                Read the full guide to applying
+              </Link>
+            </p>
           </div>
         </section>
       </div>

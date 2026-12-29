@@ -72,7 +72,7 @@ function SubmissionsPage() {
     <div className="mx-auto w-full max-w-[1000px] px-6 py-10">
       <h1 className="text-xl font-semibold">Your applications</h1>
       <p className="mt-2 max-w-[62ch] text-[0.95rem] leading-7 text-muted-foreground">
-        We’ll email you when there’s news, so you don’t need to keep checking this page.
+        Every committee’s results come out at the same time, and they’ll show up on your dashboard.
       </p>
 
       <div className="mt-8">

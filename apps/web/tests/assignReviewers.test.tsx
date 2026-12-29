@@ -50,10 +50,10 @@ beforeEach(() => {
   );
 });
 
-async function open() {
+async function open(queries = getQueryClient()) {
   const user = userEvent.setup();
   render(
-    <QueryClientProvider client={getQueryClient()}>
+    <QueryClientProvider client={queries}>
       <DistributeReviews cycleId="c" teamId="t" onAssigned={onAssigned} />
     </QueryClientProvider>,
   );
@@ -110,6 +110,33 @@ describe("assigning reviewers", () => {
     expect(await screen.findByText("Done. 11 reads assigned.")).toBeDefined();
     expect(runs).toEqual([{}, { token: "preview-token" }]);
     expect(onAssigned).toHaveBeenCalledOnce();
+  });
+
+  it("keeps the number of reviews in step with the ranking, which edits it too", async () => {
+    const queries = getQueryClient();
+    const user = await open(queries);
+    const reads = () =>
+      screen.getByLabelText<HTMLInputElement>("People who read each application").value;
+    expect(reads()).toBe("3");
+    await user.type(screen.getByLabelText("Andrew IDs"), "ana");
+
+    // Changed on the ranking, which asks for these settings again.
+    server.use(
+      http.get("*/v1/cycles/c/teams/t/matching", () =>
+        HttpResponse.json({ reads: 4, policy: EMPTY, reviewClosesAt: null }),
+      ),
+    );
+    await queries.invalidateQueries({
+      queryKey: ["get", "/cycles/{cycleId}/teams/{teamId}/matching"],
+    });
+    await waitFor(() => expect(reads()).toBe("4"));
+    expect(screen.getByLabelText<HTMLInputElement>("Andrew IDs").value).toBe("ana");
+
+    // Changed here, so the ranking has to ask again.
+    const ranking = ["get", "/cycles/{cycleId}/teams/{teamId}/rankings", { params: {} }];
+    queries.setQueryData(ranking, { requiredReads: 4 });
+    await user.click(screen.getByRole("button", { name: "Save and preview" }));
+    await waitFor(() => expect(queries.getQueryState(ranking)?.isInvalidated).toBe(true));
   });
 
   it("drops the preview as soon as a rule changes", async () => {

@@ -554,15 +554,21 @@ function Tour({ reset }: { reset: () => void }) {
               {
                 {
                   admin:
-                    "Admin setup creates a draft cycle with dates, committees and openings. Find directors by full name or Andrew ID. Publish shared questions from Staff workspace. This demo combines those steps.",
-                  lead: "Open your cycle in Staff workspace. Publish the committee form and check that the cycle and opening are open. Use Applicants to assign reviewers, then rank applicants and record each decision.",
+                    "You do this on the Setup page, in four numbered steps: committees, directors, questions, then opening applications. This demo puts them together.",
+                  lead: "Everything for your committee is on one card under Committees: its questions, its rubric, and its applications. Open the applications to choose reviewers, see the ranking and make decisions.",
                   student:
-                    "Sign in with your Andrew ID. Choose committees, save drafts and review each submission. History shows your application status. Reviewer notes and scores are private.",
+                    "Sign in with your Andrew ID. Your answers save as you type, and nobody reads them until you submit. Results show up on your dashboard.",
                   reviewer:
-                    "Use Review queue to score your assigned responses. You can edit your submitted review before the review deadline.",
+                    "Applications you’ve been given are under My reviews, with what’s left at the top. You never see other reviewers’ scores.",
                 }[role]
               }
             </p>
+            <a
+              href="/help"
+              className="inline-block text-sm font-medium text-primary underline underline-offset-4"
+            >
+              Read the guide for each role
+            </a>
             <p className="border-t pt-4 text-sm font-semibold wrap-anywhere">
               {step === 0 ? "No cycle yet" : cycle}
             </p>

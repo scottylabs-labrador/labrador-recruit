@@ -117,7 +117,7 @@ describe("an applicant another committee accepted", () => {
     await renderApp(PAGE);
     await screen.findByText("Accepted by Design, Events");
 
-    await userEvent.selectOptions(screen.getByLabelText("Ranking view"), "saved-1");
+    await userEvent.selectOptions(screen.getByLabelText("Which ranking"), "saved-1");
 
     expect(screen.getByRole("row", { name: /avery quinn/i })).toBeDefined();
     expect(screen.queryByText(/accepted by/i)).toBeNull();

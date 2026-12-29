@@ -1,5 +1,12 @@
-import { Link } from "@tanstack/react-router";
-import { BriefcaseBusiness, ClipboardList, GraduationCap, ShieldCheck, Star } from "lucide-react";
+import { Link, useLocation } from "@tanstack/react-router";
+import {
+  BriefcaseBusiness,
+  CircleHelp,
+  ClipboardList,
+  GraduationCap,
+  ShieldCheck,
+  Star,
+} from "lucide-react";
 
 import { UserProfile } from "@/components/user/UserProfile.tsx";
 import { $api } from "@/lib/apiClient";
@@ -10,6 +17,10 @@ export function NavBar() {
   const { data: auth } = useSession();
   const surfaces = $api.useQuery("get", "/me", {}, { enabled: auth?.user !== undefined });
   const available = surfaces.data;
+  // Setup lives under /admin too, and two highlighted links say nothing.
+  const inSetup = useLocation({
+    select: (location) => location.pathname.startsWith("/admin/setup"),
+  });
 
   return (
     <nav
@@ -40,11 +51,11 @@ export function NavBar() {
                 My application
               </Link>
             ) : null}
-            {auth?.user && available?.staff ? (
+            {auth?.user && available?.staff && !available.reviewerOnly ? (
               <>
-                <Link to="/admin" className="portal-link">
+                <Link to="/admin" className="portal-link" activeOptions={{ exact: inSetup }}>
                   <BriefcaseBusiness className="size-4 text-primary" aria-hidden="true" />
-                  Staff workspace
+                  Committees
                 </Link>
               </>
             ) : null}
@@ -52,16 +63,20 @@ export function NavBar() {
               <>
                 <Link to="/review" className="portal-link">
                   <Star className="size-4 text-primary" aria-hidden="true" />
-                  Review queue
+                  My reviews
                 </Link>
               </>
             ) : null}
             {auth?.user && available?.adminSetup ? (
               <Link to={"/admin/setup" as never} className="portal-link">
                 <ShieldCheck className="size-4" aria-hidden="true" />
-                Admin setup
+                Setup
               </Link>
             ) : null}
+            <Link to="/help" className="portal-link">
+              <CircleHelp className="size-4 text-primary" aria-hidden="true" />
+              Help
+            </Link>
           </div>
         </div>
         <UserProfile />

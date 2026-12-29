@@ -21,6 +21,8 @@ import { Route as AppCommitteesRouteImport } from './routes/app/committees'
 import { Route as AppDashboardRouteImport } from './routes/app/dashboard'
 import { Route as AppProfileRouteImport } from './routes/app/profile'
 import { Route as AppReviewRouteImport } from './routes/app/review'
+import { Route as HelpIndexRouteImport } from './routes/help/index'
+import { Route as HelpRoleRouteImport } from './routes/help/$role'
 import { Route as ReviewAssignmentIdRouteImport } from './routes/review.$assignmentId'
 import { Route as AdminApplicationsApplicationIdRouteImport } from './routes/admin/applications/$applicationId'
 import { Route as AdminFormsFormIdRouteImport } from './routes/admin/forms/$formId'
@@ -91,6 +93,16 @@ const AppReviewRoute = AppReviewRouteImport.update({
   path: '/review',
   getParentRoute: () => AppRoute,
 } as any)
+const HelpIndexRoute = HelpIndexRouteImport.update({
+  id: '/help/',
+  path: '/help/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const HelpRoleRoute = HelpRoleRouteImport.update({
+  id: '/help/$role',
+  path: '/help/$role',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ReviewAssignmentIdRoute = ReviewAssignmentIdRouteImport.update({
   id: '/$assignmentId',
   path: '/$assignmentId',
@@ -153,7 +165,9 @@ export interface FileRoutesByFullPath {
   '/app/dashboard': typeof AppDashboardRoute
   '/app/profile': typeof AppProfileRoute
   '/app/review': typeof AppReviewRoute
+  '/help/$role': typeof HelpRoleRoute
   '/review/$assignmentId': typeof ReviewAssignmentIdRoute
+  '/help/': typeof HelpIndexRoute
   '/admin/applications/$applicationId': typeof AdminApplicationsApplicationIdRoute
   '/admin/forms/$formId': typeof AdminFormsFormIdRoute
   '/app/apply/$teamSlug': typeof AppApplyTeamSlugRoute
@@ -176,7 +190,9 @@ export interface FileRoutesByTo {
   '/app/dashboard': typeof AppDashboardRoute
   '/app/profile': typeof AppProfileRoute
   '/app/review': typeof AppReviewRoute
+  '/help/$role': typeof HelpRoleRoute
   '/review/$assignmentId': typeof ReviewAssignmentIdRoute
+  '/help': typeof HelpIndexRoute
   '/admin/applications/$applicationId': typeof AdminApplicationsApplicationIdRoute
   '/admin/forms/$formId': typeof AdminFormsFormIdRoute
   '/app/apply/$teamSlug': typeof AppApplyTeamSlugRoute
@@ -200,7 +216,9 @@ export interface FileRoutesById {
   '/app/dashboard': typeof AppDashboardRoute
   '/app/profile': typeof AppProfileRoute
   '/app/review': typeof AppReviewRoute
+  '/help/$role': typeof HelpRoleRoute
   '/review/$assignmentId': typeof ReviewAssignmentIdRoute
+  '/help/': typeof HelpIndexRoute
   '/admin/applications/$applicationId': typeof AdminApplicationsApplicationIdRoute
   '/admin/forms/$formId': typeof AdminFormsFormIdRoute
   '/app/apply/$teamSlug': typeof AppApplyTeamSlugRoute
@@ -225,7 +243,9 @@ export interface FileRouteTypes {
     | '/app/dashboard'
     | '/app/profile'
     | '/app/review'
+    | '/help/$role'
     | '/review/$assignmentId'
+    | '/help/'
     | '/admin/applications/$applicationId'
     | '/admin/forms/$formId'
     | '/app/apply/$teamSlug'
@@ -248,7 +268,9 @@ export interface FileRouteTypes {
     | '/app/dashboard'
     | '/app/profile'
     | '/app/review'
+    | '/help/$role'
     | '/review/$assignmentId'
+    | '/help'
     | '/admin/applications/$applicationId'
     | '/admin/forms/$formId'
     | '/app/apply/$teamSlug'
@@ -271,7 +293,9 @@ export interface FileRouteTypes {
     | '/app/dashboard'
     | '/app/profile'
     | '/app/review'
+    | '/help/$role'
     | '/review/$assignmentId'
+    | '/help/'
     | '/admin/applications/$applicationId'
     | '/admin/forms/$formId'
     | '/app/apply/$teamSlug'
@@ -289,6 +313,8 @@ export interface RootRouteChildren {
   RecruitRoute: typeof RecruitRoute
   ReviewRoute: typeof ReviewRouteWithChildren
   SigninRoute: typeof SigninRoute
+  HelpRoleRoute: typeof HelpRoleRoute
+  HelpIndexRoute: typeof HelpIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -376,6 +402,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/app/review'
       preLoaderRoute: typeof AppReviewRouteImport
       parentRoute: typeof AppRoute
+    }
+    '/help/': {
+      id: '/help/'
+      path: '/help'
+      fullPath: '/help/'
+      preLoaderRoute: typeof HelpIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/help/$role': {
+      id: '/help/$role'
+      path: '/help/$role'
+      fullPath: '/help/$role'
+      preLoaderRoute: typeof HelpRoleRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/review/$assignmentId': {
       id: '/review/$assignmentId'
@@ -506,6 +546,8 @@ const rootRouteChildren: RootRouteChildren = {
   RecruitRoute: RecruitRoute,
   ReviewRoute: ReviewRouteWithChildren,
   SigninRoute: SigninRoute,
+  HelpRoleRoute: HelpRoleRoute,
+  HelpIndexRoute: HelpIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

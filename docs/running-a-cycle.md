@@ -1,64 +1,55 @@
 # Running a Recruitment Cycle
 
-This guide describes the current v2 applicant and staff workflows. The old
-spreadsheet import and review instructions described v1 and no longer match
-this application.
+**The step-by-step guides are on the site itself, under Help (`/help`).** There
+is one for each role, with an FAQ: applicant, reviewer, committee director,
+Director of ScottyLabs and developer. Send people there. Anyone can open them
+without signing in.
 
-## Applicants
+Their text lives in one place, [`guides.ts`](../apps/web/src/lib/guides.ts). If
+you change a button or a rule, change its sentence in that file in the same pull
+request. This page only covers what the guides leave out because it is for
+whoever looks after the servers.
 
-1. Open `/recruit` and sign in with a CMU Andrew ID through CMU SSO. Any CMU
-   account can authenticate; staff permissions are checked separately.
-2. Choose the teams to apply to, complete the shared questions and each team's
-   published questions, then review and submit.
-3. Return to the applicant dashboard to see submissions. Drafts can be edited
-   before submission; published questions are versioned so later edits do not
-   change the questions an applicant already answered.
+## The order things happen in
 
-Applications are accepted only when both the recruitment cycle and the team's
-opening are open and the team form has a published version.
+| Step                 | What it is called on the site | Who moves it on        | What has to be true first                                                                                                   |
+| -------------------- | ----------------------------- | ---------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `draft`              | Being set up                  | Director of ScottyLabs | An opening date, a closing date still ahead, one committee with published questions, and a rubric for every committee       |
+| `scheduled`          | Scheduled                     | Director of ScottyLabs | The opening date has come, the closing date has not, and at least one committee is open                                     |
+| `open`               | Taking applications           | Director of ScottyLabs | Nothing. Applications also stop by themselves at the closing date                                                           |
+| `closed`             | Applications closed           | Director of ScottyLabs | Nothing                                                                                                                     |
+| `reviewing`          | Being reviewed                | Director of ScottyLabs | Every application has a decision. Use **Send out results** on the cycle's page, because the ordinary button is refused here |
+| `decisions_released` | Results are out               | Director of ScottyLabs | Nothing                                                                                                                     |
+| `archived`           | Archived                      | Nobody                 | It is the last step, and nothing in the cycle can change again                                                              |
 
-## Recruitment administrators
+An organization administrator can do the same, apart from reading applications.
+No step can be undone. Each one is checked on the server and written to the audit
+log. A cycle's dates never move it on by themselves, although they do stop
+applications.
 
-1. On a fresh installation, the bootstrap admin signs in, opens **Admin setup**
-   at `/admin/setup` and chooses **Enable organization access** once.
-2. Create a cycle with future opening and closing times in your browser's
-   time zone. Create or select the teams and add an opening for each one.
-3. Under **Assign a team director**, choose the team and enter the Andrew ID
-   of a person who has already signed in. Confirm the team and cycle. For
-   shared questions, open the cycle in **Staff workspace**, choose **Create
-   shared form**, then edit and publish it. Additional editor and reviewer
-   grants and single-use invitations still require the API.
-4. A director or question editor opens their cycle's **Application questions**
-   page, creates a draft form for an opening, and edits the questions. A
-   director publishes the form when it is ready for applicants.
-5. Schedule the cycle, open each team's opening when its time window arrives,
-   then open the cycle. Each state change is checked on the server and written
-   to the audit log.
+## The first time on a new installation
 
-The enforced cycle sequence is `draft → scheduled → open → closed → reviewing
-→ decisions_released → archived`. Decision release is blocked until the
-decision workflow is implemented. Archived cycles reject new form, opening,
-invitation, and grant writes.
+1. Sign in as somebody in the Keycloak admin group and open **Setup**
+   (`/admin/setup`).
+2. Choose **Run Recruit**. This works once, and only while nobody runs it.
+3. Under **Leadership and saved directors**, add the Director of ScottyLabs to
+   the Exec section and choose them. From then on only the current Director can
+   choose the next one ([ADR 0013](adr/0013-five-roles-and-a-time-limited-developer-role.md)).
 
-## Reviewing applications
+## What the site cannot do yet
 
-Committee directors can open the cycle-specific applicant list and detail pages.
-They see submitted answers through the same read-only form renderer used by the
-applicant portal. Reviewer identities and assignment progress are limited to
-authorized directors; private review comments are not included in applicant
-detail responses.
+- **It sends no email.** Submitting an application queues a message, but the
+  worker that would deliver it is not written. Applicants find their results on
+  their dashboard, so tell them when results are out.
+- **There is no way to set a review deadline.** The server supports one, and
+  while a cycle has one, reviewers can edit a review they have submitted until
+  then. Without one, submitting a review is final. Directors can still ask for a
+  finish-by date when they assign reviewers.
+- **Question editors and invitations need the API.** See [`api.md`](api.md).
 
-The backend reviewer API supports a cycle-scoped queue, autosaved drafts,
-explicit submission, and peer-review blinding. Peer reviews appear only after
-the current reviewer submits their own. Open `/review` to choose a cycle, select an assignment, and complete the rubric.
+## Trying things safely
 
-## Deployment status
-
-The v2 code is a replacement direction, not a production cutover. Keep the
-existing `Labrador Recruiting` deployment serving its current cycle. A separate
-Railway and private R2 development environment, end-to-end sign-in check, and
-full CI pass are still required before deployment. See [issue #11](https://github.com/scottylabs-labrador/labrador-recruit/issues/11).
-
-Decision management, notification email, analytics, and the final accessibility
-pass are also not complete. See the [API guide](api.md) for the current route
-surface and authorization model.
+Use the test cycle ([ADR 0014](adr/0014-developers-view-as-any-role-in-a-sandbox-cycle.md)).
+It has made-up people, a date you can change, and a way to see the site as any
+role. It needs developer access, which the Director of ScottyLabs gives on the
+Setup page.

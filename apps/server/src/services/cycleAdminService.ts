@@ -621,7 +621,7 @@ export const cycleAdminService = {
         .limit(1);
       if (!published)
         throw new ValidationFailedError(
-          "Publish at least one team form before scheduling the cycle.",
+          "Publish at least one committee’s questions before scheduling the cycle.",
         );
     }
     if (cycle.status === "scheduled") {
@@ -637,13 +637,11 @@ export const cycleAdminService = {
         .where(and(eq(recruitmentOpening.cycleId, cycleId), eq(recruitmentOpening.status, "open")))
         .limit(1);
       if (!openOpening)
-        throw new ValidationFailedError("Open at least one team opening before opening the cycle.");
+        throw new ValidationFailedError("Open at least one committee before opening the cycle.");
     }
     if (nextStatus === "scheduled" || nextStatus === "open") await requireRubrics(cycleId);
     if (cycle.status === "reviewing" && nextStatus === "decisions_released") {
-      throw new ConflictError(
-        "Use Release decisions from the staff workspace to publish all committee outcomes.",
-      );
+      throw new ConflictError("Send out results from the cycle’s page under Committees instead.");
     }
 
     await db.transaction(async (tx) => {

@@ -43,7 +43,7 @@ test("a guest reads what is recruiting and is sent to sign in", async ({ page })
   await expect(page.getByText("02 / Shared questions")).toBeVisible();
   await reviewFrame(page, "01-public/01-open");
   for (const item of await page.locator(".answers summary").all()) await item.click();
-  await expect(page.getByText(/edit it any time before its deadline/i)).toBeVisible();
+  await expect(page.getByText(/until a committee starts reviewing it/i)).toBeVisible();
   await reviewFrame(page, "01-public/04-expanded-faq");
   await page.getByRole("link", { name: "Sign in to apply" }).click();
   await expect(page).toHaveURL(/\/signin/);

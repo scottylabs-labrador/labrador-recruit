@@ -122,6 +122,16 @@ describe("choosing committees", () => {
     expect(within(labrador).getByText(/march 1/i)).toBeDefined();
   });
 
+  it("says a finished committee has closed, and never sends anyone back to a past date", async () => {
+    setOpenings([{ ...DEFAULT_OPENINGS[0]!, accepting: false, closed: true, opensAt: null }]);
+
+    await renderApp("/app/committees");
+
+    const labrador = await screen.findByRole("article", { name: /labrador/i });
+    expect(within(labrador).getByText("Applications have closed.")).toBeDefined();
+    expect(within(labrador).queryByText(/check back|open soon/i)).toBeNull();
+  });
+
   it("explains a refusal in the server's own words", async () => {
     // The endpoint knows things this page does not - another tab may have just
     // used the last slot. Its message is the one worth showing.
