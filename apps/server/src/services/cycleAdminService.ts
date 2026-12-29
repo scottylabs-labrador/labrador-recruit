@@ -95,7 +95,7 @@ function validateTimeZone(timeZone: string): void {
   }
 }
 
-function validateId(id: string): void {
+export function validateId(id: string): void {
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
     throw new NotFoundError();
   }
@@ -182,7 +182,7 @@ export const cycleAdminService = {
     const slug = input.slug.trim().toLowerCase();
     const name = input.name.trim();
     if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || name === "") {
-      throw new ValidationFailedError("Provide a name and a lowercase, hyphenated slug.");
+      throw new ValidationFailedError("Give the cycle a name with at least one letter or number.");
     }
     const timeZone = input.timeZone ?? "America/New_York";
     validateTimeZone(timeZone);
@@ -198,10 +198,11 @@ export const cycleAdminService = {
       throw new ValidationFailedError("maxCommitteesPerApplicant must be a positive integer.");
     }
     const [existing] = await db
-      .select({ id: recruitmentCycle.id })
+      .select({ name: recruitmentCycle.name })
       .from(recruitmentCycle)
       .where(eq(recruitmentCycle.slug, slug));
-    if (existing) throw new ConflictError("A cycle with that slug already exists.");
+    if (existing)
+      throw new ConflictError(`${existing.name} already exists. Give this cycle a different name.`);
     const now = new Date();
     const [created] = await db
       .insert(recruitmentCycle)
@@ -440,15 +441,20 @@ export const cycleAdminService = {
     const slug = input.slug.trim().toLowerCase();
     const name = input.name.trim();
     if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || name === "") {
-      throw new ValidationFailedError("Provide a name and a lowercase, hyphenated slug.");
+      throw new ValidationFailedError(
+        "Give the committee a name, and a short name of lowercase letters, numbers and hyphens.",
+      );
     }
     const parentTeamId = input.parentTeamId ?? null;
     if (parentTeamId !== null) {
       const [parent] = await db.select({ id: team.id }).from(team).where(eq(team.id, parentTeamId));
       if (!parent) throw new NotFoundError();
     }
-    const [existing] = await db.select({ id: team.id }).from(team).where(eq(team.slug, slug));
-    if (existing) throw new ConflictError("A team with that slug already exists.");
+    const [existing] = await db.select({ name: team.name }).from(team).where(eq(team.slug, slug));
+    if (existing)
+      throw new ConflictError(
+        `The ${existing.name} committee already uses that short name. Choose a different one.`,
+      );
     const now = new Date();
     const [created] = await db
       .insert(team)
@@ -571,9 +577,17 @@ export const cycleAdminService = {
 
     const now = new Date();
     if (cycle.status === "draft") {
-      if (cycle.opensAt === null || cycle.opensAt <= now) {
+      // A past opening date is fine (ADR 0011): nothing opens until somebody
+      // presses the button. A past closing date is not, because the cycle
+      // could never be opened.
+      if (cycle.opensAt === null) {
         throw new ValidationFailedError(
-          "Set a future application opening date before scheduling this cycle.",
+          "Set an application opening date before scheduling this cycle.",
+        );
+      }
+      if (cycle.closesAt !== null && cycle.closesAt <= now) {
+        throw new ValidationFailedError(
+          "This cycle's closing date has already passed, so it can't be scheduled.",
         );
       }
       const [published] = await db

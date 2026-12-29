@@ -1,6 +1,17 @@
 import type { CycleStatus } from "@recruit/common";
 import type { Request as ExpressRequest } from "express";
-import { Body, Controller, Get, Path, Post, Request, Route, Security, SuccessResponse } from "tsoa";
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Path,
+  Post,
+  Request,
+  Route,
+  Security,
+  SuccessResponse,
+} from "tsoa";
 
 import { getAcUserFromRequest } from "../lib/accessControl.ts";
 import { BEARER_AUTH, OIDC_AUTH } from "../lib/authentication.ts";
@@ -14,7 +25,11 @@ import type {
   CycleTransitionInput,
   OpeningTransitionInput,
 } from "../services/cycleAdminService.ts";
-import { cycleAdminService } from "../services/cycleAdminService.ts";
+import { cycleAdminService, validateId } from "../services/cycleAdminService.ts";
+import {
+  type CycleDeletionSummary,
+  cycleDeletionService,
+} from "../services/cycleDeletionService.ts";
 
 interface CycleDto {
   id: string;
@@ -140,6 +155,32 @@ export class CycleAdminController extends Controller {
       cycleId,
       body.status,
     );
+  }
+
+  /** Whether a cycle can be deleted, and what would go with it. */
+  @Get("cycles/{cycleId}/deletion")
+  @Security(OIDC_AUTH)
+  @Security(BEARER_AUTH)
+  @SuccessResponse(200)
+  async cycleDeletion(
+    @Request() req: ExpressRequest,
+    @Path() cycleId: string,
+  ): Promise<CycleDeletionSummary> {
+    validateId(cycleId);
+    return await cycleDeletionService.preview(await getAbilityFor(req, cycleId), cycleId);
+  }
+
+  /** Delete a cycle nobody has started an application in. */
+  @Delete("cycles/{cycleId}")
+  @Security(OIDC_AUTH)
+  @Security(BEARER_AUTH)
+  @SuccessResponse(204)
+  async deleteCycle(@Request() req: ExpressRequest, @Path() cycleId: string): Promise<void> {
+    const caller = await getAcUserFromRequest(req);
+    if (caller.id === "") throw new AuthenticationError();
+    validateId(cycleId);
+    await cycleDeletionService.remove(await getAbilityFor(req, cycleId), caller.id, cycleId);
+    this.setStatus(204);
   }
 
   @Get("governance")

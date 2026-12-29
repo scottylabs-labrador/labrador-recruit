@@ -54,7 +54,7 @@ export function getQueryClient() {
          * A mutation with its own onError reports the failure itself. Adding
          * this toast on top showed two messages for one failure, which reads
          * as two failures, and the page's generic one often contradicted the
-         * server's specific one ("check your access" under "slug already
+         * server's specific one ("check your access" under "name already
          * exists"). Such a page passes the server's reason through
          * `refusalMessage` instead.
          */

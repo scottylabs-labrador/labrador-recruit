@@ -4,7 +4,7 @@ Date: 2026-12-21
 
 ## Status
 
-Proposed
+Accepted by Haresh on 2026-12-23, as drafted.
 
 ## Context
 

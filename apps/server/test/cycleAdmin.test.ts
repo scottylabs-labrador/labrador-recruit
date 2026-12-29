@@ -649,4 +649,139 @@ committees:
     expect(response.status).toBe(422);
     expect(await testDb.select().from(auditEvent)).toHaveLength(0);
   });
+
+  describe("a cycle whose opening date has passed (ADR 0011)", () => {
+    const hour = 60 * 60 * 1000;
+
+    /** A cycle with one committee whose form and rubric are published. */
+    async function readyCycle(opensAt: Date | null, closesAt: Date | null) {
+      const cycle = await request(app)
+        .post("/v1/admin/cycles")
+        .set(adminHeaders)
+        .send({
+          slug: "fall-2026",
+          name: "Fall 2026",
+          opensAt: opensAt?.toISOString() ?? null,
+          closesAt: closesAt?.toISOString() ?? null,
+        })
+        .expect(201);
+      const created = await request(app)
+        .post("/v1/admin/teams")
+        .set(adminHeaders)
+        .send({ slug: "design", name: "Design" })
+        .expect(201);
+      const opening = await request(app)
+        .post(`/v1/admin/cycles/${cycle.body.id}/openings`)
+        .set(adminHeaders)
+        .send({ teamId: created.body.id })
+        .expect(201);
+      const now = new Date();
+      const [formRow] = await testDb
+        .insert(form)
+        .values({
+          cycleId: cycle.body.id,
+          teamId: created.body.id,
+          openingId: opening.body.id,
+          kind: "committee",
+          title: "Design application",
+          createdAt: now,
+          updatedAt: now,
+        })
+        .returning({ id: form.id });
+      await testDb.insert(formVersion).values({
+        formId: formRow!.id,
+        version: 1,
+        status: "published",
+        publishedAt: now,
+        createdBy: "cycle-admin",
+        createdAt: now,
+        updatedAt: now,
+      });
+      const [rubricRow] = await testDb
+        .insert(rubric)
+        .values({
+          openingId: opening.body.id,
+          teamId: created.body.id,
+          version: 1,
+          status: "active",
+          createdBy: "cycle-admin",
+          createdAt: now,
+          updatedAt: now,
+        })
+        .returning({ id: rubric.id });
+      await testDb.insert(rubricCriterion).values({
+        rubricId: rubricRow!.id,
+        name: "Craft",
+        position: 1,
+        minimumScore: 1,
+        maximumScore: 5,
+      });
+      const base = `/v1/admin/cycles/${cycle.body.id}`;
+      return {
+        move: (status: string) =>
+          request(app).post(`${base}/transition`).set(adminHeaders).send({ status }),
+        openCommittee: () =>
+          request(app)
+            .post(`${base}/openings/${opening.body.id}/transition`)
+            .set(adminHeaders)
+            .send({ status: "open" }),
+      };
+    }
+
+    it("schedules and opens, but shows applicants nothing until somebody opens it", async () => {
+      const cycle = await readyCycle(
+        new Date(Date.now() - 48 * hour),
+        new Date(Date.now() + 48 * hour),
+      );
+
+      await cycle.move("scheduled").expect(200);
+      await request(app).get("/v1/cycles/current").expect(404);
+      await cycle.openCommittee().expect(200);
+      await request(app).get("/v1/cycles/current").expect(404);
+      await cycle.move("open").expect(200);
+
+      const current = await request(app).get("/v1/cycles/current").expect(200);
+      expect(current.body.name).toBe("Fall 2026");
+    });
+
+    it("refuses to schedule once the closing date has passed too", async () => {
+      const cycle = await readyCycle(
+        new Date(Date.now() - 48 * hour),
+        new Date(Date.now() - 24 * hour),
+      );
+
+      const refused = await cycle.move("scheduled").expect(422);
+      expect(refused.body.message).toContain("closing date has already passed");
+      expect(await testDb.select().from(auditEvent)).toHaveLength(0);
+    });
+
+    it("still needs an opening date", async () => {
+      const cycle = await readyCycle(null, new Date(Date.now() + 48 * hour));
+
+      const refused = await cycle.move("scheduled").expect(422);
+      expect(refused.body.message).toContain("Set an application opening date");
+    });
+  });
+
+  it("names the cycle or committee already in the way, in plain words", async () => {
+    const send = (path: string, body: object) =>
+      request(app).post(path).set(adminHeaders).send(body);
+    await send("/v1/admin/cycles", { slug: "spring-2027", name: "Spring 2027" }).expect(201);
+    await send("/v1/admin/teams", { slug: "design", name: "Design" }).expect(201);
+
+    const cycle = await send("/v1/admin/cycles", { slug: "spring-2027", name: "Again" });
+    expect(cycle.status).toBe(409);
+    expect(cycle.body.message).toBe(
+      "Spring 2027 already exists. Give this cycle a different name.",
+    );
+    const committee = await send("/v1/admin/teams", { slug: "design", name: "Again" });
+    expect(committee.status).toBe(409);
+    expect(committee.body.message).toBe(
+      "The Design committee already uses that short name. Choose a different one.",
+    );
+    await send("/v1/admin/cycles", {
+      slug: "spring-2027-round-2",
+      name: "Spring 2027 (round 2)",
+    }).expect(201);
+  });
 });

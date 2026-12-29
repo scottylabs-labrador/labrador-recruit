@@ -6,7 +6,10 @@ import { getQueryClient, refusalMessage } from "@/lib/queryClient";
 vi.mock("react-toastify", () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 
 const error = vi.mocked(toast.error);
-const slugTaken = { name: "Conflict", message: "A cycle with that slug already exists." };
+const slugTaken = {
+  name: "Conflict",
+  message: "Spring 2027 already exists. Give this cycle a different name.",
+};
 
 async function fail(withOwnHandler: boolean) {
   const client = getQueryClient();

@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { toast } from "react-toastify";
 
+import { DeleteCycle } from "@/components/DeleteCycle.tsx";
 import { DirectorPicker } from "@/components/DirectorPicker";
 import { RecruitArt } from "@/components/recruit/RecruitArt.tsx";
 import { RubricList } from "@/components/TeamRubric";
@@ -18,6 +19,7 @@ import { FieldHint, Input, Label, Select, Textarea } from "@/components/ui/field
 import { Skeleton } from "@/components/ui/skeleton.tsx";
 import { $api } from "@/lib/apiClient";
 import { useSession } from "@/lib/authClient";
+import { cycleSlug, freeCycleName } from "@/lib/cycleName.ts";
 import { refusalMessage } from "@/lib/queryClient";
 
 function field(data: FormData, key: string) {
@@ -72,6 +74,15 @@ function RecruitmentSetupPage() {
     {},
     { enabled: access.data?.canAssignDirectors === true },
   );
+  const [term, setTerm] = useState("");
+  const [year, setYear] = useState("");
+  const [typedName, setTypedName] = useState<string | null>(null);
+  const [opensAtLocal, setOpensAtLocal] = useState("");
+  const semester = term && year ? `${term} ${year}` : "";
+  const existingCycles = cycles.data ?? [];
+  const suggestedName = semester ? freeCycleName(semester, existingCycles) : "";
+  const cycleName = typedName ?? suggestedName;
+  const sameNamed = existingCycles.find((cycle) => cycle.slug === cycleSlug(cycleName));
   const [appointment, setAppointment] = useState<string | null>(null);
   const appoint = $api.useMutation("post", "/admin/scottylabs-director", {
     onSuccess: async () => {
@@ -302,24 +313,38 @@ function RecruitmentSetupPage() {
               onSubmit={(event) => {
                 event.preventDefault();
                 const data = new FormData(event.currentTarget);
-                const opensAtLocal = field(data, "opensAt");
                 const closesAtLocal = field(data, "closesAt");
                 const opensAt = new Date(opensAtLocal);
                 const closesAt = new Date(closesAtLocal);
-                if (!opensAtLocal || Number.isNaN(opensAt.getTime()) || opensAt <= new Date()) {
-                  toast.error("Choose an opening date and time in the future.");
+                const name = cycleName.trim();
+                if (cycleSlug(name) === "") {
+                  toast.error("Give the cycle a name with at least one letter or number.");
+                  return;
+                }
+                if (sameNamed) {
+                  toast.error(
+                    `${sameNamed.name} already exists. Give this cycle a different name.`,
+                  );
+                  return;
+                }
+                if (!opensAtLocal || Number.isNaN(opensAt.getTime())) {
+                  toast.error("Choose an opening date and time.");
                   return;
                 }
                 if (!closesAtLocal || Number.isNaN(closesAt.getTime()) || closesAt <= opensAt) {
                   toast.error("The closing date and time must be later than the opening.");
                   return;
                 }
+                if (closesAt <= new Date()) {
+                  toast.error("The closing date and time must be in the future.");
+                  return;
+                }
                 const submittedForm = event.currentTarget;
                 createCycle.mutate(
                   {
                     body: {
-                      name: `${field(data, "term")} ${field(data, "year")}`,
-                      slug: `${field(data, "term").toLowerCase()}-${field(data, "year")}`,
+                      name,
+                      slug: cycleSlug(name),
                       description: field(data, "description") || null,
                       maxCommitteesPerApplicant: Number(field(data, "committeeLimit")) || null,
                       timeZone: browserTimeZone,
@@ -327,14 +352,28 @@ function RecruitmentSetupPage() {
                       closesAt: closesAt.toISOString(),
                     },
                   },
-                  { onSuccess: () => submittedForm.reset() },
+                  {
+                    onSuccess: () => {
+                      submittedForm.reset();
+                      setTerm("");
+                      setYear("");
+                      setTypedName(null);
+                      setOpensAtLocal("");
+                    },
+                  },
                 );
               }}
             >
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="grid gap-1.5">
                   <Label htmlFor="cycle-term">Semester</Label>
-                  <Select id="cycle-term" name="term" required defaultValue="">
+                  <Select
+                    id="cycle-term"
+                    name="term"
+                    required
+                    value={term}
+                    onChange={(event) => setTerm(event.target.value)}
+                  >
                     <option value="" disabled>
                       Choose a semester
                     </option>
@@ -349,11 +388,32 @@ function RecruitmentSetupPage() {
                     id="cycle-year"
                     name="year"
                     required
-                    min={new Date().getFullYear()}
+                    min={2000}
                     max={9999}
                     placeholder="2027"
+                    value={year}
+                    onChange={(event) => setYear(event.target.value)}
                   />
                 </div>
+              </div>
+              <div className="grid gap-1.5">
+                <Label htmlFor="cycle-name">Cycle name</Label>
+                <Input
+                  id="cycle-name"
+                  name="name"
+                  required
+                  placeholder="Spring 2027"
+                  value={cycleName}
+                  onChange={(event) => setTypedName(event.target.value)}
+                  aria-describedby="cycle-name-hint"
+                />
+                <FieldHint id="cycle-name-hint" aria-live="polite">
+                  {sameNamed
+                    ? `${sameNamed.name} already exists. Give this cycle a different name.`
+                    : typedName === null && suggestedName !== semester
+                      ? `You already have a ${semester} cycle, so this one needs its own name. Change it to anything you like.`
+                      : "Applicants see this name."}
+                </FieldHint>
               </div>
               <div className="grid gap-1.5">
                 <Label htmlFor="cycle-description">Description</Label>
@@ -366,7 +426,20 @@ function RecruitmentSetupPage() {
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="grid gap-1.5">
                   <Label htmlFor="cycle-opens-at">Opens at ({browserTimeZone})</Label>
-                  <Input id="cycle-opens-at" name="opensAt" type="datetime-local" required />
+                  <Input
+                    id="cycle-opens-at"
+                    name="opensAt"
+                    type="datetime-local"
+                    required
+                    value={opensAtLocal}
+                    onChange={(event) => setOpensAtLocal(event.target.value)}
+                    aria-describedby="cycle-opens-at-hint"
+                  />
+                  <FieldHint id="cycle-opens-at-hint" aria-live="polite">
+                    {opensAtLocal && new Date(opensAtLocal) <= new Date()
+                      ? "This date has passed. Applications start when you open the cycle."
+                      : null}
+                  </FieldHint>
                 </div>
                 <div className="grid gap-1.5">
                   <Label htmlFor="cycle-closes-at">Closes at ({browserTimeZone})</Label>
@@ -483,14 +556,19 @@ function RecruitmentSetupPage() {
                     <Input id="team-name" name="name" required placeholder="Design" />
                   </div>
                   <div className="grid gap-1.5">
-                    <Label htmlFor="team-slug">URL slug</Label>
+                    <Label htmlFor="team-slug">Short name for links</Label>
                     <Input
                       id="team-slug"
                       name="slug"
                       required
                       pattern="[a-z0-9]+(?:-[a-z0-9]+)*"
                       placeholder="design"
+                      title="Lowercase letters, numbers and hyphens"
+                      aria-describedby="team-slug-hint"
                     />
+                    <FieldHint id="team-slug-hint">
+                      Lowercase letters, numbers and hyphens. Each committee needs its own.
+                    </FieldHint>
                   </div>
                 </div>
                 <div className="grid gap-1.5">
@@ -645,6 +723,19 @@ function RecruitmentSetupPage() {
               </section>
             ) : null}
             <RubricList cycleId={selectedCycleId} openings={openings.data ?? []} />
+            {selectedCycleId === "" ? null : (
+              <DeleteCycle
+                key={selectedCycleId}
+                cycleId={selectedCycleId}
+                onDeleted={() => {
+                  setConfirmCycleStatus(null);
+                  setConfirmOpeningId(null);
+                  setSelectedCycleId("");
+                  void cycles.refetch();
+                  void access.refetch();
+                }}
+              />
+            )}
             {selectedCycleId === "" ? (
               <p className="mt-5 text-sm text-muted-foreground">
                 Choose a cycle to see its openings and add committees.

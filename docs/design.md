@@ -417,7 +417,8 @@ Draft -> Scheduled -> Open -> Closed -> Reviewing -> Decisions Released -> Archi
 ```
 
 - **Draft** — administrators configure; directors prepare forms.
-- **Scheduled** — configuration final, opening date in the future.
+- **Scheduled** — configuration final, waiting for somebody to open it. The
+  opening date may be past or future ([ADR 0011](adr/0011-a-cycle-may-open-on-a-date-already-past.md)).
 - **Open** — students can create and submit.
 - **Closed** — new submissions disabled.
 - **Reviewing** — committees evaluate.

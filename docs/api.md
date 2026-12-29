@@ -240,6 +240,8 @@ noted.
 | POST   | `/v1/admin/cycles`                         | create — **global `admin` is sufficient** (bootstrap) |
 | GET    | `/v1/admin/cycles/:id`                     | cycle configuration                                   |
 | PATCH  | `/v1/admin/cycles/:id`                     | update configuration                                  |
+| GET    | `/v1/admin/cycles/:id/deletion`            | whether it can be deleted, and what would go          |
+| DELETE | `/v1/admin/cycles/:id`                     | delete a cycle nobody applied to; org_admin; audited  |
 | POST   | `/v1/admin/cycles/:id/transition`          | status transition; audited                            |
 | POST   | `/v1/admin/cycles/:id/release-decisions`   | controlled release; audited; enqueues notifications   |
 | POST   | `/v1/admin/cycles/:id/copy-from/:sourceId` | reuse forms, descriptions, rubrics as new drafts      |
