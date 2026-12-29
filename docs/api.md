@@ -167,6 +167,9 @@ Team-scoped. The caller needs a live grant for the team and cycle in question.
 | DELETE | `/v1/grants/:id`                                 | committee_director — revoke a helper                          |
 | GET    | `/v1/openings/:openingId/rubric`                 | reviewer                                                      |
 | PUT    | `/v1/openings/:openingId/rubric`                 | committee_director                                            |
+| GET    | `/v1/cycles/:cycleId/teams/:teamId/matching`     | committee_director                                            |
+| PUT    | `/v1/cycles/:cycleId/teams/:teamId/matching`     | committee_director — audited                                  |
+| POST   | `/v1/cycles/:cycleId/teams/:teamId/distribution` | committee_director — audited                                  |
 | POST   | `/v1/applications/:id/assignments`               | committee_director                                            |
 | DELETE | `/v1/assignments/:id`                            | committee_director                                            |
 | GET    | `/v1/applications/:id/reviews`                   | committee_director, or an **unblinded** reviewer              |
@@ -186,6 +189,12 @@ The distinctions that matter:
 - **`GET /v1/applications/:id/reviews` is blinded.** A reviewer receives peer
   reviews only for applications where their own review is `submitted`. A draft
   does not unblind. See [`authorization.md`](authorization.md) section 4.
+- **`PUT …/matching` saves how reviews are matched** (groups of reviewers, how many
+  come from each, who to keep apart, a limit per person, and a due date). It
+  assigns nobody. **`POST …/distribution`** without a token previews an assignment
+  made from the saved settings, and with the returned `token` applies exactly that
+  preview. A preview that is out of date gets 409. See
+  [ADR 0012](adr/0012-directors-choose-how-reviews-are-matched.md).
 - **`PUT /v1/openings/:openingId/rubric` returns 409 once reviews have been
   submitted** against the active version. Changing criteria means a new version.
 - **A question editor never has a route that returns an application.** Not a

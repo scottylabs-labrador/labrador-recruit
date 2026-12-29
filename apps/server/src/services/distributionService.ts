@@ -1,6 +1,7 @@
-import { createHash, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 
 import { type AppAbility, drizzleWhere } from "@recruit/access-control";
+import { reviewersIn } from "@recruit/common";
 import {
   application,
   auditEvent,
@@ -16,97 +17,24 @@ import { and, eq, inArray, isNotNull, isNull } from "drizzle-orm";
 
 import { assertCan } from "../lib/authorize.ts";
 import { db } from "../lib/db.ts";
+import { digest, type DistributionPlan, planDistribution } from "../lib/planDistribution.ts";
 import {
   ConflictError,
   NotFoundError,
   ValidationFailedError,
 } from "../middlewares/errorHandler.ts";
+import { DEFAULT_READS, storedPolicy } from "./matchingPolicyService.ts";
 
 export interface DistributionInput {
-  reviewerIds: string[];
   /** Omit for a preview. Confirm with the exact token returned by that preview. */
   token?: string;
 }
-export interface DistributionResult {
+export interface DistributionResult extends DistributionPlan {
   token: string;
   applied: boolean;
-  target: number;
-  applications: number;
-  unfilled: number;
-  shortApplications: number;
-  loads: { reviewerId: string; existing: number; added: number }[];
-  additions: { applicationId: string; reviewerId: string }[];
-}
-function digest(value: unknown) {
-  return createHash("sha256").update(JSON.stringify(value)).digest("hex");
 }
 
-// Stable randomized ties let us reproduce a preview without saving draft assignments.
-export function planDistribution(
-  seed: string,
-  target: number,
-  reviewerIds: string[],
-  applications: { applicationId: string; applicantId: string }[],
-  existing: { applicationId: string; reviewerId: string; status: string }[],
-) {
-  const loads = reviewerIds.map((reviewerId) => ({ reviewerId, existing: 0, added: 0 }));
-  const reviewers = new Map(loads.map((r) => [r.reviewerId, r]));
-  const remaining = new Map(
-    applications.map((a) => [
-      a.applicationId,
-      {
-        applicationId: a.applicationId,
-        blocked: new Set([a.applicantId]),
-        needed: target,
-        tie: digest([seed, a.applicationId]),
-      },
-    ]),
-  );
-  for (const row of existing) {
-    if (row.status === "cancelled") continue;
-    const app = remaining.get(row.applicationId);
-    app?.blocked.add(row.reviewerId);
-    if (row.status === "conflicted") continue;
-    if (app) app.needed--;
-    const reviewer = reviewers.get(row.reviewerId);
-    if (reviewer) reviewer.existing++;
-  }
-  const additions: DistributionResult["additions"] = [];
-  let unfilled = 0;
-  let shortApplications = 0;
-  const queue = [...remaining.values()]
-    .filter((a) => a.needed > 0)
-    .map((a) => ({
-      ...a,
-      eligible: loads.filter((r) => !a.blocked.has(r.reviewerId)),
-    }));
-  // Applications with the fewest available reviewers take priority.
-  queue.sort((a, b) => a.eligible.length - b.eligible.length || a.tie.localeCompare(b.tie));
-  for (const { applicationId, needed, eligible } of queue) {
-    const choices = eligible.map((r) => ({
-      r,
-      load: r.existing + r.added,
-      tie: digest([seed, applicationId, r.reviewerId]),
-    }));
-    choices.sort((a, b) => a.load - b.load || a.tie.localeCompare(b.tie));
-    for (const { r } of choices.slice(0, needed)) {
-      r.added++;
-      additions.push({ applicationId, reviewerId: r.reviewerId });
-    }
-    if (needed > choices.length) {
-      shortApplications++;
-      unfilled += needed - choices.length;
-    }
-  }
-  return {
-    target,
-    applications: applications.length,
-    loads,
-    unfilled,
-    shortApplications,
-    additions,
-  };
-}
+/** Matches reviewers to applications, following the committee's saved settings. */
 export async function distributeReviews(
   ability: AppAbility,
   actorId: string,
@@ -118,9 +46,6 @@ export async function distributeReviews(
   assertCan(ability, "grant", "PermissionGrant", { teamId, role: "reviewer" });
   const visible = drizzleWhere(ability, "read", "Application", application);
   const rubricAccess = drizzleWhere(ability, "read", "Rubric", rubric);
-  const ids = [...new Set(input.reviewerIds.map((id) => id.trim().toLowerCase()))].sort();
-  if (!ids.length || ids.length > 200 || ids.some((id) => !id || id.length > 100))
-    throw new ValidationFailedError("Enter between 1 and 200 reviewer Andrew IDs.");
   const seed = input.token?.split(".")[0] ?? randomUUID();
   if (seed.length !== 36) throw new ValidationFailedError("Preview assignments again.");
   return db.transaction(async (tx) => {
@@ -128,6 +53,7 @@ export async function distributeReviews(
       .select({
         id: recruitmentOpening.id,
         target: recruitmentOpening.minimumReviews,
+        policy: recruitmentOpening.matchingPolicyJson,
         deadline: recruitmentCycle.reviewClosesAt,
       })
       .from(recruitmentOpening)
@@ -144,6 +70,13 @@ export async function distributeReviews(
     const now = new Date();
     if (opening.deadline && opening.deadline <= now)
       throw new ConflictError("The review deadline has passed.");
+    const policy = storedPolicy(opening.policy);
+    const ids = reviewersIn(policy);
+    if (!ids.length)
+      throw new ValidationFailedError("Add at least one reviewer and save before assigning.");
+    const dueAt = policy.dueAt === null ? opening.deadline : new Date(policy.dueAt);
+    if (dueAt !== null && dueAt <= now)
+      throw new ConflictError("The finish-by date has passed. Choose a later one and save.");
     const [active] = await tx
       .select({ id: rubric.id })
       .from(rubric)
@@ -187,7 +120,13 @@ export async function distributeReviews(
       )
       .orderBy(reviewAssignment.id)
       .for("update");
-    const plan = planDistribution(seed, opening.target ?? 3, ids, applications, existing);
+    const plan = planDistribution(
+      seed,
+      opening.target ?? DEFAULT_READS,
+      policy,
+      applications,
+      existing,
+    );
     const grants = await tx
       .select({ id: permissionGrant.userId, expiresAt: permissionGrant.expiresAt })
       .from(permissionGrant)
@@ -260,7 +199,7 @@ export async function distributeReviews(
             teamId,
             assignedBy: actorId,
             assignedAt: now,
-            dueAt: opening.deadline,
+            dueAt,
           })),
         )
         .onConflictDoNothing()
@@ -281,6 +220,19 @@ export async function distributeReviews(
         })),
       );
     }
+    await tx.insert(auditEvent).values({
+      ...audit,
+      action: "distribution.applied",
+      subjectType: "opening",
+      subjectId: opening.id,
+      metadataJson: {
+        policyDigest: digest(policy),
+        reads: plan.target,
+        applications: plan.applications,
+        assigned: plan.additions.length,
+        unfilled: plan.unfilled,
+      },
+    });
     return { ...plan, token, applied: true };
   });
 }

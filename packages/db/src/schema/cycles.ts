@@ -4,6 +4,7 @@ import {
   check,
   index,
   integer,
+  jsonb,
   pgTable,
   text,
   timestamp,
@@ -135,6 +136,15 @@ export const recruitmentOpening = pgTable(
     /** Submitted reads required per application. Null uses the default. Zero disables the target. */
     minimumReviews: integer("minimum_reviews"),
 
+    /**
+     * How the committee's director matches reviewers to applications.
+     *
+     * A `MatchingPolicy` from `@recruit/common`, validated before it is written.
+     * Null means nobody has set one. It names reviewers and says nothing about
+     * any applicant. See ADR 0012.
+     */
+    matchingPolicyJson: jsonb("matching_policy_json"),
+
     createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
     updatedAt: timestamp("updated_at", { withTimezone: true })
       .$onUpdate(() => new Date())
@@ -168,6 +178,10 @@ export const recruitmentOpening = pgTable(
       sql`(${table.applicationLimit} IS NULL OR ${table.applicationLimit} > 0)
           AND (${table.capacity} IS NULL OR ${table.capacity} > 0)
           AND (${table.minimumReviews} IS NULL OR ${table.minimumReviews} >= 0)`,
+    ),
+    check(
+      "recruitment_opening_matching_policy_ck",
+      sql`${table.matchingPolicyJson} IS NULL OR jsonb_typeof(${table.matchingPolicyJson}) = 'object'`,
     ),
   ],
 );

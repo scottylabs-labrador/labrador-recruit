@@ -1,0 +1,2 @@
+ALTER TABLE "recruitment_opening" ADD COLUMN "matching_policy_json" jsonb;--> statement-breakpoint
+ALTER TABLE "recruitment_opening" ADD CONSTRAINT "recruitment_opening_matching_policy_ck" CHECK ("recruitment_opening"."matching_policy_json" IS NULL OR jsonb_typeof("recruitment_opening"."matching_policy_json") = 'object');

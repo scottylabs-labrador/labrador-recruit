@@ -1,3 +1,4 @@
+import { NO_MATCHING_POLICY } from "@recruit/common";
 import {
   application,
   candidateProfile,
@@ -14,7 +15,7 @@ import request from "supertest";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { app } from "../src/app.ts";
-import { planDistribution } from "../src/services/distributionService.ts";
+import { planDistribution } from "../src/lib/planDistribution.ts";
 import { type Adversary, seedAdversaries, seedApplicant, seedStaff } from "./fixtures.ts";
 import { testDb } from "./harness.ts";
 
@@ -405,9 +406,31 @@ describe("committee review distribution", () => {
   it("previews without writing, checks permission and rejects replay", async () => {
     const path = "/v1/cycles/" + cycleId + "/teams/" + teamId + "/distribution";
     const grader = await seedApplicant("grader");
-    const body = {
-      reviewerIds: ["grader", "GRADER", "committee-applicant", "committee-assigned-reviewer"],
-    };
+    const body = {};
+    await request(app)
+      .put(path.replace("distribution", "matching"))
+      .set(headers.director)
+      .send({
+        reads: 3,
+        policy: {
+          pools: [
+            {
+              label: "Reviewers",
+              reviewerIds: [
+                "grader",
+                "GRADER",
+                "committee-applicant",
+                "committee-assigned-reviewer",
+              ],
+            },
+          ],
+          atLeastFrom: [],
+          keepApart: [],
+          maxPerReviewer: null,
+          dueAt: null,
+        },
+      })
+      .expect(200);
     for (const auth of [
       headers.applicant,
       headers.otherTeam,
@@ -441,7 +464,10 @@ describe("committee review distribution", () => {
       applicationId: String(i),
       applicantId: "candidate",
     }));
-    const pool = ["a", "b", "c", "d"];
+    const pool = {
+      ...NO_MATCHING_POLICY,
+      pools: [{ label: "Reviewers", reviewerIds: ["a", "b", "c", "d"] }],
+    };
     const plan = planDistribution("seed", 2, pool, applications, []);
     expect(plan.loads.map((r) => r.added)).toEqual([15, 15, 15, 15]);
     expect(new Set(plan.additions.map((r) => r.applicationId + ":" + r.reviewerId)).size).toBe(60);
