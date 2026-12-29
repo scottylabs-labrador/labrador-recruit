@@ -8,6 +8,7 @@ import { drizzle } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";
 
 import { API_PORT, API_URL, PG_PORT, stackEnv, WEB_PORT, WEB_URL } from "./config.ts";
+import { keepQueriesWhole } from "./wholeQueries.ts";
 
 const root = path.resolve(fileURLToPath(new URL("..", import.meta.url)));
 const env = { ...process.env, ...stackEnv };
@@ -85,6 +86,7 @@ await migrate(drizzle({ client: pglite }), {
   migrationsFolder: path.join(root, "packages/db/drizzle"),
 });
 
+keepQueriesWhole(pglite);
 const pgServer = new PGLiteSocketServer({
   db: pglite,
   port: PG_PORT,
